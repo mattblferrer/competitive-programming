@@ -145,6 +145,7 @@ class HexBigInt {
             if (ch < 10) a.d.push_back(s[i] - '0');
             else a.d.push_back(s[i] - 'A' + 10);
         }
+        while (a.size() > 1 && a.d.back() == 0) a.d.pop_back();
         return std::cin;
     }
     friend std::ostream &operator<<(std::ostream& out, const HexBigInt& a) {
