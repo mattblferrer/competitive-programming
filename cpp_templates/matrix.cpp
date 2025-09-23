@@ -45,3 +45,15 @@ Matrix multiply(Matrix a, Matrix b, long long mod) {
     }
     return c;
 }
+
+Matrix power(Matrix a, long long b, long long mod) {
+    Matrix ans = Matrix(a.mat.size());
+    while (b) {
+        if (b % 2) {
+            ans = multiply(ans, a, mod);
+        }
+        a = multiply(a, a, mod);
+        b >>= 1;
+    }
+    return ans;
+}
