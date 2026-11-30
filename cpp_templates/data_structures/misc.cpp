@@ -84,8 +84,9 @@ struct MinQueue {
 // as a queue (push_back, pop_front) it is the classic two-stack queue
 //   push_front(x), push_back(x)   add x at that end, O(1)
 //   pop_front(), pop_back()       remove from that end; the deque must not be empty, O(1) amortized
+//   front(), back()               the element at that end; the deque must not be empty, O(1) amortized
 //   fold()                        op over all elements from front to back, M::id() if empty, O(1)
-//   size()                        number of elements, O(1)
+//   size(), empty()               number of elements / whether there are none, O(1)
 template <class M>
 struct FoldDeque {
     using T = typename M::T;
@@ -120,9 +121,20 @@ struct FoldDeque {
         bv.pop_back(), ba.pop_back();
     }
 
+    T front() {
+        if (fv.empty()) rebuild(true);
+        return fv.back();
+    }
+
+    T back() {
+        if (bv.empty()) rebuild(false);
+        return bv.back();
+    }
+
     T fold() const { return M::op(fa.empty() ? M::id() : fa.back(), ba.empty() ? M::id() : ba.back()); }
 
     int size() const { return fv.size() + bv.size(); }
+    bool empty() const { return fv.empty() && bv.empty(); }
 };
 
 // persistent queue: push and pop make a new version and leave the old ones unchanged; version 0 is empty
@@ -168,8 +180,10 @@ struct PersistentQueue {
 //   insert(x)    add one copy of x, O(BITS)
 //   erase(x)     remove one copy of x; x must be present, O(BITS)
 //   nth(k)       k-th smallest element (0-indexed); requires k < size, O(BITS)
-//   rank(x)      number of elements < x, for x < 2^BITS, O(BITS);
-//                with nth: successor = nth(rank(x)), predecessor = nth(rank(x + 1) - 1)
+//   rank(x)      number of elements < x, for x <= 2^BITS (x = 2^BITS gives the size), O(BITS);
+//                with nth: successor = nth(rank(x)) if rank(x) < size, predecessor = nth(rank(x + 1) - 1) if
+//                rank(x + 1) > 0
+//   size()       number of elements, O(1)
 //   cnt[0][x]    number of copies of x
 template <int BITS = 20>
 struct MisofTree {
@@ -184,8 +198,11 @@ struct MisofTree {
     }
 
     void erase(int x) {
+        assert(cnt[0][x] > 0);  // x must be present
         for (int i = 0; i < BITS; i++, x >>= 1) cnt[i][x]--;
     }
+
+    int size() const { return cnt[BITS - 1][0] + cnt[BITS - 1][1]; }
 
     int nth(int k) const {
         int res = 0;
@@ -200,6 +217,7 @@ struct MisofTree {
     }
 
     int rank(int x) const {
+        if (x >> BITS) return size();
         int res = 0;
         for (int i = 0; i < BITS; i++, x >>= 1) if (x & 1) res += cnt[i][x - 1];  // the left sibling is all smaller
         return res;
@@ -264,6 +282,7 @@ struct RangeMode {
 // each key of m and ending at the next key (hi is a sentinel key); assign turns [l, r) into one run, so when random
 // assigns are mixed into random queries the runs stay few (O(n log log n) runs visited in all, expected); runs
 // beside an assigned one may hold the same value, since nothing merges them
+// every position passed in must lie in [lo, hi] (assign and for_each need lo <= l and r <= hi)
 //   IntervalMap(lo, hi, x)   positions [lo, hi) all set to x, O(1)
 //   split(x)                 make a run start at x, lo <= x <= hi; returns it, O(log runs)
 //   assign(l, r, x)          set positions [l, r) to x, O(log runs) amortized
