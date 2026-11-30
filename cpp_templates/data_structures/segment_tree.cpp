@@ -6,7 +6,7 @@
 //   MinCount        copy of MinCount from monoids.cpp, for rect_union_area
 //   AddMinCount     copy of AddMinCount from monoids.cpp, for rect_union_area
 //   rect_union_area area of the union of axis-parallel rectangles, O(n log n)
-//   SegTree2D       2D segment tree (iterative), point update
+//   SegTree2D       2D segment tree (iterative), point update, query on [r1, r2) x [c1, c2)
 //   DynamicSegTree  implicit segment tree on any integer range [lo, hi)
 //   SegTreeBeats    segment tree beats on [l, r): range chmin, chmax and add with sum, max and min queries
 //   SortableSegTree sequence of (key, value) pairs: point set, sort a range by key, fold a range
@@ -219,13 +219,13 @@ ll rect_union_area(const vector<array<ll, 4>> &rects) {
     return area;
 }
 
-// 2D segment tree (iterative), point update, query on [r1, r2] x [c1, c2] (uses Monoid above)
+// 2D segment tree (iterative), point update, query on [r1, r2) x [c1, c2); works with any monoid like Monoid above
+// whose op is also COMMUTATIVE (sum, min, max, gcd, xor), since each row's columns are combined out of order
 //   SegTree2D(n, m)         n x m grid of identity elements, O(nm)
 //   SegTree2D(a)            build from grid a, O(nm)
 //   set(x, y, v)            a[x][y] = v, O(log n log m)
 //   get(x, y)               a[x][y], O(1)
-//   row_query(i, l, r)      op over columns [l, r) of tree row i, O(log m)
-//   query(r1, c1, r2, c2)   op over the rectangle [r1, r2] x [c1, c2] (inclusive), O(log n log m)
+//   query(r1, c1, r2, c2)   op over the rectangle [r1, r2) x [c1, c2), O(log n log m)
 template <class M>
 struct SegTree2D {
     using T = typename M::T;
@@ -256,7 +256,7 @@ struct SegTree2D {
 
     T get(int x, int y) const { return t[x + n][y + m]; }
 
-    T row_query(int i, int l, int r) const {
+    T row_query(int i, int l, int r) const {  // op over columns [l, r) of tree row i
         T res = M::id();
         for (l += m, r += m; l < r; l >>= 1, r >>= 1) {
             if (l & 1) res = M::op(res, t[i][l++]);
@@ -267,9 +267,9 @@ struct SegTree2D {
 
     T query(int r1, int c1, int r2, int c2) const {
         T res = M::id();
-        for (int i = r1 + n, k = r2 + 1 + n; i < k; i >>= 1, k >>= 1) {
-            if (i & 1) res = M::op(res, row_query(i++, c1, c2 + 1));
-            if (k & 1) res = M::op(res, row_query(--k, c1, c2 + 1));
+        for (int i = r1 + n, k = r2 + n; i < k; i >>= 1, k >>= 1) {
+            if (i & 1) res = M::op(res, row_query(i++, c1, c2));
+            if (k & 1) res = M::op(res, row_query(--k, c1, c2));
         }
         return res;
     }
