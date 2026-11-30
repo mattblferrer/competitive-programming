@@ -8,9 +8,9 @@ using ld = long double;
 using pll = pair<ll, ll>;
 
 // two-phase simplex: maximize c^T x subject to A x <= b, x >= 0; A is m x n, O(pivots * n * m)
+// other forms: a row a x >= b is -a x <= -b; a x = b is the two rows a x <= b and -a x <= -b; to minimize, maximize
+// -c x and negate the value; a free variable x is x' - x'' with x', x'' >= 0 (two columns)
 //   Simplex(A, b, c)   set up the tableau, O(nm)
-//   pivot(r, s)        pivot on row r, column s, O(nm)
-//   run(phase)         pivot until optimal; false if unbounded
 //   solve(x)           optimal value (and x), +infinity if unbounded, -infinity if infeasible
 struct Simplex {
     static constexpr ld EPS = 1e-9;
@@ -34,7 +34,7 @@ struct Simplex {
         D[m + 1][n] = 1;
     }
 
-    void pivot(int r, int s) {
+    void pivot(int r, int s) {  // pivot on row r, column s
         ld inv = 1.0L / D[r][s];
         for (int i = 0; i < m + 2; i++) {
             if (i == r) continue;
@@ -46,7 +46,7 @@ struct Simplex {
         swap(B[r], N[s]);
     }
 
-    bool run(int phase) {
+    bool run(int phase) {  // pivot until optimal; false if unbounded
         int x = phase == 1 ? m + 1 : m;
         while (true) {
             int s = -1;
