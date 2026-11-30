@@ -1,5 +1,5 @@
 // Contents
-//   Matrix  dense matrix with entries mod MOD
+//   Matrix  dense matrix over any ring T (ModInt, ll, double, a (min, +) semiring, ...): +, *, pow, matrix * vector
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -7,92 +7,71 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// dense matrix with entries mod MOD
-// compile-time modulus: using mat = Matrix<1'000'000'007>;
-//   each modulus is its own type, so mixing two moduli is a compile error.
-// runtime modulus: use a non-positive id, e.g. using dmat = Matrix<0>;
-//   then call dmat::set_mod(p) before use (Matrix<-1>, Matrix<-2>, ... for more).
-// moduli up to ~4e18 are fine (products above 2^31 go through __int128).
-//   mod()                    current modulus, O(1)
-//   set_mod(p)               set the runtime modulus (MOD <= 0 only), O(1)
+// dense matrix over T, which needs +, * and ==: Matrix<mint> (ModInt from modint.cpp) for a modulus, Matrix<ll> or
+// Matrix<double> otherwise. zero and one are T(0) and T(1); for a (min, +) matrix (e.g. shortest walks with exactly k
+// edges via pow), make T a struct whose + is min and * is +, and set Matrix<T>::zero = INF, Matrix<T>::one = 0 first
+// ((max, +): + is max and zero = -INF)
 //   Matrix(n, m, identity)   n x m zero matrix (identity if requested), O(nm)
-//   Matrix(vals)             from a 2D vector, entries reduced into [0, mod()), O(nm)
+//   Matrix(vals)             from a 2D vector, O(nm)
 //   a[i]                     row access, O(1)
-//   a * b                    product this * other mod mod(); requires this.m == other.n, O(n * m * other.m)
-//   pow(p)                   this^p for a square matrix, O(n^3 log p)
+//   a + b                    sum, O(nm)
+//   a * b                    product; requires a.m == b.n, O(n * m * b.m)
+//   a * v                    matrix times the column vector v; requires v.size() == m, O(nm)
+//   pow(p)                   a^p for a square matrix, O(n^3 log p)
 //   print()                  print the matrix, one row per line, O(nm)
-template <ll MOD>
+template <class T>
 struct Matrix {
-    static inline ll dyn = 1; // runtime modulus (only used when MOD <= 0)
-    static constexpr bool is_static = MOD > 0;
-    static ll mod() {
-        if constexpr (is_static) return MOD;
-        else return dyn;
-    }
-    static void set_mod(ll p) {
-        static_assert(!is_static, "set_mod is only for runtime moduli (MOD <= 0)");
-        dyn = p;
-    }
-    static ll mul(ll x, ll y) {
-        if (mod() < (1LL << 31)) return x * y % mod();
-        return (__int128)x * y % mod();
+    static inline T zero = T(0), one = T(1);
+    int n, m;  // n rows, m cols
+    vector<vector<T>> a;
+
+    Matrix(int n, int m, bool identity = false): n(n), m(m), a(n, vector<T>(m, zero)) {
+        if (identity) for (int i = 0; i < min(n, m); i++) a[i][i] = one;
     }
 
-    int n, m; // n rows, m cols
-    vector<vector<ll>> a;
+    Matrix(const vector<vector<T>> &vals): n(vals.size()), m(vals.empty() ? 0 : vals[0].size()), a(vals) {}
 
-    Matrix(int n, int m, bool identity = false): n(n), m(m) {
-        a.assign(n, vector<ll>(m, 0));
-        if (identity) {
-            for (int i = 0; i < min(n, m); i++) a[i][i] = 1 % mod();
-        }
+    vector<T> &operator[](int i) { return a[i]; }
+    const vector<T> &operator[](int i) const { return a[i]; }
+
+    Matrix operator+(const Matrix &o) const {
+        assert(n == o.n && m == o.m);
+        Matrix res = *this;
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < m; j++) res.a[i][j] = res.a[i][j] + o.a[i][j];
+        return res;
     }
 
-    Matrix(const vector<vector<ll>> &vals): n(vals.size()), m(vals.empty() ? 0 : vals[0].size()), a(vals) {
-        for (auto &row : a) {
-            for (ll &x : row) {
-                x %= mod();
-                if (x < 0) x += mod();
-            }
-        }
-    }
-
-    vector<ll> &operator[](int i) { return a[i]; }
-    const vector<ll> &operator[](int i) const { return a[i]; }
-
-    Matrix operator*(const Matrix &other) const {
-        assert(m == other.n);
-        Matrix res(n, other.m);
+    Matrix operator*(const Matrix &o) const {
+        assert(m == o.n);
+        Matrix res(n, o.m);
         for (int i = 0; i < n; i++) {
             for (int k = 0; k < m; k++) {
-                if (!a[i][k]) continue; // small optimization for sparse rows
-                ll aik = a[i][k];
-                for (int j = 0; j < other.m; j++) {
-                    ll v = res.a[i][j] + mul(aik, other.a[k][j]);
-                    res.a[i][j] = v >= mod() ? v - mod() : v;
-                }
+                if (a[i][k] == zero) continue;  // skips sparse rows; 0 * x = 0 in any ring
+                const T &aik = a[i][k];
+                for (int j = 0; j < o.m; j++) res.a[i][j] = res.a[i][j] + aik * o.a[k][j];
             }
         }
         return res;
     }
 
+    vector<T> operator*(const vector<T> &v) const {
+        assert((int)v.size() == m);
+        vector<T> res(n, zero);
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < m; j++) res[i] = res[i] + a[i][j] * v[j];
+        return res;
+    }
+
     Matrix pow(ll p) const {
         assert(n == m);
-        Matrix result(n, n, true); // identity
-        Matrix base = *this;
-        while (p > 0) {
-            if (p & 1) result = result * base;
-            base = base * base;
-            p >>= 1;
-        }
+        Matrix result(n, n, true), base = *this;
+        for (; p > 0; p >>= 1, base = base * base) if (p & 1) result = result * base;
         return result;
     }
 
     void print() const {
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < m; j++) {
-                cout << a[i][j] << " \n"[j == m - 1];
-            }
-        }
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < m; j++) cout << a[i][j] << " \n"[j == m - 1];
     }
 };
