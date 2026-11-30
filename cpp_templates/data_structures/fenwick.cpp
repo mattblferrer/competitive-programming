@@ -1,6 +1,7 @@
 // Contents
-//   Fenwick            Fenwick tree (0-indexed)
-//   RangeFenwick       Fenwick tree with range update, point query (0-indexed)
+//   Fenwick            Fenwick tree (0-indexed): point add, prefix / range sum
+//   RangeAddFenwick    Fenwick tree with range add, point query (0-indexed)
+//   RangeSumFenwick    Fenwick tree with range add, range sum (0-indexed)
 //   Fenwick2D          2D Fenwick tree over points known in advance: point add, rectangle sum
 //   rect_add_rect_sum  offline rectangle adds, then rectangle sums, mod a modulus (sweep with Fenwick trees),
 //                      O((n + q) log n)
@@ -11,8 +12,8 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// Fenwick tree (0-indexed)
-//   Fenwick(n)          n zeros, O(n)
+// Fenwick tree (0-indexed) over any T with + and - (ll, ModInt, double, ...); Fenwick<> is ll
+//   Fenwick(n)           n zeros, O(n)
 //   Fenwick(a)           build from a, O(n)
 //   add(i, v)            a[i] += v, O(log n)
 //   sum(r)               sum of a[0..r), O(log n)
@@ -20,13 +21,14 @@ using pll = pair<ll, ll>;
 //   get(i)               a[i], O(log n)
 //   set(i, v)            a[i] = v, O(log n)
 //   lower_bound(s)       smallest p with sum(p + 1) >= s, n if none; requires a[i] >= 0, O(log n)
+template <class T = ll>
 struct Fenwick {
     int n;
-    vector<ll> t;
+    vector<T> t;
 
-    Fenwick(int n = 0): n(n), t(n + 1, 0) {}
+    Fenwick(int n = 0): n(n), t(n + 1, T()) {}
 
-    Fenwick(const vector<ll> &a): Fenwick((int)a.size()) {
+    Fenwick(const vector<T> &a): Fenwick((int)a.size()) {
         for (int i = 1; i <= n; i++) {
             t[i] += a[i - 1];
             int j = i + (i & -i);
@@ -34,23 +36,23 @@ struct Fenwick {
         }
     }
 
-    void add(int i, ll v) {
+    void add(int i, T v) {
         for (i++; i <= n; i += i & -i) t[i] += v;
     }
 
-    ll sum(int r) const {
-        ll res = 0;
+    T sum(int r) const {
+        T res = T();
         for (; r > 0; r -= r & -r) res += t[r];
         return res;
     }
 
-    ll sum(int l, int r) const { return sum(r) - sum(l); }
+    T sum(int l, int r) const { return sum(r) - sum(l); }
 
-    ll get(int i) const { return sum(i, i + 1); }
+    T get(int i) const { return sum(i, i + 1); }
 
-    void set(int i, ll v) { add(i, v - get(i)); }
+    void set(int i, T v) { add(i, v - get(i)); }
 
-    int lower_bound(ll s) const {
+    int lower_bound(T s) const {
         int p = 0;
         for (int k = n ? __lg(n) : 0; k >= 0 && n; k--) {
             if (p + (1 << k) <= n && t[p + (1 << k)] < s) {
@@ -62,32 +64,54 @@ struct Fenwick {
     }
 };
 
-// Fenwick tree with range update, point query (0-indexed)
-//   RangeFenwick(n)     n zeros, O(n)
-//   add(l, r, v)        a[l..r) += v, O(log n)
-//   get(i)              a[i], O(log n)
-struct RangeFenwick {
-    Fenwick f;
+// Fenwick tree with range add, point query (0-indexed), using Fenwick above on the differences
+//   RangeAddFenwick(n)   n zeros, O(n)
+//   add(l, r, v)         a[l..r) += v, O(log n)
+//   get(i)               a[i], O(log n)
+template <class T = ll>
+struct RangeAddFenwick {
+    Fenwick<T> f;
 
-    RangeFenwick(int n = 0): f(n + 1) {}
+    RangeAddFenwick(int n = 0): f(n + 1) {}
 
-    void add(int l, int r, ll v) {
+    void add(int l, int r, T v) {
         f.add(l, v);
         f.add(r, -v);
     }
 
-    ll get(int i) const { return f.sum(i + 1); }
+    T get(int i) const { return f.sum(i + 1); }
+};
+
+// Fenwick tree with range add, range sum (0-indexed), using Fenwick above: with d the differences of a,
+// sum(a[0..r)) = r * sum(d[0..r)) - sum(i d[i] over i < r), so it keeps Fenwick trees of d[i] and i d[i]
+//   RangeSumFenwick(n)   n zeros, O(n)
+//   add(l, r, v)         a[l..r) += v, O(log n)
+//   sum(r)               sum of a[0..r), O(log n)
+//   sum(l, r)            sum of a[l..r), O(log n)
+template <class T = ll>
+struct RangeSumFenwick {
+    Fenwick<T> d, id;  // d[i] and i * d[i]
+
+    RangeSumFenwick(int n = 0): d(n + 1), id(n + 1) {}
+
+    void add(int l, int r, T v) {
+        d.add(l, v), d.add(r, -v);
+        id.add(l, v * T(l)), id.add(r, -v * T(r));
+    }
+
+    T sum(int r) const { return d.sum(r) * T(r) - id.sum(r); }
+    T sum(int l, int r) const { return sum(r) - sum(l); }
 };
 
 // 2D Fenwick tree over a set of points known in advance (offline): add weight to a point, sum over a rectangle
-// each node of a Fenwick tree over x keeps the sorted y's it covers and a Fenwick tree (above) over them
+// each node of a Fenwick tree over x keeps the sorted y's it covers and a Fenwick tree (above) over them; uses Fenwick
 //   Fenwick2D(pts)            pts = {x, y} of every point that will ever get weight (repeats are fine), O(n log n)
 //   add(x, y, w)              add w at (x, y), which must be in pts, O(log^2 n)
 //   sum(xl, yl, xr, yr)       sum of the weights at xl <= x < xr and yl <= y < yr, O(log^2 n)
 struct Fenwick2D {
     vector<ll> xs;
     vector<vector<ll>> ys;
-    vector<Fenwick> fen;
+    vector<Fenwick<ll>> fen;
 
     Fenwick2D(const vector<pll> &pts) {
         for (auto [x, y] : pts) xs.push_back(x);
