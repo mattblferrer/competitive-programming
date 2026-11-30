@@ -1,5 +1,4 @@
 // Contents
-//   MinOp           example idempotent op (min) for SparseTable
 //   SparseTable     static range query for idempotent ops (min, max, gcd), O(1)
 //   SparseTable2D   static rectangle query for idempotent ops
 
@@ -9,13 +8,8 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// sparse table; S must be idempotent, e.g. min, max, gcd, and shaped like MinOp
-struct MinOp {
-    using T = ll;
-    static T op(const T &a, const T &b) { return min(a, b); }
-};
-
-// SparseTable<S>: static range query
+// SparseTable<S>: static range query; S is a monoid from monoids.cpp (MinM, MaxM, GcdM, ...) whose op is idempotent
+// (op(x, x) = x); only S::T and S::op are used, so a struct with just those two works too
 //   SparseTable(a)   build from a, O(n log n)
 //   query(l, r)      op over [l, r); requires l < r, O(1)
 template <class S>
@@ -38,7 +32,7 @@ struct SparseTable {
     }
 };
 
-// SparseTable2D<S>: static rectangle query, S as above
+// SparseTable2D<S>: static rectangle query, S as above (op must also be commutative)
 //   SparseTable2D(a)            build from grid a, O(nm log n log m)
 //   query(r1, c1, r2, c2)       op over [r1, r2) x [c1, c2); requires r1 < r2 and c1 < c2, O(1)
 template <class S>
