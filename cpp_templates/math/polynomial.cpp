@@ -48,7 +48,7 @@ template <ll MOD, ll ROOT> struct NTT;
 //   pow(a, k, n)         a^k mod x^n for any k >= 0, O(n log n)
 //   eval(f, x)           f(x), O(n)
 //   multi_eval(f, xs)    f(x) for every x in xs, O(N log^2 N)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 struct Poly {
     using V = vector<ll>;
     using N = NTT<MOD, ROOT>;
@@ -220,7 +220,7 @@ struct Poly {
 
 // product f[0] * f[1] * ... * f[k - 1] mod MOD ({1} if f is empty), using NTT; divide and conquer so each
 // level multiplies polynomials of total length N = sum of f[i].size(), O(N log N log k)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> poly_prod(const vector<vector<ll>> &f) {
     auto go = [&](auto &self, int l, int r) -> vector<ll> {
         if (r - l == 0) return {1};
@@ -304,7 +304,7 @@ ll kth_term(const vector<ll> &c, const vector<ll> &init, ll k, ll mod) {
 
 // k-th term (0-indexed) of s[i] = c[0] * s[i - 1] + ... + c[d - 1] * s[i - d] mod an NTT prime, using NTT
 // (Bostan-Mori: k-th coefficient of P / Q, halving k each step); init holds the first d terms, O(d log d log k)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 ll kth_term_ntt(const vector<ll> &c, const vector<ll> &init, ll k) {
     using N = NTT<MOD, ROOT>;
     int d = c.size();
@@ -337,7 +337,7 @@ ll kth_term_ntt(const vector<ll> &c, const vector<ll> &init, ll k) {
 
 // Bernoulli numbers B[0..n] mod an NTT prime MOD > n + 1, with B[1] = -1/2, using Poly above
 // x / (e^x - 1) = sum of B[i] x^i / i!, so invert (e^x - 1) / x = sum of x^i / (i + 1)!, O(n log n)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> bernoulli_ntt(int n) {
     vector<ll> fac(n + 2, 1), ifac(n + 2, 1);
     for (int i = 1; i <= n + 1; i++) fac[i] = fac[i - 1] * i % MOD;
@@ -352,7 +352,7 @@ vector<ll> bernoulli_ntt(int n) {
 
 // Bell numbers B[0..n] mod an NTT prime MOD > n (number of partitions of a set of i elements), using Poly above
 // sum of B[i] x^i / i! = exp(e^x - 1), O(n log n)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> bell_ntt(int n) {
     vector<ll> fac(n + 1, 1), ifac(n + 1, 1);
     for (int i = 1; i <= n; i++) fac[i] = fac[i - 1] * i % MOD;
@@ -368,7 +368,7 @@ vector<ll> bell_ntt(int n) {
 // a(x + c) mod MOD (Taylor shift), MOD a prime > deg a, using NTT
 // b[k] k! = sum over i >= k of a[i] i! c^(i - k) / (i - k)!, one convolution with the second factor reversed,
 // O(n log n)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> taylor_shift(vector<ll> a, ll c) {
     int n = a.size();
     if (!n) return a;
@@ -389,7 +389,7 @@ vector<ll> taylor_shift(vector<ll> a, ll c) {
 // signed Stirling numbers of the first kind s(n, k), k = 0..n, mod an NTT prime MOD > n, using taylor_shift above:
 // x(x - 1)...(x - n + 1) = sum of s(n, k) x^k, and (-1)^(n - k) s(n, k) counts permutations of n with k cycles
 // doubling over the bits of n: f_2m(x) = f_m(x) f_m(x - m) and f_(m + 1)(x) = f_m(x) (x - m), O(n log n)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> stirling1_ntt(int n) {
     vector<ll> f{1};
     int m = 0;
@@ -424,7 +424,7 @@ vector<ll> stirling2_ntt(int n) {
 
 // partition numbers p(0..n) mod an NTT prime MOD, using Poly above: 1 / (sum of p(i) x^i) = product of (1 - x^k)
 // = sum over all integers k of (-1)^k x^(k(3k - 1) / 2) (Euler's pentagonal theorem), so one inverse, O(n log n)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> partition_ntt(int n) {
     vector<ll> a(n + 1);
     for (ll k = 0; k * (3 * k - 1) / 2 <= n; k++) {
@@ -438,7 +438,7 @@ vector<ll> partition_ntt(int n) {
 // number of sub-multisets of s with each sum t = 0..T mod MOD (s holds positive integers; values above T are skipped),
 // MOD an NTT prime above T, using Poly above: the product of (1 + x^v)^cnt[v] is
 // exp(sum over v, j of cnt[v] (-1)^(j + 1) x^(vj) / j), and that sum has O(T log T) terms, O(|s| + T log T)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> subset_sum_counts(const vector<int> &s, int T) {
     vector<ll> cnt(T + 1), inv(T + 1, 1), a(T + 1);
     for (int v : s) if (v <= T) cnt[v]++;
@@ -454,7 +454,7 @@ vector<ll> subset_sum_counts(const vector<int> &s, int T) {
 // h(a), h(a + 1), ..., h(a + m - 1) mod MOD for the polynomial h of degree < n given by h[i] = h(i), i = 0..n-1
 // (shift of sampling points: Lagrange interpolation as one convolution), using NTT; MOD > n, and every
 // a + k - i (0 <= k < m, 0 <= i < n) must be nonzero mod MOD, e.g. a >= n; O((n + m) log(n + m))
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> shift_samples(const vector<ll> &h, ll a, int m) {
     int n = h.size(), d = n - 1, L = n + m - 1;
     a = (a % MOD + MOD) % MOD;
@@ -481,7 +481,7 @@ vector<ll> shift_samples(const vector<ll> &h, ll a, int m) {
 // n! mod MOD for any 0 <= n < MOD, MOD an NTT prime above 2^20, using shift_samples above
 // g(x) = (Vx + 1)(Vx + 2)...(Vx + V) is sampled at 0..V directly, then shifted to 0..MOD/V, so block[i] = (iV)!
 // construction O(V^2 + (MOD / V) log(MOD / V)), query O(V)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 struct FactorialMod {
     static const int V = 1024;
     vector<ll> block;
