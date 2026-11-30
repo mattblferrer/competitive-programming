@@ -1,8 +1,9 @@
 // Contents
 //   topo_sort       Kahn's algorithm, O(V + E); returns vertices in topological order
-//   BellmanFord     single-source shortest paths, negative weights allowed
-//   FloydWarshall   all-pairs shortest paths; adj[i][j] = weight, 0 means no edge
-//   Dijkstra        single-source shortest paths, non-negative weights only
+//   dijkstra        single-source shortest paths and parents, non-negative weights only, O((V + E) log E)
+//   get_path        vertices of the path from the source to t, from the parents of dijkstra / bellman_ford
+//   bellman_ford    single-source shortest paths with negative weights; -INF where a negative cycle leads, O(VE)
+//   floyd_warshall  all-pairs shortest paths from {u, v, w} edges; -INF through a negative cycle, O(n^3)
 //   zero_one_bfs    shortest paths from s when every edge weight is 0 or 1 (0-1 BFS), INF if unreachable
 //   min_mean_cycle  smallest average edge weight over all directed cycles (Karp)
 
@@ -33,110 +34,86 @@ vector<int> topo_sort(const vector<vector<int>> &adj_list) {
     return order;
 }
 
-// single-source shortest paths, negative weights allowed
-//   BellmanFord(start, n, edges)   edges: {u, v, w}; pass with move() to avoid copying, O(V)
-//   run()                          relax all edges up to V times, O(VE)
-//                                  returns true if a negative cycle is reachable from start
-struct BellmanFord {
-    ll start, n;
-    vector<vector<ll>> edges;
-    vector<ll> dist;
-
-    BellmanFord(ll start, ll n, vector<vector<ll>> edges)
-        : start(start), n(n), edges(move(edges)), dist(n, INF) {
-        dist[start] = 0;
-    }
-
-    bool run() {
-        for (ll i = 0; i < n; i++) {
-            bool relaxed = false;
-            for (auto &e : edges) {
-                if (dist[e[0]] == INF) continue;  // unreachable
-                if (dist[e[0]] + e[2] < dist[e[1]]) {
-                    dist[e[1]] = dist[e[0]] + e[2];
-                    relaxed = true;
-                }
-            }
-            if (!relaxed) return false;  // converged early
-        }
-        return true;
-    }
-};
-
-// all-pairs shortest paths; adj[i][j] = weight, 0 means no edge
-//   FloydWarshall(adj)   stores adj, O(n^2)
-//   run()                compute dist[i][j] for all pairs, O(n^3)
-struct FloydWarshall {
-    ll n;
-    vector<vector<ll>> adj, dist;
-
-    FloydWarshall(vector<vector<ll>> adj)
-        : n(adj.size()), adj(move(adj)), dist(n, vector<ll>(n, INF)) {
-    }
-
-    void run() {
-        for (ll i = 0; i < n; i++) {
-            for (ll j = 0; j < n; j++) {
-                if (i == j) dist[i][j] = 0;
-                else if (adj[i][j]) dist[i][j] = adj[i][j];
-            }
-        }
-        for (ll k = 0; k < n; k++) {
-            for (ll i = 0; i < n; i++) {
-                if (dist[i][k] == INF) continue;
-                for (ll j = 0; j < n; j++) {
-                    if (dist[k][j] == INF) continue;
-                    dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]);
-                }
+// single-source shortest paths, non-negative weights only; adj[u] = {v, w}, O((V + E) log E)
+// returns {dist, par}: dist[v] = INF if v is unreachable, par[v] = previous vertex on a shortest path (-1 for s and
+// unreachable vertices); get_path below rebuilds the path
+pair<vector<ll>, vector<int>> dijkstra(const vector<vector<pair<int, ll>>> &adj, int s) {
+    int n = adj.size();
+    vector<ll> dist(n, INF);
+    vector<int> par(n, -1);
+    priority_queue<pll, vector<pll>, greater<pll>> pq;
+    dist[s] = 0;
+    pq.push({0, s});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (d != dist[u]) continue;
+        for (auto [v, w] : adj[u]) {
+            if (d + w < dist[v]) {
+                dist[v] = d + w, par[v] = u;
+                pq.push({dist[v], v});
             }
         }
     }
-};
+    return {dist, par};
+}
 
-// single-source shortest paths, non-negative weights only
-//   Dijkstra(start, adj_list)   adj_list[u] = {length, v}, O(V)
-//   run()                       fill dist and path (parent of each vertex), O((V + E) log E)
-//   has_path(end)               whether end is reachable from start, O(1)
-struct Dijkstra {
-    ll start, size;
-    vector<vector<pll>> adj_list;
-    vector<ll> dist, path;
+// vertices of the path from the source to t, from the par of dijkstra or bellman_ford; t must be reachable (with a
+// finite distance), O(path length)
+vector<int> get_path(const vector<int> &par, int t) {
+    vector<int> path;
+    for (int v = t; v != -1; v = par[v]) path.push_back(v);
+    reverse(path.begin(), path.end());
+    return path;
+}
 
-    Dijkstra(ll start, vector<vector<pll>> adj_list)
-        : start(start), size(adj_list.size()), adj_list(move(adj_list)), dist(size, INF), path(size, -1) {
+// single-source shortest paths, negative weights allowed; edges are {u, v, w} for u -> v, O(VE)
+// returns {dist, par} like dijkstra: dist[v] = INF if v is unreachable, -INF if a negative cycle reachable from s
+// leads to v (no shortest path), else the distance
+// n - 1 rounds of relaxing every edge settle all finite distances, so a relaxation in round n means a negative
+// cycle; those vertices and everything reachable from them get -INF
+pair<vector<ll>, vector<int>> bellman_ford(int n, const vector<array<ll, 3>> &edges, int s) {
+    vector<ll> dist(n, INF);
+    vector<int> par(n, -1);
+    dist[s] = 0;
+    for (int i = 0; i < n; i++) {
+        bool changed = false;
+        for (auto [u, v, w] : edges) {
+            if (dist[u] == INF || dist[u] == -INF || dist[u] + w >= dist[v]) continue;
+            dist[v] = i < n - 1 ? dist[u] + w : -INF;
+            par[v] = u;
+            changed = true;
+        }
+        if (!changed) return {dist, par};  // converged early: no negative cycle
     }
+    for (int i = 0; i < n; i++)
+        for (auto [u, v, w] : edges) if (dist[u] == -INF) dist[v] = -INF;
+    return {dist, par};
+}
 
-    void run() {
-        priority_queue<pll, vector<pll>, greater<pll>> q;
-        dist[start] = 0;  // starting vertex
-        q.push({0, start});
-        while (!q.empty()) {
-            pll u = q.top();
-            ll d_f = u.first;
-            ll f = u.second;
-            q.pop();
-
-            if (d_f != dist[f]) continue;
-            for (auto &edge : adj_list[f]) {
-                ll length = edge.first;
-                ll v = edge.second;
-
-                if (dist[f] + length < dist[v]) {
-                    dist[v] = dist[f] + length;
-                    path[v] = f;
-                    q.push({dist[v], v});
-                }
-            }
+// all-pairs shortest paths; edges are {u, v, w} for u -> v (repeats and zero or negative weights are fine), O(n^3)
+// returns d: d[i][j] = INF if j is unreachable from i, -INF if a path from i to j can pass through a negative cycle
+vector<vector<ll>> floyd_warshall(int n, const vector<array<ll, 3>> &edges) {
+    vector<vector<ll>> d(n, vector<ll>(n, INF));
+    for (int i = 0; i < n; i++) d[i][i] = 0;
+    for (auto [u, v, w] : edges) d[u][v] = min(d[u][v], w);
+    for (int k = 0; k < n; k++) {
+        for (int i = 0; i < n; i++) {
+            if (d[i][k] == INF) continue;
+            for (int j = 0; j < n; j++)
+                if (d[k][j] != INF) d[i][j] = min(d[i][j], max(d[i][k] + d[k][j], -INF));  // max: no overflow
         }
     }
-
-    bool has_path(ll end) {
-        return !(dist[end] >= INF);
+    for (int k = 0; k < n; k++) {
+        if (d[k][k] >= 0) continue;  // k is on a negative cycle
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++) if (d[i][k] != INF && d[k][j] != INF) d[i][j] = -INF;
     }
-};
+    return d;
+}
 
 // shortest paths from s when every edge weight is 0 or 1 (0-1 BFS), INF if unreachable, O(V + E)
-// adj[u] holds {v, w}
+// adj[u] = {v, w}
 vector<ll> zero_one_bfs(const vector<vector<pair<int, int>>> &adj, int s) {
     vector<ll> dist(adj.size(), INF);
     deque<int> q;
@@ -156,7 +133,7 @@ vector<ll> zero_one_bfs(const vector<vector<pair<int, int>>> &adj, int s) {
 }
 
 // smallest average edge weight over all directed cycles (Karp), INF if the graph is acyclic, O(VE)
-// edges are {u, v, w}
+// edges are {u, v, w} for u -> v
 ld min_mean_cycle(int n, const vector<array<ll, 3>> &edges) {
     vector<vector<ll>> dp(n + 1, vector<ll>(n, INF));
     fill(dp[0].begin(), dp[0].end(), 0);
