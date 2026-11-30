@@ -2,7 +2,8 @@
 //   BinaryLift            binary lifting on a rooted tree, 0-indexed
 //   LCA                   lowest common ancestor with O(1) queries (sparse table over DFS order), 0-indexed
 //   HLD                   heavy-light decomposition, 0-indexed
-//   CentroidDecomp        centroid decomposition, 0-indexed; example use: nearest painted vertex
+//   CentroidDecomp        centroid decomposition, 0-indexed: centroid tree parents and centroid ancestors
+//   NearestPainted        CentroidDecomp example: distance to the nearest painted vertex, online
 //   TreeCanon             tree isomorphism by canonical ids (AHU); compare ids from the same TreeCanon object
 //   tree_diameter         diameter of a weighted tree; returns {length, path}
 //   dsu_on_tree           small-to-large on a tree (DSU on tree / sack)
@@ -185,26 +186,25 @@ struct HLD {
     pair<int, int> subtree(int u) const { return {pos[u], pos[u] + sz[u]}; }
 };
 
-// centroid decomposition, 0-indexed; example use: nearest painted vertex
+// centroid decomposition, 0-indexed: each step removes a centroid c (no remaining component bigger than half), so
+// the centroid tree has depth O(log n), and every path u - v passes through the lowest common centroid ancestor of
+// u and v; so a query over all paths from u is a loop over anc[u] (example: NearestPainted below)
 //   CentroidDecomp(adj)   build the decomposition, O(n log n)
-//   bfs(s)                unremoved component of s in BFS order, filling par[] and dist[] from s, O(component size)
-//   build(u)              decompose the component of u (recursion depth O(log n)), O(n log n) total
-//   paint(u)              mark u as painted, O(log n)
-//   closest(u)            distance to the nearest painted vertex, NO_PAINT if there is none, O(log n)
+//   cpar[c]               parent of centroid c in the centroid tree, -1 for the first centroid
+//   anc[u]                {centroid, distance from u} for every centroid tree ancestor of u, u itself last
 struct CentroidDecomp {
-    static constexpr int NO_PAINT = 1e9;
     int n;
     vector<vector<int>> adj;
     vector<char> removed;
-    vector<int> sz, best, par, dist;
-    vector<vector<pair<int, int>>> anc;  // anc[u] = {centroid ancestor, distance to it}
+    vector<int> sz, par, dist, cpar;
+    vector<vector<pair<int, int>>> anc;
 
     CentroidDecomp(const vector<vector<int>> &adj)
-        : n(adj.size()), adj(adj), removed(n), sz(n), best(n, NO_PAINT), par(n), dist(n), anc(n) {
-        if (n) build(0);
+        : n(adj.size()), adj(adj), removed(n), sz(n), par(n), dist(n), cpar(n, -1), anc(n) {
+        if (n) build(0, -1);
     }
 
-    vector<int> bfs(int s) {
+    vector<int> bfs(int s) {  // unremoved component of s in BFS order, filling par[] and dist[] from s
         vector<int> order{s};
         par[s] = -1;
         dist[s] = 0;
@@ -220,7 +220,7 @@ struct CentroidDecomp {
         return order;
     }
 
-    void build(int s) {
+    void build(int s, int p) {  // decompose the component of s, whose centroid gets parent p
         vector<int> order = bfs(s);
         for (int i = (int)order.size() - 1; i >= 0; i--) {  // subtree sizes, children before parents
             int u = order[i];
@@ -238,18 +238,31 @@ struct CentroidDecomp {
                 }
             }
         }
+        cpar[c] = p;
         for (int u : bfs(c)) anc[u].push_back({c, dist[u]});
         removed[c] = true;
-        for (int v : adj[c]) if (!removed[v]) build(v);
+        for (int v : adj[c]) if (!removed[v]) build(v, c);
     }
+};
+
+// example use of CentroidDecomp above: distance to the nearest painted vertex, with vertices painted online
+//   NearestPainted(adj)   no vertex painted, O(n log n)
+//   paint(u)              mark u as painted, O(log n)
+//   closest(u)            distance to the nearest painted vertex, NO_PAINT if there is none, O(log n)
+struct NearestPainted {
+    static constexpr int NO_PAINT = 1e9;
+    CentroidDecomp cd;
+    vector<int> best;  // best[c] = distance from centroid c to the nearest painted vertex in its component
+
+    NearestPainted(const vector<vector<int>> &adj): cd(adj), best(adj.size(), NO_PAINT) {}
 
     void paint(int u) {
-        for (auto [c, d] : anc[u]) best[c] = min(best[c], d);
+        for (auto [c, d] : cd.anc[u]) best[c] = min(best[c], d);
     }
 
     int closest(int u) const {
         int res = NO_PAINT;
-        for (auto [c, d] : anc[u]) if (best[c] != NO_PAINT) res = min(res, d + best[c]);
+        for (auto [c, d] : cd.anc[u]) if (best[c] != NO_PAINT) res = min(res, d + best[c]);
         return res;
     }
 };
