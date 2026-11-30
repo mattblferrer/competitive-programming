@@ -1,7 +1,7 @@
 // Contents
-//   kruskal              minimum spanning forest (Kruskal), edges are {w, u, v}
+//   kruskal              minimum spanning forest (Kruskal), edges are {u, v, w}
 //   Arborescence         minimum spanning arborescence (Chu-Liu/Edmonds)
-//   manhattan_mst_edges  at most 4n candidate edges {w, i, j} containing a Manhattan MST; pass them to kruskal
+//   manhattan_mst_edges  at most 4n candidate edges {i, j, w} containing a Manhattan MST; pass them to kruskal
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -10,23 +10,23 @@ using ld = long double;
 using pll = pair<ll, ll>;
 const ll INF = 2e18;
 
-// minimum spanning forest (Kruskal), edges are {w, u, v}; returns {total weight, indices of the chosen edges},
+// minimum spanning forest (Kruskal), edges are {u, v, w}; returns {total weight, indices of the chosen edges},
 // O(E log E)
 pair<ll, vector<int>> kruskal(int n, const vector<array<ll, 3>> &edges) {
     vector<int> p(n), order(edges.size()), chosen;
     iota(p.begin(), p.end(), 0);
     iota(order.begin(), order.end(), 0);
-    sort(order.begin(), order.end(), [&](int a, int b) { return edges[a] < edges[b]; });
-    auto find_set = [&](int x) {  // path halving, no recursion
+    sort(order.begin(), order.end(), [&](int a, int b) { return edges[a][2] < edges[b][2]; });
+    auto find = [&](int x) {  // path halving, no recursion
         while (p[x] != x) x = p[x] = p[p[x]];
         return x;
     };
     ll total = 0;
     for (int i : order) {
-        int u = find_set(edges[i][1]), v = find_set(edges[i][2]);
+        int u = find(edges[i][0]), v = find(edges[i][1]);
         if (u == v) continue;
         p[u] = v;
-        total += edges[i][0];
+        total += edges[i][2];
         chosen.push_back(i);
     }
     return {total, chosen};
@@ -36,7 +36,8 @@ pair<ll, vector<int>> kruskal(int n, const vector<array<ll, 3>> &edges) {
 // from root by chosen edges; call find_min only once per object, since it uses up the heaps
 //   Arborescence(n)     empty graph on n vertices, O(n)
 //   add_edge(u, v, w)   add the directed edge u -> v, returns its id, O(log E)
-//   find_min(root)      for each vertex, the id of the edge entering it (-1 for root); empty if impossible, O(E log E)
+//   find_min(root)      for each vertex, the id of the edge entering it (-1 for root); empty if impossible, O(E log E);
+//                       the total weight is the sum of e[id].w over them
 // find_min follows cheapest entering edges from each vertex until it reaches the root's tree or closes a cycle; a cycle
 // is contracted (DSU) with its heaps merged and charged its chosen weights, and contractions are undone at the end
 struct Arborescence {
@@ -123,7 +124,7 @@ struct Arborescence {
     }
 };
 
-// at most 4n candidate edges {w, i, j} (w = Manhattan distance) that contain a Manhattan MST of the points
+// at most 4n candidate edges {i, j, w} (w = Manhattan distance) that contain a Manhattan MST of the points
 // (x[i], y[i]); kruskal(n, manhattan_mst_edges(x, y)) gives the MST. For each point, the nearest point in each
 // of the 8 octants around it suffices; each pass sweeps one octant (then the points are reflected), O(n log n)
 vector<array<ll, 3>> manhattan_mst_edges(vector<ll> x, vector<ll> y) {
@@ -139,7 +140,7 @@ vector<array<ll, 3>> manhattan_mst_edges(vector<ll> x, vector<ll> y) {
                 int j = it->second;
                 ll dx = x[i] - x[j], dy = y[i] - y[j];
                 if (dy > dx) break;
-                edges.push_back({dx + dy, i, j});
+                edges.push_back({i, j, dx + dy});
             }
             open[-y[i]] = i;
         }
