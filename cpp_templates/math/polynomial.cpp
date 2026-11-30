@@ -1,8 +1,5 @@
 // Contents
-//   binexp                a^b mod mod, O(log b)
-//   mod_sqrt              a square root of a mod the prime p, -1 if none (copy of the Number Theory one)
-//   NTT                   number theoretic transform, each MOD and ROOT pair is its own type
-//   Poly                  polynomial operations mod MOD, using NTT above; a[i] is the coefficient of x^i
+//   Poly                  polynomial operations mod MOD, using NTT; a[i] is the coefficient of x^i
 //   poly_prod             product f[0] * f[1] * ... * f[k - 1] mod MOD, divide and conquer, O(N log N log k)
 //   poly_divide_real      long division of real polynomials: returns {quotient, remainder} of a / b
 //   berlekamp_massey      shortest linear recurrence of s mod a prime (Berlekamp-Massey), O(n^2)
@@ -28,164 +25,18 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
-using ull = unsigned long long;
 
-// a^b mod mod, O(log b)
-ll binexp(ll a, ll b, ll mod) {
-    ll ans = 1;
-    a %= mod;
-    while (b) {
-        if (b & 1) ans = ans * a % mod;
-        a = a * a % mod;
-        b >>= 1;
-    }
-    return ans;
-}
+// NEEDS: binexp, mod_sqrt (math/number_theory.cpp), NTT (math/fft.cpp)
+ll binexp(ll a, ll b, ll mod);
+ll mod_sqrt(ll a, ll p);
+template <ll MOD, ll ROOT> struct NTT;
 
-// copy of mod_sqrt from number_theory.cpp, for Poly::sqrt; left out of the notebook (see Number Theory)
-// a square root of a mod the prime p (Tonelli-Shanks), the smaller of the two; -1 if none exists;
-// p below 2^31, O(log^2 p)
-ll mod_sqrt(ll a, ll p) {
-    a = (a % p + p) % p;
-    if (a == 0 || p == 2) return a;
-    if (binexp(a, (p - 1) / 2, p) != 1) return -1;
-    ll r;
-    if (p % 4 == 3) {
-        r = binexp(a, (p + 1) / 4, p);
-    } else {
-        ll q = p - 1, z = 2;
-        int s = 0;
-        while (q % 2 == 0) {
-            q /= 2;
-            s++;
-        }
-        while (binexp(z, (p - 1) / 2, p) != p - 1) z++;
-        int m = s;
-        ll c = binexp(z, q, p), t = binexp(a, q, p);
-        r = binexp(a, (q + 1) / 2, p);
-        while (t != 1) {
-            int i = 0;
-            for (ll x = t; x != 1; x = x * x % p) i++;
-            ll b = c;
-            for (int j = 0; j < m - i - 1; j++) b = b * b % p;
-            m = i;
-            c = b * b % p;
-            t = t * c % p;
-            r = r * b % p;
-        }
-    }
-    return min(r, p - r);
-}
-
-// number theoretic transform, each MOD and ROOT pair is its own type:
-//   using ntt1 = NTT<998'244'353, 3>;
-//   using ntt2 = NTT<469'762'049, 3>;
-//   vector<ll> c = ntt1::multiply(a, b);
-// MOD must be a prime below 2^31 and ROOT a primitive root of MOD
-// the largest transform size is the largest power of 2 dividing MOD - 1
-// choices of (MOD, ROOT), max size:
-//   (998'244'353, 3), 2^23
-//   (469'762'049, 3), 2^26
-//   (167'772'161, 3), 2^25
-//   (754'974'721, 11), 2^24
-//   (1'004'535'809, 3), 2^21
-//   (2'013'265'921, 31), 2^27
-//   ntt(a, invert)   in-place NTT (inverse if invert) of a vector<ll> or vector<unsigned> (half the memory) with values
-//                    in [0, MOD); a.size() must be a power of 2 up to the max size; the forward result is in
-//                    bit-reversed order and the inverse expects that order (fine for pointwise products), O(n log n)
-//   multiply(a, b)   product of polynomials a and b mod MOD, O((n + m) log(n + m))
-//   multiply_large(a, b)   multiply for products longer than the max size, in blocks; pass a and b with move to save
-//                          memory, O((n + m) log(max size) + n * m / max size)
-template <ll MOD, ll ROOT>
-struct NTT {
-    template <class T>
-    static void ntt(vector<T> &a, bool invert = false) {
-        int n = a.size();
-        assert(n > 0 && (n & (n - 1)) == 0 && (MOD - 1) % n == 0);
-        static vector<T> rt(2, 1);  // rt[k + j] = w^j, w a primitive (2k)-th root of unity, for each power of 2 k
-        for (static int k = 2; k < n; k *= 2) {
-            rt.resize(n);
-            ull z = binexp(ROOT, (MOD - 1) / (2 * k), MOD);
-            for (int j = k; j < 2 * k; j++) rt[j] = j & 1 ? rt[j / 2] * z % MOD : rt[j / 2];
-        }
-        if (!invert) {  // decimation in frequency: no bit-reversal pass, output in bit-reversed order
-            for (int k = n / 2; k >= 1; k /= 2) {
-                for (int i = 0; i < n; i += 2 * k) {
-                    for (int j = 0; j < k; j++) {
-                        T &u = a[i + j], &v = a[i + j + k], x = u, y = v;
-                        u = x + y < MOD ? x + y : x + y - MOD;
-                        v = (ull)(x < y ? x + MOD - y : x - y) * rt[j + k] % MOD;
-                    }
-                }
-            }
-            return;
-        }
-        for (int k = 1; k < n; k *= 2) {  // decimation in time: bit-reversed input, natural order output
-            for (int i = 0; i < n; i += 2 * k) {
-                for (int j = 0; j < k; j++) {
-                    T &u = a[i + j], &v = a[i + j + k], x = u, y = (ull)v * rt[j + k] % MOD;
-                    u = x + y < MOD ? x + y : x + y - MOD;
-                    v = x < y ? x + MOD - y : x - y;
-                }
-            }
-        }
-        reverse(a.begin() + 1, a.end());  // turns the transform with w into the one with w^-1
-        ull n_inv = binexp(n, MOD - 2, MOD);
-        for (T &x : a) x = x * n_inv % MOD;
-    }
-
-    static vector<ll> multiply(const vector<ll> &a, const vector<ll> &b) {
-        if (a.empty() || b.empty()) return {};
-        int need = a.size() + b.size() - 1, n = 1;
-        while (n < need) n <<= 1;
-        vector<unsigned> fa(n), fb(n);
-        for (int i = 0; i < (int)a.size(); i++) fa[i] = (a[i] % MOD + MOD) % MOD;
-        for (int i = 0; i < (int)b.size(); i++) fb[i] = (b[i] % MOD + MOD) % MOD;
-        ntt(fa);
-        ntt(fb);
-        for (int i = 0; i < n; i++) fa[i] = (ull)fa[i] * fb[i] % MOD;
-        ntt(fa, true);
-        return vector<ll>(fa.begin(), fa.begin() + need);
-    }
-
-    static vector<ll> multiply_large(vector<ll> a, vector<ll> b) {
-        if (a.empty() || b.empty()) return {};
-        int need = a.size() + b.size() - 1, sz = (MOD - 1) & -(MOD - 1), L = sz / 2;  // sz = max size
-        if (need <= sz) return multiply(a, b);
-        auto blocks = [&](vector<ll> &v) {  // NTT of each length-L block of v, zero-padded to sz; frees v
-            vector<vector<unsigned>> res;
-            for (int i = 0; i < (int)v.size(); i += L) {
-                vector<unsigned> blk(sz);
-                for (int t = i; t < min((int)v.size(), i + L); t++) blk[t - i] = (v[t] % MOD + MOD) % MOD;
-                ntt(blk);
-                res.push_back(move(blk));
-            }
-            vector<ll>().swap(v);
-            return res;
-        };
-        vector<vector<unsigned>> A = blocks(a), B = blocks(b);
-        int na = A.size(), nb = B.size();
-        vector<ll> res(need);
-        vector<unsigned> c(sz);
-        for (int k = 0; k < na + nb - 1; k++) {  // output block k = sum of A[i] * B[k - i], overlap-added at k * L
-            fill(c.begin(), c.end(), 0);
-            for (int i = max(0, k - nb + 1); i <= min(k, na - 1); i++) {
-                for (int t = 0; t < sz; t++) c[t] = (c[t] + (ull)A[i][t] * B[k - i][t]) % MOD;
-            }
-            ntt(c, true);
-            for (int t = 0; t < sz && (ll)k * L + t < need; t++) {
-                ll &r = res[(ll)k * L + t];
-                r = r + c[t] < MOD ? r + c[t] : r + c[t] - MOD;
-            }
-        }
-        return res;
-    }
-};
-
-// polynomial operations mod MOD, using NTT above; a[i] is the coefficient of x^i, all coefficients in [0, MOD)
-// N = output length or combined input length
-//   add(a, b)            a + b, O(n)
-//   sub(a, b)            a - b, O(n)
+// every template below takes the NTT prime MOD and its primitive root ROOT, 998'244'353 and 3 by default (other pairs
+// in fft.cpp), so e.g. Poly<>::inv(a, n), bell_ntt(n) and kth_term_ntt(c, init, k) use 998'244'353
+// polynomial operations mod MOD, using NTT; a[i] is the coefficient of x^i, all coefficients in [0, MOD)
+// N = output length or combined input length; only divmod trims trailing zero coefficients
+//   add(a, b)            a + b, as long as the longer of a and b, O(n)
+//   sub(a, b)            a - b, as long as the longer of a and b, O(n)
 //   mul(a, b)            a * b, O(n log n)
 //   inv(a, n)            1 / a mod x^n; requires a[0] != 0, O(n log n)
 //   sqrt(a, n)           a square root of a mod x^n, empty if none exists; uses mod_sqrt, O(n log n)
@@ -369,7 +220,7 @@ struct Poly {
     }
 };
 
-// product f[0] * f[1] * ... * f[k - 1] mod MOD ({1} if f is empty), using NTT above; divide and conquer so each
+// product f[0] * f[1] * ... * f[k - 1] mod MOD ({1} if f is empty), using NTT; divide and conquer so each
 // level multiplies polynomials of total length N = sum of f[i].size(), O(N log N log k)
 template <ll MOD, ll ROOT>
 vector<ll> poly_prod(const vector<vector<ll>> &f) {
@@ -378,7 +229,7 @@ vector<ll> poly_prod(const vector<vector<ll>> &f) {
         if (r - l == 1) return f[l];
         int m = (l + r) / 2;
         return NTT<MOD, ROOT>::multiply(self(self, l, m), self(self, m, r));
-        };
+    };
     return go(go, 0, f.size());
 }
 
@@ -453,7 +304,7 @@ ll kth_term(const vector<ll> &c, const vector<ll> &init, ll k, ll mod) {
     return ans;
 }
 
-// k-th term (0-indexed) of s[i] = c[0] * s[i - 1] + ... + c[d - 1] * s[i - d] mod an NTT prime, using NTT above
+// k-th term (0-indexed) of s[i] = c[0] * s[i - 1] + ... + c[d - 1] * s[i - d] mod an NTT prime, using NTT
 // (Bostan-Mori: k-th coefficient of P / Q, halving k each step); init holds the first d terms, O(d log d log k)
 template <ll MOD, ll ROOT>
 ll kth_term_ntt(const vector<ll> &c, const vector<ll> &init, ll k) {
@@ -516,7 +367,7 @@ vector<ll> bell_ntt(int n) {
     return b;
 }
 
-// a(x + c) mod MOD (Taylor shift), MOD a prime > deg a, using NTT above
+// a(x + c) mod MOD (Taylor shift), MOD a prime > deg a, using NTT
 // b[k] k! = sum over i >= k of a[i] i! c^(i - k) / (i - k)!, one convolution with the second factor reversed,
 // O(n log n)
 template <ll MOD, ll ROOT>
@@ -557,8 +408,8 @@ vector<ll> stirling1_ntt(int n) {
 }
 
 // Stirling numbers of the second kind S(n, k), k = 0..n, mod an NTT prime MOD > n (partitions of n elements into k
-// non-empty sets), using NTT above: S(n, k) = sum over i of i^n / i! * (-1)^(k - i) / (k - i)!, O(n log n)
-template <ll MOD, ll ROOT>
+// non-empty sets), using NTT: S(n, k) = sum over i of i^n / i! * (-1)^(k - i) / (k - i)!, O(n log n)
+template <ll MOD = 998'244'353, ll ROOT = 3>
 vector<ll> stirling2_ntt(int n) {
     vector<ll> fac(n + 1, 1), ifac(n + 1, 1), a(n + 1), b(n + 1);
     for (int i = 1; i <= n; i++) fac[i] = fac[i - 1] * i % MOD;
@@ -603,7 +454,7 @@ vector<ll> subset_sum_counts(const vector<int> &s, int T) {
 }
 
 // h(a), h(a + 1), ..., h(a + m - 1) mod MOD for the polynomial h of degree < n given by h[i] = h(i), i = 0..n-1
-// (shift of sampling points: Lagrange interpolation as one convolution), using NTT above; MOD > n, and every
+// (shift of sampling points: Lagrange interpolation as one convolution), using NTT; MOD > n, and every
 // a + k - i (0 <= k < m, 0 <= i < n) must be nonzero mod MOD, e.g. a >= n; O((n + m) log(n + m))
 template <ll MOD, ll ROOT>
 vector<ll> shift_samples(const vector<ll> &h, ll a, int m) {
