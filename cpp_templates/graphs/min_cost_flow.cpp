@@ -9,14 +9,14 @@ using pll = pair<ll, ll>;
 const ll INF = 2e18;
 
 // min cost max flow (successive shortest paths with potentials); negative costs are fine, negative cycles are not
-// after run: e[id].f is the flow on edge id (returned by connect)
+// after run: e[id].f is the flow on edge id (returned by add_edge)
+// each augmenting path costs at least as much per unit as the one before, so for the min cost of ANY amount of flow
+// (with negative costs), stop once a path costs >= 0: in run, break when pot[t] - pot[s] >= 0 before augmenting
 // F = total flow pushed
-//   MinCostFlow(n)            empty network on n vertices (0-indexed), O(n)
-//   connect(u, v, cap, cost)  add directed edge u -> v, returns edge id, O(1)
-//   init_potentials(s)        Bellman-Ford from s, only needed when some cost is negative, O(VE)
-//   dijkstra(s)               shortest paths in reduced costs, O(E log V)
-//   run(s, t, limit)          push up to limit units from s to t, returns {flow, cost},
-//                             O(F E log V) (+ O(VE) if costs are negative)
+//   MinCostFlow(n)             empty network on n vertices (0-indexed), O(n)
+//   add_edge(u, v, cap, cost)  add the directed edge u -> v, returns its id, O(1)
+//   run(s, t, limit)           push up to limit units from s to t, returns {flow, cost},
+//                              O(F E log V) (+ O(VE) if costs are negative)
 struct MinCostFlow {
     struct Edge { int to; ll cap, f, cost; };
     int n;
@@ -27,7 +27,7 @@ struct MinCostFlow {
 
     MinCostFlow(int n = 0): n(n), adj(n), pot(n, 0), dist(n), par(n) {}
 
-    int connect(int u, int v, ll cap, ll cost) {
+    int add_edge(int u, int v, ll cap, ll cost) {
         adj[u].push_back(e.size());
         e.push_back({v, cap, 0, cost});
         adj[v].push_back(e.size());
@@ -35,7 +35,7 @@ struct MinCostFlow {
         return e.size() - 2;
     }
 
-    void init_potentials(int s) {
+    void init_potentials(int s) {  // Bellman-Ford from s, only needed when some cost is negative
         fill(pot.begin(), pot.end(), INF);
         pot[s] = 0;
         for (int it = 0; it < n; it++) {
@@ -53,7 +53,7 @@ struct MinCostFlow {
         }
     }
 
-    bool dijkstra(int s, int t) {
+    bool dijkstra(int s, int t) {  // shortest paths in reduced costs; true if t is reachable
         fill(dist.begin(), dist.end(), INF);
         fill(par.begin(), par.end(), -1);
         priority_queue<pll, vector<pll>, greater<pll>> pq;
