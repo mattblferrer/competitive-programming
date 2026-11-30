@@ -265,6 +265,8 @@ struct Blossom {
 //   WeightedBlossom(n)   empty graph on n vertices, O(n^2)
 //   add_edge(u, v, w)    add the undirected edge u - v of weight w (the heaviest copy is kept; w <= 0 is ignored), O(1)
 //   run()                {total weight, number of edges} of a maximum weight matching, O(n^3)
+// for a maximum weight PERFECT matching, add C > n * max |w| to every weight: one exists iff run() matches n / 2
+// edges, and then its weight is the total minus n / 2 * C
 struct WeightedBlossom {
     struct Edge {
         int u, v;
@@ -278,7 +280,7 @@ struct WeightedBlossom {
     queue<int> q;
     int stamp = 0;
 
-    WeightedBlossom(int n): n(n), nx(n), g(2 * n + 1, vector<Edge>(2 * n + 1)), lab(2 * n + 1), mate(2 * n + 1),
+    WeightedBlossom(int n = 0): n(n), nx(n), g(2 * n + 1, vector<Edge>(2 * n + 1)), lab(2 * n + 1), mate(2 * n + 1),
         slack(2 * n + 1), st(2 * n + 1), pa(2 * n + 1), S(2 * n + 1), vis(2 * n + 1), match(n, -1),
         flower_from(2 * n + 1, vector<int>(n + 1)), flower(2 * n + 1) {
         for (int u = 1; u <= n; u++) for (int v = 1; v <= n; v++) g[u][v] = {u, v, 0};
