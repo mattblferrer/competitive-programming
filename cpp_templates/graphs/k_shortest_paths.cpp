@@ -13,7 +13,6 @@ const ll INF = 2e18;
 // walks may repeat vertices and edges, weights must be >= 0
 //   KShortestWalks(n)    empty directed graph on n vertices, O(n)
 //   add_edge(u, v, w)    add the directed edge u -> v, O(1)
-//   merge(a, b)          persistent heap merge, O(log E)
 //   run(s, t, k)         lengths of the k shortest walks in increasing order (fewer if there aren't k),
 //                        O(E log E + V log V + k log k)
 struct KShortestWalks {
@@ -27,7 +26,7 @@ struct KShortestWalks {
 
     void add_edge(int u, int v, ll w) { e.push_back({u, v, w}); }
 
-    int merge(int a, int b) {
+    int merge(int a, int b) {  // persistent leftist heap merge, O(log E)
         if (!a || !b) return a ? a : b;
         if (h[a].key > h[b].key) swap(a, b);
         h.push_back(h[a]);
@@ -93,7 +92,6 @@ struct KShortestWalks {
 // use KShortestWalks above when vertices may repeat, it is much faster; parallel edges count as different paths
 //   SimplePaths(n)       empty directed graph on n vertices (add both directions for undirected), O(n)
 //   add_edge(u, v, w)    add the directed edge u -> v, O(1)
-//   dijkstra(a, t, ...)  shortest path from a to t avoiding the banned vertices and edges, O(E log V)
 //   run(s, t, k)         up to k paths in increasing length as {length, vertices, edge ids}, O(k V E log V)
 struct SimplePaths {
     struct Edge { int u, v; ll w; };
