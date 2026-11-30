@@ -1,6 +1,6 @@
 // Contents
 //   BinaryLift            binary lifting on a rooted tree, 0-indexed
-//   LCA                   lowest common ancestor with O(1) queries (sparse table over DFS order), 0-indexed
+//   LCA                   lowest common ancestor and distance with O(1) queries (sparse table over DFS order)
 //   HLD                   heavy-light decomposition, 0-indexed
 //   CentroidDecomp        centroid decomposition, 0-indexed: centroid tree parents and centroid ancestors
 //   NearestPainted        CentroidDecomp example: distance to the nearest painted vertex, online
@@ -71,12 +71,14 @@ struct BinaryLift {
 // lowest common ancestor with O(1) queries (sparse table over DFS order), 0-indexed
 //   LCA(adj, root)   preprocess the tree, O(n log n)
 //   lca(u, v)        lowest common ancestor, O(1)
+//   dist(u, v)       number of edges on the path u - v, O(1)
+//   dep[u]           depth of u (the root has depth 0)
 struct LCA {
     int n;
-    vector<int> tin, order;
+    vector<int> tin, order, dep;
     vector<vector<int>> st;  // st[0][i] = tin of the parent of the vertex with tin i
 
-    LCA(const vector<vector<int>> &adj, int root = 0): n(adj.size()), tin(n), order(n) {
+    LCA(const vector<vector<int>> &adj, int root = 0): n(adj.size()), tin(n), order(n), dep(n) {
         st.assign(1, vector<int>(n, 0));
         vector<pair<int, int>> stk{{root, root}};
         int t = 0;
@@ -85,6 +87,7 @@ struct LCA {
             stk.pop_back();
             order[t] = u;
             st[0][t] = tin[p];
+            dep[u] = u == root ? 0 : dep[p] + 1;
             tin[u] = t++;
             for (int v : adj[u]) if (v != p) stk.push_back({v, u});
         }
@@ -104,6 +107,8 @@ struct LCA {
         int k = __lg(r - l);
         return order[min(st[k][l], st[k][r - (1 << k)])];
     }
+
+    int dist(int u, int v) const { return dep[u] + dep[v] - 2 * dep[lca(u, v)]; }
 };
 
 // heavy-light decomposition, 0-indexed; maps paths and subtrees to ranges of pos[] for a segment tree on [l, r)
