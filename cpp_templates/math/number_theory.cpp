@@ -8,7 +8,7 @@
 //   modinv                inverse of a mod any modulus, -1 if gcd(a, mod) != 1, O(log mod)
 //   discrete_log          smallest x >= 0 with a^x = b (mod m), -1 if none; baby-step giant-step, O(sqrt(m))
 //   is_prime              trial-division primality test, O(sqrt(n))
-//   sieve                 Sieve of Eratosthenes: prime[i] for 0 <= i <= n, O(n log log n)
+//   sieve                 Sieve of Eratosthenes: is_prime[i] for 0 <= i <= n, O(n log log n)
 //   sum_of_divisors       sum of the divisors of n, mod mod, O(sqrt(n))
 //   miller_rabin          deterministic Miller-Rabin for any n fitting in ll, O(log n) multiplications
 //   mobius_sieve          Mobius function mu[0..n], O(n log log n)
@@ -18,7 +18,8 @@
 //   totient               Euler's totient phi(n), O(sqrt n)
 //   mod_solver            solves a * x = b (mod m), m > 0: returns {x, M} meaning all solutions are x mod M
 //   diophantine           integers x, y with a * x + b * y = c, nullopt if none; prefers y > 0
-//   crt                   solves x = b1 (mod m1), x = b2 (mod m2), m1, m2 > 0: returns {x, lcm}, nullopt if none
+//   crt                   solves x = b1 (mod m1), x = b2 (mod m2), m1, m2 > 0: returns {x, lcm}, nullopt if none;
+//                         also crt(b, m) for a whole list of congruences
 //   super_crt             solves a[i] * x = b[i] (mod m[i]) for every i
 //   josephus              survivor (0-indexed) among n people when every k-th is removed
 //   spf_sieve             smallest prime factor of every number up to n (linear sieve); spf[0] = spf[1] = 0, O(n)
@@ -129,31 +130,23 @@ ll modinv(ll a, ll mod) {
 // smallest x >= 0 with a^x = b (mod m), -1 if none; baby-step giant-step, O(sqrt(m))
 ll discrete_log(ll a, ll b, ll m) {
     a %= m, b %= m;
-    ll k = 1LL, add = 0LL, g;
-    while ((g = gcd(a, m)) > 1) {
+    ll k = 1, add = 0, g;
+    while ((g = gcd(a, m)) > 1) {  // divide out the common factors first
         if (b == k) return add;
         if (b % g) return -1;
-        b /= g, m /= g, ++add;
-        k = (k * 1LL * a / g) % m;
+        b /= g, m /= g, add++;
+        k = k * a / g % m;
     }
-
-    ll n = sqrtl(m) + 1;
-    ll an = 1LL;
-    for (ll i = 0; i < n; ++i)
-        an = (an * 1LL * a) % m;
-
-    unordered_map<ll, ll> vals;
+    ll n = sqrtl(m) + 1, an = 1;
+    for (ll i = 0; i < n; i++) an = an * a % m;
+    unordered_map<ll, ll> vals;  // baby steps: b a^q -> q
     for (ll q = 0, cur = b; q <= n; q++) {
         vals[cur] = q;
-        cur = (cur * 1LL * a) % m;
+        cur = cur * a % m;
     }
-
-    for (ll p = 1, cur = k; p <= n; p++) {
-        cur = (cur * 1LL * an) % m;
-        if (vals.count(cur)) {
-            ll ans = n * p - vals[cur] + add;
-            return ans;
-        }
+    for (ll p = 1, cur = k; p <= n; p++) {  // giant steps: k a^(n p)
+        cur = cur * an % m;
+        if (vals.count(cur)) return n * p - vals[cur] + add;
     }
     return -1;
 }
@@ -168,17 +161,15 @@ bool is_prime(ll n) {
     return n > 1;
 }
 
-// Sieve of Eratosthenes: prime[i] for 0 <= i <= n, O(n log log n)
-void sieve(vector<bool> &prime, ll n) {
-    prime.assign(n + 1, true);
-    prime[0] = prime[1] = false;
-    for (ll i = 2; i * i <= n; i++) {
-        if (prime[i]) {
-            for (ll j = i * i; j <= n; j += i) {
-                prime[j] = false;
-            }
-        }
-    }
+// Sieve of Eratosthenes: is_prime[i] for 0 <= i <= n, O(n log log n)
+vector<bool> sieve(int n) {
+    vector<bool> is_prime(n + 1, true);
+    is_prime[0] = false;
+    if (n >= 1) is_prime[1] = false;
+    for (ll i = 2; i * i <= n; i++)
+        if (is_prime[i])
+            for (ll j = i * i; j <= n; j += i) is_prime[j] = false;
+    return is_prime;
 }
 
 // sum of the divisors of n, mod mod, O(sqrt(n))
@@ -948,7 +939,8 @@ pair<ll, vector<ll>> sqrt_cf(ll D) {
 // sqrt(D) at index L - 1 if the period length L is even, 2L - 1 if it is odd; sign = -1 solves x^2 - D y^2 = -1
 // instead, which has a solution iff L is odd ({0, 0} if not); every positive solution of x^2 - D y^2 = 1 is
 // x + y sqrt(D) = (x1 + y1 sqrt(D))^k for k >= 1, the next one is {x x1 + D y y1, x y1 + y x1}
-// x can have about sqrt(D) digits: T = __int128 holds every D <= 1000, use BigInt above that, O(period)
+// x can have about sqrt(D) digits: T = __int128 holds every D <= 1000, use BigInt (big_integer.cpp) above that,
+// O(period)
 template <class T = __int128>
 pair<T, T> pell(ll D, int sign = 1) {
     auto [a0, per] = sqrt_cf(D);
