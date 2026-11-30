@@ -163,31 +163,57 @@ struct LazySegTree {
             if (((r >> i) << i) != r) pull((r - 1) >> i);
         }
     }
-};
 
-// copy of MinCount and AddMinCount from monoids.cpp, for rect_union_area below; left out of the notebook
-// {min, number of times it occurs}; leaves {a[i], 1}
-struct MinCount {
-    using T = pll;
-    static T id() { return {LLONG_MAX, 0}; }
-    static T op(const T &a, const T &b) {
-        if (a.first != b.first) return a.first < b.first ? a : b;
-        return {a.first, a.second + b.second};
+    template <class P>
+    int max_right(int l, P pred) {
+        if (l == n) return n;
+        l += sz;
+        for (int i = lg; i >= 1; i--) push(l >> i);
+        T acc = S::id();
+        do {
+            while (l % 2 == 0) l >>= 1;
+            if (!pred(S::op(acc, d[l]))) {  // the answer is inside node l: walk down to it
+                while (l < sz) {
+                    push(l);
+                    l = 2 * l;
+                    if (pred(S::op(acc, d[l]))) acc = S::op(acc, d[l++]);
+                }
+                return l - sz;
+            }
+            acc = S::op(acc, d[l++]);
+        } while ((l & -l) != l);
+        return n;
+    }
+
+    template <class P>
+    int min_left(int r, P pred) {
+        if (r == 0) return 0;
+        r += sz;
+        for (int i = lg; i >= 1; i--) push((r - 1) >> i);
+        T acc = S::id();
+        do {
+            r--;
+            while (r > 1 && r % 2) r >>= 1;
+            if (!pred(S::op(d[r], acc))) {
+                while (r < sz) {
+                    push(r);
+                    r = 2 * r + 1;
+                    if (pred(S::op(d[r], acc))) acc = S::op(d[r--], acc);
+                }
+                return r + 1 - sz;
+            }
+            acc = S::op(d[r], acc);
+        } while ((r & -r) != r);
+        return 0;
     }
 };
 
-// range add, range {min, count}; leaves {a[i], 1}. number of zeros in a range of nonnegative
-// values: len - (min == 0 ? count : 0), as in the sweep for the area of a union of rectangles
-struct AddMinCount : MinCount {
-    using F = ll;
-    static F fid() { return 0; }
-    static T apply(const F &f, const T &x) { return {x.first == LLONG_MAX ? x.first : x.first + f, x.second}; }
-    static F compose(const F &f, const F &g) { return f + g; }
-};
-
-// area of the union of axis-parallel rectangles {l, d, r, u} = [l, r) x [d, u), using LazySegTree and AddMinCount
-// above: sweep over x with one leaf {cover count, height} per gap between consecutive y's, so the uncovered height
+// area of the union of axis-parallel rectangles {l, d, r, u} = [l, r) x [d, u), using LazySegTree above
+// sweep over x with one leaf {cover count, height} per gap between consecutive y's, so the uncovered height
 // is the count of the min when it is 0; the area must fit in ll, O(n log n)
+// NEEDS: AddMinCount (monoids.cpp)
+struct AddMinCount;
+template <class S = AddMinCount>  // a template only so that this compiles without AddMinCount pasted yet
 ll rect_union_area(const vector<array<ll, 4>> &rects) {
     vector<array<ll, 4>> events;  // {x, d, u, +1 / -1}
     vector<ll> ys;
@@ -204,7 +230,7 @@ ll rect_union_area(const vector<array<ll, 4>> &rects) {
     int m = ys.size() - 1;
     vector<pll> leaves(m);
     for (int i = 0; i < m; i++) leaves[i] = {0, ys[i + 1] - ys[i]};
-    LazySegTree<AddMinCount> seg(leaves);
+    LazySegTree<S> seg(leaves);
     ll total = ys.back() - ys[0], area = 0;
     for (int i = 0; i < (int)events.size(); i++) {
         auto [x, d, u, w] = events[i];
