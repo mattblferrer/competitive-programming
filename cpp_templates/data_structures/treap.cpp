@@ -15,6 +15,8 @@ using pll = pair<ll, ll>;
 // (0-indexed); ImplicitTreap<S> takes a lazy spec S shaped like LazySegTree's (ready-made ones in monoids.cpp,
 // and NoUpdate<M> there turns any monoid M into one); insert S::leaf(x) when apply needs the length
 // each node keeps its subtree's fold in both directions, so reverse also works when op is not commutative
+// split and merge work on treap roots (node ids, 0 = empty): cut out a[l..r) and paste it elsewhere with
+// split(root, r, a, c); split(a, l, a, b); then merge the pieces in the new order and store it in root
 //   insert(p, v)      insert v so that it becomes a[p], O(log n) expected
 //   erase(p)          remove a[p], O(log n) expected
 //   get(p)            a[p], O(log n) expected
@@ -22,6 +24,8 @@ using pll = pair<ll, ll>;
 //   update(l, r, f)   apply f to every element of a[l..r), O(log n) expected
 //   reverse(l, r)     reverse a[l..r), O(log n) expected
 //   size()            current length, O(1)
+//   split(v, k, a, b) a = the first k elements of treap v, b = the rest, O(log n) expected
+//   merge(a, b)       treap of a followed by b, returns its root, O(log n) expected
 template <class S>
 struct ImplicitTreap {
     using T = typename S::T;
@@ -118,6 +122,7 @@ struct ImplicitTreap {
     }
 
     T get(int p) {
+        assert(0 <= p && p < size());
         int v = root;
         while (true) {
             push(v);
