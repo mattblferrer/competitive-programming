@@ -169,10 +169,11 @@ struct LinkCutTree {
 
 // link-cut tree for path folds of any monoid M (like the ones in monoids.cpp; op need not commute), 0-indexed
 // each splay node keeps the fold of its subtree in path order and reversed, so re-rooting just swaps the two
-//   LinkCutPath(a)   isolated vertices with values a, O(n)
-//   link(u, v)       add the edge u - v; u and v must not be connected, O(log n) amortized
-//   cut(u, v)        remove the edge u - v, which must exist, O(log n) amortized
-//   set(v, x)        set the value of v, O(log n) amortized
+//   LinkCutPath(a)    isolated vertices with values a, O(n)
+//   connected(u, v)   true if u and v are in the same tree, O(log n) amortized
+//   link(u, v)        add the edge u - v; false if they were already connected, O(log n) amortized
+//   cut(u, v)         remove the edge u - v; false if it doesn't exist, O(log n) amortized
+//   set(v, x)         set the value of v, O(log n) amortized
 //   fold(u, v)       op of the values on the path from u to v, in that order; u and v connected, O(log n) amortized
 template <class M>
 struct LinkCutPath {
@@ -251,16 +252,36 @@ struct LinkCutPath {
         flip(x);
     }
 
-    void link(int u, int v) {
-        make_root(u + 1);
-        t[u + 1].p = v + 1;
+    int find_root(int x) {  // internal ids (vertex + 1), like make_root and access
+        access(x);
+        while (true) {
+            push(x);
+            if (!t[x].ch[0]) break;
+            x = t[x].ch[0];
+        }
+        splay(x);
+        return x;
     }
 
-    void cut(int u, int v) {
+    bool connected(int u, int v) { return find_root(u + 1) == find_root(v + 1); }
+
+    bool link(int u, int v) {
+        if (connected(u, v)) return false;
         make_root(u + 1);
-        access(v + 1);
-        t[v + 1].ch[0] = t[u + 1].p = 0;
-        pull(v + 1);
+        t[u + 1].p = v + 1;
+        return true;
+    }
+
+    bool cut(int u, int v) {
+        u++, v++;
+        if (u == v || find_root(u) != find_root(v)) return false;
+        make_root(u);
+        access(v);
+        push(u);
+        if (t[v].ch[0] != u || t[u].ch[1]) return false;  // u - v is not an edge
+        t[v].ch[0] = t[u].p = 0;
+        pull(v);
+        return true;
     }
 
     void set(int v, const T &x) {
