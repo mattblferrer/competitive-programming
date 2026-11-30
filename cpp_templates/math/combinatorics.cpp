@@ -1,10 +1,7 @@
 // Contents
-//   binexp              a^b mod mod, O(log b)
-//   modinv_p            inverse of a mod prime p (Fermat), O(log p)
-//   comb                exact nCk without a modulus, O(k); n * C(n - 1, k - 1) must fit in ll
-//   init_fac            O(n) precompute factorials up to n; mod must be a prime > n
-//   comb_f              O(1) nCk mod p, requires init_fac(N, mod) with N >= n
-//   comb_m              O(k) nCk mod p without precomputation, useful when n is huge but k is small
+//   C_exact             exact nCk without a modulus, O(min(k, n - k)); C(n, k) * k must fit in ll
+//   Comb                factorial tables mod a prime: C(n, k), P(n, k), n!, 1 / n!, 1 / n in O(1) after O(n)
+//   C_small_k           nCk mod a prime p > k without tables, O(k), for huge n and small k
 //   factorial           exact n! without a modulus (overflows for n > 20), O(n)
 //   lucas               nCk mod a prime p (Lucas), O(p) once per p, then O(log_p n) per call
 //   CombAny             nCk mod any m (Granville + CRT), O(m) tables, then O(log n) per query per prime power
@@ -21,57 +18,51 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-vector<ll> fac, inv_fac;
+// NEEDS: binexp, modinv_p (math/number_theory.cpp)
+ll binexp(ll a, ll b, ll mod);
+ll modinv_p(ll a, ll p);
 
-// a^b mod mod, O(log b)
-ll binexp(ll a, ll b, ll mod) {
-    ll ans = 1;
-    a %= mod;
-    while (b) {
-        if (b % 2) {
-            ans = (ans * a) % mod;
-        }
-        a = (a * a) % mod;
-        b >>= 1;
-    }
-    return ans;
-}
-
-// inverse of a mod prime p (Fermat), O(log p)
-ll modinv_p(ll a, ll p) {
-    return binexp(a, p - 2, p);
-}
-
-// exact nCk without a modulus, O(k); n * C(n - 1, k - 1) must fit in ll
-ll comb(ll n, ll k) {
-    if (k < 0) return 0;
-    if (k == 0) return 1;
-    return (n * comb(n - 1, k - 1)) / k;
-}
-
-// O(n) precompute factorials up to n; mod must be a prime > n
-void init_fac(int n, ll mod) {
-    fac.assign(n + 1, 1);
-    inv_fac.assign(n + 1, 1);
-    for (int i = 1; i <= n; i++) fac[i] = fac[i - 1] * i % mod;
-    inv_fac[n] = modinv_p(fac[n], mod);
-    for (int i = n; i > 0; i--) inv_fac[i - 1] = inv_fac[i] * i % mod;
-}
-
-// O(1) nCk mod p, requires init_fac(N, mod) with N >= n
-ll comb_f(ll n, ll k, ll mod) {
+// exact nCk without a modulus, O(min(k, n - k)); C(n, k) * k must fit in ll (every step divides exactly)
+ll C_exact(ll n, ll k) {
     if (k < 0 || k > n) return 0;
-    return fac[n] * inv_fac[k] % mod * inv_fac[n - k] % mod;
+    k = min(k, n - k);
+    ll res = 1;
+    for (ll i = 1; i <= k; i++) res = res * (n - k + i) / i;  // res = C(n - k + i, i)
+    return res;
 }
 
-// O(k) nCk mod p without precomputation, useful when n is huge but k is small
-ll comb_m(ll n, ll k, ll mod) {
-    if (k < 0) return 0;
-    if (k == 0) return 1;
-    ll num = 1, denom = 1;
-    for (ll i = n; i >= n - k + 1; i--) num = (num * (i % mod)) % mod;
-    for (ll i = 1; i <= k; i++) denom = (denom * i) % mod;
-    return (num * modinv_p(denom, mod)) % mod;
+// factorial tables mod a prime mod > n, O(n) to build, then O(1) per call
+//   Comb(n, mod)           tables for 0..n
+//   C(a, k)                a choose k for 0 <= a <= n, 0 if k < 0 or k > a
+//   P(a, k)                a! / (a - k)!, the ordered choices of k of a, 0 if k < 0 or k > a
+//   fact(i), inv_fact(i)   i! and 1 / i! for 0 <= i <= n
+//   inv(i)                 1 / i for 1 <= i <= n
+struct Comb {
+    ll mod;
+    vector<ll> f, fi;  // i! and 1 / i!
+
+    Comb(int n, ll mod): mod(mod), f(n + 1, 1), fi(n + 1, 1) {
+        for (int i = 1; i <= n; i++) f[i] = f[i - 1] * i % mod;
+        fi[n] = modinv_p(f[n], mod);
+        for (int i = n; i > 0; i--) fi[i - 1] = fi[i] * i % mod;
+    }
+
+    ll C(ll a, ll k) const { return k < 0 || k > a ? 0 : f[a] * fi[k] % mod * fi[a - k] % mod; }
+    ll P(ll a, ll k) const { return k < 0 || k > a ? 0 : f[a] * fi[a - k] % mod; }
+    ll fact(int i) const { return f[i]; }
+    ll inv_fact(int i) const { return fi[i]; }
+    ll inv(int i) const { return fi[i] * f[i - 1] % mod; }
+};
+
+// nCk mod a prime p > k without tables (n can be huge, k must be below p), O(k + log p)
+ll C_small_k(ll n, ll k, ll p) {
+    if (k < 0 || k > n) return 0;
+    ll num = 1, den = 1;
+    for (ll i = 0; i < k; i++) {
+        num = num * ((n - i) % p) % p;
+        den = den * ((i + 1) % p) % p;
+    }
+    return num * modinv_p(den, p) % p;
 }
 
 // exact n! without a modulus (overflows for n > 20), O(n)
