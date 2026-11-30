@@ -1,5 +1,4 @@
 // Contents
-//   binexp                         a^b mod mod, O(log b)
 //   gauss_jordan                   reduces a to reduced row echelon form using its first cols columns, returns the rank
 //   solve_linear                   solves A x = b; free variables are set to 0; returns false if there is no solution
 //   gauss_jordan_mod               reduces a to reduced row echelon form mod a prime p < 2^31
@@ -8,8 +7,7 @@
 //                                  also a basis of A x = 0
 //   inverse_mod                    inverse of a square matrix mod a prime p < 2^31;
 //                                  returns false if it is singular, O(n^3)
-//   solve_xor                      solves A x = b over GF(2) (XOR equations) with m <= N variables
-//   det_mod                        determinant of a square matrix mod a prime, O(n^3)
+//   det_mod                        determinant of a square matrix mod a prime below ~3e9, O(n^3)
 //   count_spanning_trees           number of spanning trees of a multigraph mod a prime (Kirchhoff), O(n^3)
 //   count_spanning_trees_directed  number of spanning arborescences rooted at r of a directed multigraph mod a prime,
 //                                  O(n^3)
@@ -17,7 +15,8 @@
 //   BitMatrix                      n x m matrix over GF(2) with rows packed into 64-bit words; gauss gives the RREF
 //   det_mod2                       determinant of a square matrix over GF(2), O(n^3 / 64)
 //   inverse_mod2                   inverse of a square matrix over GF(2); false if it is singular, O(n^3 / 64)
-//   solve_mod2                     solves A x = b over GF(2): one solution and a basis of A x = 0, O(n * m * rank / 64)
+//   solve_mod2                     solves A x = b over GF(2) (XOR equations): one solution and a basis of A x = 0,
+//                                  O(n * m * rank / 64)
 //   mul_mod2                       product of an n x m and an m x l matrix over GF(2), O(n * m * l / 64)
 //   XorBasis                       XOR linear basis over values in [0, 2^BITS), BITS <= 62
 //   PrefixXorBasis                 XOR basis of every prefix: online max subset XOR / membership over a[l, r)
@@ -28,22 +27,13 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 using ull = unsigned long long;
-const ld EPS = 1e-12;
+const ld EPS = 1e-9;
 
-// a^b mod mod, O(log b)
-ll binexp(ll a, ll b, ll mod) {
-    ll ans = 1;
-    a %= mod;
-    while (b) {
-        if (b & 1) ans = ans * a % mod;
-        a = a * a % mod;
-        b >>= 1;
-    }
-    return ans;
-}
+// NEEDS: binexp (math/number_theory.cpp)
+ll binexp(ll a, ll b, ll mod);
 
 // reduces a to reduced row echelon form using its first cols columns, returns the rank, O(n * m * min(n, cols))
-// det is set to the determinant when a's first cols columns form a square matrix
+// det is set to the determinant when a's first cols columns form a square matrix; pivots below EPS count as 0
 int gauss_jordan(vector<vector<ld>> &a, int cols, ld &det) {
     int n = a.size(), rank = 0;
     det = 1;
@@ -78,7 +68,7 @@ bool solve_linear(vector<vector<ld>> a, const vector<ld> &b, vector<ld> &x) {
     for (int i = 0; i < n; i++) a[i].push_back(b[i]);
     ld det;
     int rank = gauss_jordan(a, m, det);
-    for (int i = rank; i < n; i++) if (fabsl(a[i][m]) > 1e-9) return false;
+    for (int i = rank; i < n; i++) if (fabsl(a[i][m]) > EPS) return false;
     x.assign(m, 0);
     for (int i = 0; i < rank; i++) {
         int c = 0;
@@ -158,35 +148,7 @@ bool inverse_mod(vector<vector<ll>> a, ll p, vector<vector<ll>> &inv) {
     return true;
 }
 
-// solves A x = b over GF(2) (XOR equations) with m <= N variables; row i of A is the bitset a[i];
-// free variables are set to 0
-// returns -1 if there is no solution, else the number of free variables (there are 2^that solutions),
-// O(n * m * min(n, m) / 64)
-template <size_t N>
-int solve_xor(vector<bitset<N>> a, vector<int> b, int m, bitset<N> &x) {
-    int n = a.size(), rank = 0;
-    vector<int> where(m, -1);  // where[c] = row whose pivot is column c
-    for (int c = 0; c < m && rank < n; c++) {
-        int r = rank;
-        while (r < n && !a[r][c]) r++;
-        if (r == n) continue;
-        swap(a[r], a[rank]);
-        swap(b[r], b[rank]);
-        for (int i = 0; i < n; i++) {
-            if (i != rank && a[i][c]) {
-                a[i] ^= a[rank];
-                b[i] ^= b[rank];
-            }
-        }
-        where[c] = rank++;
-    }
-    for (int i = rank; i < n; i++) if (b[i]) return -1;
-    x.reset();
-    for (int c = 0; c < m; c++) if (where[c] != -1) x[c] = b[where[c]];
-    return m - rank;
-}
-
-// determinant of a square matrix mod a prime, O(n^3)
+// determinant of a square matrix mod a prime p below ~3e9 (products of two entries must fit in ll), O(n^3)
 ll det_mod(vector<vector<ll>> a, ll p) {
     int n = a.size();
     ll det = 1;
@@ -279,7 +241,7 @@ vector<ll> charpoly_mod(vector<vector<ll>> a, ll p) {
     return P[n];
 }
 
-// n x m matrix over GF(2), rows packed into 64-bit words in one array (no size limit, unlike solve_xor's bitset)
+// n x m matrix over GF(2), rows packed into 64-bit words in one array (no size limit)
 //   BitMatrix(n, m)   all zeros, O(nm / 64)
 //   get(i, j)         entry (i, j), O(1)
 //   flip(i, j)        toggle entry (i, j), O(1)
