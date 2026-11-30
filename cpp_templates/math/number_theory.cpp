@@ -72,6 +72,7 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 using ull = unsigned long long;
+using i128 = __int128;
 
 // a^b mod mod for b >= 0, O(log b); mod must be below ~3e9 so that a * a fits in ll (pow_mod below for any mod)
 ll binexp(ll a, ll b, ll mod) {
@@ -964,7 +965,6 @@ pair<T, T> pell(ll D, int sign = 1) {
 // O(sqrt|N| + |N| log D + period * (number of z) + number of solutions); everything below about
 // max(limit, x1 sqrt|N|) * x1 * sqrt(D) must fit in __int128, with {x1, y1} = pell(D)
 vector<pll> pell_general(ll D, ll N, ll limit) {
-    using i128 = __int128;
     auto [x1, y1] = pell(D);
     auto [t, u] = pell(D, -1);
     ll s0 = isqrt(D), an = N < 0 ? -N : N;
