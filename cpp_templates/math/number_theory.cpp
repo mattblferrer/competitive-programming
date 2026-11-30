@@ -1,5 +1,8 @@
 // Contents
-//   binexp                a^b mod mod, O(log b)
+//   binexp                a^b mod mod for mod below ~3e9 (a * a must fit in ll), O(log b)
+//   mul_mod               a * b mod m for any m fitting in ll (via __int128), O(1)
+//   pow_mod               a^b mod m for any m fitting in ll (via __int128), O(log b)
+//   isqrt                 floor(sqrt(n)) for n >= 0, O(1)
 //   modinv_p              inverse of a mod prime p (Fermat), O(log p)
 //   extended_euclidean    returns g = gcd(a, b) and sets x, y so that ax + by = g, O(log min(a, b))
 //   modinv                inverse of a mod any modulus, -1 if gcd(a, mod) != 1, O(log mod)
@@ -44,7 +47,6 @@
 //   rational_approx       closest fractions <= x/y and >= x/y with numerator and denominator in [1, n], O(log)
 //   multiplicative_sum    sum of a multiplicative f over [1, n] mod any mod below ~3e9 (Min_25 sieve),
 //                         f(p) a polynomial, n up to ~1e12
-//   isqrt                 floor(sqrt(n)) for n >= 0, O(1)
 //   sqrt_cf               continued fraction of sqrt(D): {a0, period}, O(period)
 //   pell                  fundamental solution of x^2 - D y^2 = 1 (or -1) from the continued fraction of sqrt(D),
 //                         O(period)
@@ -70,18 +72,33 @@ using ld = long double;
 using pll = pair<ll, ll>;
 using ull = unsigned long long;
 
-// a^b mod mod, O(log b)
+// a^b mod mod for b >= 0, O(log b); mod must be below ~3e9 so that a * a fits in ll (pow_mod below for any mod)
 ll binexp(ll a, ll b, ll mod) {
-    ll ans = 1;
+    ll ans = 1 % mod;
     a %= mod;
-    while (b) {
-        if (b % 2) {
-            ans = (ans * a) % mod;
-        }
-        a = (a * a) % mod;
-        b >>= 1;
-    }
+    if (a < 0) a += mod;
+    for (; b; b >>= 1, a = a * a % mod) if (b & 1) ans = ans * a % mod;
     return ans;
+}
+
+// a * b mod m for 0 <= a, b < m and any m fitting in ll (via __int128), O(1)
+ll mul_mod(ll a, ll b, ll m) { return (i128)a * b % m; }
+
+// a^b mod m for b >= 0 and any m fitting in ll (via __int128; binexp above is faster when m < ~3e9), O(log b)
+ll pow_mod(ll a, ll b, ll m) {
+    ll r = 1 % m;
+    a %= m;
+    if (a < 0) a += m;
+    for (; b; b >>= 1, a = mul_mod(a, a, m)) if (b & 1) r = mul_mod(r, a, m);
+    return r;
+}
+
+// floor(sqrt(n)) for n >= 0, O(1)
+ll isqrt(ll n) {
+    ll r = sqrtl((ld)n);
+    while (r * r > n) r--;
+    while ((r + 1) * (r + 1) <= n) r++;
+    return r;
 }
 
 // inverse of a mod prime p (Fermat), O(log p)
@@ -187,23 +204,17 @@ bool miller_rabin(ll n) {
     for (ll p : {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}) {
         if (n % p == 0) return n == p;
     }
-    auto mul = [&](ll a, ll b) { return (ll)((__int128)a * b % n); };
-    auto power = [&](ll a, ll e) {
-        ll r = 1;
-        for (; e; e >>= 1, a = mul(a, a)) if (e & 1) r = mul(r, a);
-        return r;
-    };
     ll d = n - 1;
     int s = __builtin_ctzll(d);
     d >>= s;
     for (ll base : {2, 325, 9375, 28178, 450775, 9780504, 1795265022}) {
         ll a = base % n;
         if (a == 0) continue;  // this base says nothing about n
-        ll x = power(a, d);
+        ll x = pow_mod(a, d, n);
         if (x == 1 || x == n - 1) continue;
         bool composite = true;
         for (int i = 1; i < s && composite; i++) {
-            x = mul(x, x);
+            x = mul_mod(x, x, n);
             if (x == n - 1) composite = false;
         }
         if (composite) return false;
@@ -385,7 +396,6 @@ vector<pair<int, int>> factorize_spf(int x, const vector<int> &spf) {
 ll pollard_rho(ll n) {
     if (n % 2 == 0) return 2;
     static mt19937_64 gen(chrono::steady_clock::now().time_since_epoch().count());
-    auto mul = [&](ll a, ll b) { return (ll)((__int128)a * b % n); };
     while (true) {
         ll c = gen() % (n - 1) + 1, y = gen() % n, x = y, ys = y, q = 1, g = 1;
         auto f = [&](ll v) { return (ll)(((__int128)v * v + c) % n); };
@@ -396,7 +406,7 @@ ll pollard_rho(ll n) {
                 ys = y;
                 for (ll i = 0; i < min<ll>(128, r - k); i++) {
                     y = f(y);
-                    q = mul(q, llabs(x - y));
+                    q = mul_mod(q, llabs(x - y), n);
                 }
                 g = gcd(q, n);
             }
@@ -547,12 +557,8 @@ ull kth_root_floor(ull a, ull k) {
 // reduces to g-th roots for g = gcd(k, p - 1), then takes one q-th root per prime factor q of g
 // O(log^2 p + sqrt(q) log p) per prime q dividing g (with multiplicity); uses modinv and factorize above
 ll kth_root_mod(ll a, ll k, ll p) {
-    auto mul = [&](ll x, ll y) { return (ll)((__int128)x * y % p); };
-    auto power = [&](ll x, ll e) {
-        ll r = 1;
-        for (; e; e >>= 1, x = mul(x, x)) if (e & 1) r = mul(r, x);
-        return r;
-    };
+    auto mul = [&](ll x, ll y) { return mul_mod(x, y, p); };
+    auto power = [&](ll x, ll e) { return pow_mod(x, e, p); };
     a = (a % p + p) % p;
     if (k == 0) return a == 1 ? 1 : -1;
     if (a == 0) return 0;
@@ -612,11 +618,6 @@ vector<ll> bernoulli(int n, ll p) {
 // O(sqrt(m) log m); uses totient above
 ll tetration(ll a, ll b, ll m) {
     const ll CAP = 64;  // above log2(m) for every m in ll
-    auto power = [](ll x, ll e, ll md) {
-        ll r = 1 % md;
-        for (x %= md; e; e >>= 1, x = (ll)((__int128)x * x % md)) if (e & 1) r = (ll)((__int128)r * x % md);
-        return r;
-    };
     auto exact = [&](ll k) {  // min(a^^k, CAP)
         if (a == 0) return (ll)(k % 2 == 0);
         if (a == 1) return 1LL;
@@ -632,23 +633,17 @@ ll tetration(ll a, ll b, ll m) {
         if (m == 1) return 0;
         if (b == 0) return 1;
         ll n = exact(b - 1);
-        if (n < CAP) return power(a, n, m);
+        if (n < CAP) return pow_mod(a, n, m);
         ll ph = totient(m);
-        return power(a, go(b - 1, ph) + ph, m);
+        return pow_mod(a, go(b - 1, ph) + ph, m);
     };
     return go(b, m);
 }
 
-// number of squarefree integers in [1, n], n up to 1e18, O(n^(2/5)) time and memory; uses mobius_sieve above
+// number of squarefree integers in [1, n], n up to 1e18, O(n^(2/5)) time and memory; uses mobius_sieve, isqrt above
 // answer = sum of mu(d) floor(n / d^2): d <= D = n^(2/5) directly; for d > D, floor(n / d^2) < n / D^2,
 // so that part is sum over i >= 1 of M(sqrt(n / i)) - M(D) while sqrt(n / i) > D, with M the Mertens function
 ll count_squarefree(ll n) {
-    auto isqrt = [](ll x) {
-        ll r = sqrtl((ld)x);
-        while (r * r > x) r--;
-        while ((r + 1) * (r + 1) <= x) r++;
-        return r;
-    };
     ll D = min(isqrt(n), max(1LL, (ll)powl((ld)n, 0.4L)));
     vector<int> M = mobius_sieve(D);  // mu, then its prefix sums M[x] for x <= D
     ll ans = 0;
@@ -686,9 +681,7 @@ ll count_squarefree(ll n) {
 // lo[i] and hi[i] count the numbers in [2, i] and [2, n / i] that survive sieving by the primes so far
 ll count_primes(ll n) {
     if (n < 2) return 0;
-    ll r = sqrtl(n);
-    while (r * r > n) r--;
-    while ((r + 1) * (r + 1) <= n) r++;
+    ll r = isqrt(n);
     vector<ll> lo(r + 1), hi(r + 1);
     for (ll i = 1; i <= r; i++) {
         lo[i] = i - 1;
@@ -771,14 +764,9 @@ vector<pll> two_square_sum(ll n) {
             for (int t = 0; t < (p == 2 ? e : e / 2); t++) for (pll &c : cur) c = mul(c, z);
             continue;
         }
-        auto pw = [&](ll a, ll k) {
-            ll r = 1;
-            for (; k; k >>= 1, a = (ll)((__int128)a * a % p)) if (k & 1) r = (ll)((__int128)r * a % p);
-            return r;
-        };
         ll c = 2;
-        while (pw(c, (p - 1) / 2) != p - 1) c++;  // c is a non-residue, so c^((p - 1) / 4) squares to -1
-        pll g = gaussian_gcd({p, 0}, {pw(c, (p - 1) / 4), 1}), h(g.first, -g.second);
+        while (pow_mod(c, (p - 1) / 2, p) != p - 1) c++;  // c is a non-residue, so c^((p - 1) / 4) squares to -1
+        pll g = gaussian_gcd({p, 0}, {pow_mod(c, (p - 1) / 4, p), 1}), h(g.first, -g.second);
         vector<pll> pg(e + 1, {1, 0}), ph(e + 1, {1, 0}), nxt;
         for (int t = 1; t <= e; t++) pg[t] = mul(pg[t - 1], g), ph[t] = mul(ph[t - 1], h);
         for (pll z : cur) for (int t = 0; t <= e; t++) nxt.push_back(mul(z, mul(pg[t], ph[e - t])));
@@ -872,9 +860,7 @@ array<ll, 4> rational_approx(ll n, ll x, ll y) {
 // and at v otherwise, so lookups need no division (or one exact double division), and % mod is a Barrett reduction
 template <class F>
 ll multiplicative_sum(ll n, const vector<ll> &coef, F fpe, ll mod) {
-    ll sq = sqrtl(n);
-    while (sq * sq > n) sq--;
-    while ((sq + 1) * (sq + 1) <= n) sq++;
+    ll sq = isqrt(n);
     int nc = coef.size();
     ull M = mod, im = ~0ULL / M;
     auto red = [&](ull x) -> ull {  // x mod M for x < 2^63
@@ -945,14 +931,6 @@ ll multiplicative_sum(ll n, const vector<ll> &coef, F fpe, ll mod) {
         return res;
     };
     return (S(S, n, 1, 0) + 1) % M;
-}
-
-// floor(sqrt(n)) for n >= 0, O(1)
-ll isqrt(ll n) {
-    ll r = sqrtl((ld)n);
-    while (r * r > n) r--;
-    while ((r + 1) * (r + 1) <= n) r++;
-    return r;
 }
 
 // continued fraction of sqrt(D) for D >= 1: {a0, period} with sqrt(D) = [a0; period, period, ...], period empty if D
