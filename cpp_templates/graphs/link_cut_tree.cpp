@@ -300,12 +300,12 @@ struct IncrementalMSF {
     vector<char> in_forest;
     vector<int> dsu, path;
 
-    IncrementalMSF(int n): n(n), t(n + 1), dsu(n + 1) {
+    IncrementalMSF(int n = 0): n(n), t(n + 1), dsu(n + 1) {
         for (int i = 1; i <= n; i++) t[i].mx = i;
         iota(dsu.begin(), dsu.end(), 0);
     }
 
-    int find_set(int x) {
+    int find(int x) {
         while (dsu[x] != x) x = dsu[x] = dsu[dsu[x]];
         return x;
     }
@@ -383,7 +383,7 @@ struct IncrementalMSF {
         t[e].val = w, t[e].mx = e;
         int out = -1;
         if (u == v) return id;
-        if (find_set(u) == find_set(v)) {
+        if (find(u) == find(v)) {
             make_root(u);
             access(v);
             int x = t[v].mx;  // heaviest edge on the path u - v
@@ -394,7 +394,7 @@ struct IncrementalMSF {
             in_forest[out] = false;
             total -= t[x].val;
         } else {
-            dsu[find_set(u)] = find_set(v);
+            dsu[find(u)] = find(v);
         }
         link(u, e);
         link(e, v);
