@@ -12,8 +12,6 @@ using pll = pair<ll, ll>;
 // link-cut tree: a forest under link and cut with path and subtree sum queries, 0-indexed; node values start at 0
 // sum is over the splay subtree (a path); sub also counts vir, the sums of the virtual (non-preferred) children
 //   LinkCutTree(n)    n isolated vertices, O(n)
-//   make_root(x)      internal: make internal vertex x the root of its tree, O(log n) amortized
-//   access(x)         internal: expose the root-to-x path, returns the last jump point, O(log n) amortized
 //   connected(u, v)   true if u and v are in the same tree, O(log n) amortized
 //   link(u, v)        add the edge u - v; false if they were already connected, O(log n) amortized
 //   cut(u, v)         remove the edge u - v; false if it doesn't exist, O(log n) amortized
@@ -85,7 +83,7 @@ struct LinkCutTree {
         }
     }
 
-    int access(int x) {
+    int access(int x) {  // expose the root-to-x path, returns the last jump point; x is an internal id (vertex + 1)
         int last = 0;
         for (int y = x; y; y = t[y].p) {
             splay(y);
@@ -98,12 +96,12 @@ struct LinkCutTree {
         return last;
     }
 
-    void make_root(int x) {
+    void make_root(int x) {  // x is an internal id (vertex + 1)
         access(x);
         flip(x);
     }
 
-    int find_root(int x) {
+    int find_root(int x) {  // internal id of the root of x's tree; x is an internal id
         access(x);
         while (true) {
             push(x);
