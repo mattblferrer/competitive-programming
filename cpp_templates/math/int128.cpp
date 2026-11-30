@@ -104,7 +104,7 @@ struct Frac {
 
 // a * b mod m for 0 <= a, b < m <= 7.2e18 (about 2^62.6) without __int128: the quotient comes from a long double,
 // and its error of one is fixed in 64-bit wraparound arithmetic; needs an 80-bit long double (g++ on x86, not MSVC)
-// (unsigned __int128)a * b % m is the portable, slower alternative, O(1)
+// (u128)a * b % m (mul_mod in number_theory.cpp) is the portable, slower alternative, O(1)
 ull mulmod(ull a, ull b, ull m) {
     ll r = a * b - m * ull(1.L / m * a * b);
     return r + m * (r < 0) - m * (r >= (ll)m);
