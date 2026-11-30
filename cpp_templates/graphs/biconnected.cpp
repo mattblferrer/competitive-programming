@@ -10,12 +10,10 @@ using pll = pair<ll, ll>;
 // bridges, articulation points and biconnected components of an undirected graph; multi-edges are handled correctly
 //   Biconnected(n)        empty graph on n vertices, O(n)
 //   add_edge(u, v)        add the undirected edge u - v, returns its id, O(1)
-//   dfs(root)             visit the component of root (iterative, so deep graphs can't overflow the stack),
-//                         O(V + E) total
-//   run()                 fills is_bridge[id], artics, and blocks (vertex lists), O(V + E)
-//   block_cut_tree(node)  tree whose nodes are the artics then the blocks;
+//   run()                 fills is_bridge[id], artics, and blocks (vertex lists); iterative, O(V + E)
+//   block_cut_tree(node)  tree whose nodes are the artics then the blocks; call run() first;
 //                         node[u] is u's tree node (-1 if isolated), O(V + E)
-//   bridge_tree(comp)     tree of 2-edge-connected components; comp[u] is u's tree node, O(V + E)
+//   bridge_tree(comp)     tree of 2-edge-connected components; call run() first; comp[u] is u's tree node, O(V + E)
 struct Biconnected {
     int n, m = 0, timer = 0;
     vector<vector<pair<int, int>>> adj;  // {to, edge id}
@@ -33,7 +31,7 @@ struct Biconnected {
         return m++;
     }
 
-    void dfs(int root) {
+    void dfs(int root) {  // visit the component of root
         // frames {u, edge u was entered by (-1 for root), next index in adj[u], children v with disc[u] <= low[v]}
         // u is an articulation point if that count is >= 1 (>= 2 for the root, where every child counts)
         vector<array<int, 4>> call;
