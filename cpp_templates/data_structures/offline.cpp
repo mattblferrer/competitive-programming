@@ -1,9 +1,10 @@
 // Contents
-//   binexp                a^b mod mod, O(log b)
 //   hilbert_order         position of (x, y) along a Hilbert curve of order pow; requires x, y < 2^pow, O(pow)
-//   mo                    Mo's algorithm with Hilbert ordering; queries are {l, r} over [l, r)
+//   mo                    Mo's algorithm with Hilbert ordering; queries are {l, r} over [l, r); add / remove can
+//                         be told which end of the window moved
 //   range_inversions      number of inversions in each a[l, r), using mo above and a Fenwick tree
 //   binomial_prefix_sums  sum of C(n, i) over i <= k for each query {n, k}, Mo's algorithm on the points (n, k)
+//   CDQOp                 an update or query for cdq_dominance
 //   cdq_dominance         offline 2D dominance sums with point updates (CDQ divide and conquer), O(n log^2 n)
 //   mo_updates            Mo's algorithm with point updates; queries are {l, r, t} over [l, r) after t updates,
 //                         O(n^(5/3))
@@ -14,18 +15,6 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
-
-// a^b mod mod, O(log b)
-ll binexp(ll a, ll b, ll mod) {
-    ll ans = 1;
-    a %= mod;
-    while (b) {
-        if (b & 1) ans = ans * a % mod;
-        a = a * a % mod;
-        b >>= 1;
-    }
-    return ans;
-}
 
 // position of (x, y) along a Hilbert curve of order pow; requires x, y < 2^pow, O(pow)
 ll hilbert_order(int x, int y, int pow, int rotate = 0) {
@@ -39,8 +28,17 @@ ll hilbert_order(int x, int y, int pow, int rotate = 0) {
     return seg * sub + (seg == 1 || seg == 2 ? add : sub - add - 1);
 }
 
+// calls f(i, left) if f takes an index and a bool, else f(i); left says the window changed at its left end
+template <class F>
+void mo_call(F &f, int i, bool left) {
+    if constexpr (is_invocable_v<F &, int, bool>) f(i, left);
+    else f(i);
+}
+
 // Mo's algorithm with Hilbert ordering; queries are {l, r} over [l, r), O((n + q) sqrt q) add/remove calls
-// add(i) / remove(i) change the current window, get() returns the answer for it
+// add(i) / remove(i) put a[i] into / take it out of the current window, get() returns the answer for it; when the
+// order matters (e.g. inversions), write add(int i, bool left) / remove(int i, bool left) instead: left is true when
+// i is at the left end of the window and false at the right end
 template <class Add, class Remove, class Get>
 auto mo(int n, const vector<pair<int, int>> &queries, Add add, Remove remove, Get get) {
     int q = queries.size(), pow = 1;
@@ -56,10 +54,10 @@ auto mo(int n, const vector<pair<int, int>> &queries, Add add, Remove remove, Ge
     int l = 0, r = 0;
     for (int i : order) {
         auto [ql, qr] = queries[i];
-        while (l > ql) add(--l);  // grow before shrinking so the window never has negative length
-        while (r < qr) add(r++);
-        while (l < ql) remove(l++);
-        while (r > qr) remove(--r);
+        while (l > ql) mo_call(add, --l, true);  // grow before shrinking so the window never has negative length
+        while (r < qr) mo_call(add, r++, false);
+        while (l < ql) mo_call(remove, l++, true);
+        while (r > qr) mo_call(remove, --r, false);
         ans[i] = get();
     }
     return ans;
@@ -68,7 +66,7 @@ auto mo(int n, const vector<pair<int, int>> &queries, Add add, Remove remove, Ge
 // number of inversions (i < j with a[i] > a[j]) in each a[l, r), queries are {l, r}; using mo above, with a Fenwick
 // tree over the ranks of the window's values, O((n + q) sqrt q log n)
 vector<ll> range_inversions(const vector<ll> &a, const vector<pair<int, int>> &queries) {
-    int n = a.size(), l = 0, r = 0;  // mirrors mo's window [l, r), to tell whether i joins or leaves at the left end
+    int n = a.size(), cnt = 0;  // cnt = size of the window
     vector<ll> vals(a);
     sort(vals.begin(), vals.end());
     vector<int> rk(n), bit(n + 1);
@@ -82,23 +80,22 @@ vector<ll> range_inversions(const vector<ll> &a, const vector<pair<int, int>> &q
         return s;
     };
     ll inv = 0;
-    auto add = [&](int i) {
-        if (l == r) l = r = i;  // emptied by a remove, which can't tell its end: either way it becomes [i, i + 1)
-        if (i < l) inv += below(rk[i]), l = i;
-        else inv += r - l - below(rk[i] + 1), r = i + 1;
-        upd(rk[i], 1);
+    auto add = [&](int i, bool left) {  // pairs with the smaller values to its right, or the larger ones to its left
+        inv += left ? below(rk[i]) : cnt - below(rk[i] + 1);
+        upd(rk[i], 1), cnt++;
     };
-    auto remove = [&](int i) {
-        upd(rk[i], -1);
-        if (i == l) inv -= below(rk[i]), l++;
-        else inv -= r - 1 - l - below(rk[i] + 1), r--;
+    auto remove = [&](int i, bool left) {
+        upd(rk[i], -1), cnt--;
+        inv -= left ? below(rk[i]) : cnt - below(rk[i] + 1);
     };
     return mo(n, queries, add, remove, [&] { return inv; });
 }
 
 // sum of C(n, i) over 0 <= i <= k for each query {n, k} (n, k >= 0), mod a prime mod > max n; Mo's algorithm over the
-// points (n, k) in Hilbert order, using binexp and hilbert_order above: S(n, k) - S(n, k - 1) = C(n, k) and
+// points (n, k) in Hilbert order, using hilbert_order above: S(n, k) - S(n, k - 1) = C(n, k) and
 // S(n + 1, k) = 2 S(n, k) - C(n, k), O(max(n, k) sqrt q) steps
+// NEEDS: binexp (math/number_theory.cpp)
+ll binexp(ll a, ll b, ll mod);
 vector<ll> binomial_prefix_sums(const vector<pair<int, int>> &queries, ll mod) {
     int q = queries.size(), N = 1, pow = 0;
     for (auto [n, k] : queries) N = max({N, n + 1, k + 1});
@@ -167,16 +164,16 @@ vector<ll> cdq_dominance(const vector<CDQOp> &ops) {
         merge(ord.begin() + l, ord.begin() + mid, ord.begin() + mid, ord.begin() + r, tmp.begin() + l,
               [&](int a, int b) { return ops[a].x < ops[b].x; });
         copy(tmp.begin() + l, tmp.begin() + r, ord.begin() + l);
-        };
+    };
     solve(solve, 0, n);
     return ans;
 }
 
-// Mo's algorithm with updates: query i is {l, r, t}, asking about [l, r) after the first t updates; add(i) /
-// remove(i) change the window, toggle(j, l, r) applies update j if it is off and undoes it if it is on, given the
-// current window [l, r) (an update that sets a[p] = x can be stored as {p, x} and toggled by swapping a[p] with x,
-// removing and re-adding p if it lies in the window), get() returns the answer. Sorted by (l / B, r / B, t) with
-// B ~ n^(2/3), O(n^(5/3)) calls when q and the number of updates are O(n)
+// Mo's algorithm with updates: query i is {l, r, t}, asking about [l, r) after the first t updates; add(i) / remove(i)
+// change the window (or add(i, left) / remove(i, left) as in mo above), toggle(j, l, r) applies update j if it is off
+// and undoes it if it is on, given the current window [l, r) (an update that sets a[p] = x can be stored as {p, x} and
+// toggled by swapping a[p] with x, removing and re-adding p if it lies in the window), get() returns the answer. Sorted
+// by (l / B, r / B, t) with B ~ n^(2/3), O(n^(5/3)) calls when q and the number of updates are O(n)
 template <class Add, class Remove, class Toggle, class Get>
 auto mo_updates(int n, const vector<array<int, 3>> &queries, Add add, Remove remove, Toggle toggle, Get get) {
     int q = queries.size(), B = max(1, (int)cbrt((double)n * n));
@@ -192,10 +189,10 @@ auto mo_updates(int n, const vector<array<int, 3>> &queries, Add add, Remove rem
     int l = 0, r = 0, t = 0;
     for (int i : order) {
         auto [ql, qr, qt] = queries[i];
-        while (l > ql) add(--l);
-        while (r < qr) add(r++);
-        while (l < ql) remove(l++);
-        while (r > qr) remove(--r);
+        while (l > ql) mo_call(add, --l, true);
+        while (r < qr) mo_call(add, r++, false);
+        while (l < ql) mo_call(remove, l++, true);
+        while (r > qr) mo_call(remove, --r, false);
         while (t < qt) toggle(t++, l, r);
         while (t > qt) toggle(--t, l, r);
         ans[i] = get();
