@@ -9,40 +9,35 @@ using ld = long double;
 using pll = pair<ll, ll>;
 const ll INF = 2e18;
 
-// Dinic's algorithm, O(V^2 E)
-// after max_flow: e[id].f is the flow on edge id (returned by connect_*),
-// and level[v] != -1 means v is on the source side of a min cut
-//   Flow(n)                  empty network on n vertices (0-indexed), O(n)
-//   resize_flow(n)           reset to an empty network on n vertices, O(n)
-//   connect_d(u, v, w, rw)   add directed edge u -> v with capacity w (reverse capacity rw), returns edge id, O(1)
-//   connect_u(u, v, w)       add undirected edge u - v with capacity w, returns edge id, O(1)
-//   bfs(s, t)                build the level graph from s; true if t is reachable, O(V + E)
-//   dfs(u, t, pushed)        find one augmenting path in the level graph and push flow along it, returns amount pushed
-//   max_flow(s, t)           max flow from s to t, O(V^2 E) (O(E sqrt V) on unit-capacity graphs)
+// Dinic's algorithm, O(V^2 E); O(E sqrt V) on unit networks (e.g. bipartite matching), O(E min(sqrt E, V^(2/3)))
+// with unit capacities
+// after max_flow: e[id].f is the flow on edge id (returned by add_edge), and in_cut(v) says whether v is on the
+// source side of a min cut
+//   Flow(n)                      empty network on n vertices (0-indexed), O(n)
+//   add_edge(u, v, cap, rcap)    add the directed edge u -> v with capacity cap (and rcap from v to u, default 0),
+//                                returns its id, O(1)
+//   add_undirected(u, v, cap)    add the undirected edge u - v with capacity cap, returns its id, O(1)
+//   max_flow(s, t)               max flow from s to t
+//   in_cut(v)                    after max_flow: true if v is on the source side of a min cut, O(1)
 struct Flow {
     struct Edge { int to; ll cap, f; };
     vector<Edge> e;  // e[id ^ 1] is the reverse edge of e[id]
     vector<vector<int>> adj;  // edge ids leaving each vertex
     vector<int> level, ptr;
 
-    Flow(int n = 0) { resize_flow(n); }
+    Flow(int n = 0): adj(n), level(n), ptr(n) {}
 
-    void resize_flow(int n) {
-        e.clear();
-        adj.assign(n, {});
-        level.resize(n);
-        ptr.resize(n);
-    }
-
-    int connect_d(int u, int v, ll w, ll rw = 0) {
-        adj[u].push_back(e.size()); e.push_back({v, w, 0});
-        adj[v].push_back(e.size()); e.push_back({u, rw, 0});
+    int add_edge(int u, int v, ll cap, ll rcap = 0) {
+        adj[u].push_back(e.size()); e.push_back({v, cap, 0});
+        adj[v].push_back(e.size()); e.push_back({u, rcap, 0});
         return e.size() - 2;
     }
 
-    int connect_u(int u, int v, ll w) { return connect_d(u, v, w, w); }
+    int add_undirected(int u, int v, ll cap) { return add_edge(u, v, cap, cap); }
 
-    bool bfs(int s, int t) {
+    bool in_cut(int v) const { return level[v] != -1; }
+
+    bool bfs(int s, int t) {  // build the level graph from s; true if t is reachable
         fill(level.begin(), level.end(), -1);
         level[s] = 0;
         queue<int> q;
@@ -59,7 +54,7 @@ struct Flow {
         return level[t] != -1;
     }
 
-    ll dfs(int s, int t, ll pushed) {  // iterative: path holds the edge ids from s to u
+    ll dfs(int s, int t, ll pushed) {  // push flow along one path of the level graph; iterative, path = edge ids
         vector<int> path;
         for (int u = s; pushed;) {
             if (u == t) {
@@ -94,7 +89,7 @@ struct Flow {
 };
 
 // all-pairs max flow on an undirected graph (Gomory-Hu tree), uses Flow above
-// build g with connect_u; the flows stored in g are reset
+// build g with add_undirected; the flows stored in g are reset
 //   GomoryHu(g)      build the tree with n - 1 max flows, O(V^3 E)
 //   query(s, t)      max flow between s and t, O(V)
 struct GomoryHu {
@@ -107,7 +102,7 @@ struct GomoryHu {
             for (auto &ed : g.e) ed.f = 0;
             w[u] = g.max_flow(u, par[u]);
             for (int v = u + 1; v < n; v++)
-                if (g.level[v] != -1 && par[v] == par[u]) par[v] = u;
+                if (g.in_cut(v) && par[v] == par[u]) par[v] = u;
             dep[u] = dep[par[u]] + 1;
         }
     }
