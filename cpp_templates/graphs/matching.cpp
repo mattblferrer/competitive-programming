@@ -19,8 +19,6 @@ const ll INF = 2e18;
 // after max_matching: l[u] = right match of u, r[v] = left match of v, -1 if unmatched
 //   HopcroftKarp(n, m)    empty graph, O(n + m)
 //   add_edge(u, v)        add the edge from left u to right v, O(1)
-//   bfs()                 build the layers; true if an augmenting path exists, O(V + E)
-//   dfs(u)                try to augment from left u along the layers, O(V + E) per phase
 //   max_matching()        size of the maximum matching, O(E sqrt V)
 //   min_vertex_cover()    minimum vertex cover as {left vertices, right vertices} (Konig);
 //                         call max_matching first, O(V + E)
@@ -33,7 +31,7 @@ struct HopcroftKarp {
 
     void add_edge(int u, int v) { adj[u].push_back(v); }
 
-    bool bfs() {
+    bool bfs() {  // build the layers; true if an augmenting path exists
         queue<int> q;
         for (int u = 0; u < n; u++) {
             dist[u] = l[u] == -1 ? 0 : -1;
@@ -54,7 +52,7 @@ struct HopcroftKarp {
         return found;
     }
 
-    bool dfs(int s) {  // iterative: call holds {left vertex, index of the edge being tried}
+    bool dfs(int s) {  // augment from left s along the layers; call holds {left vertex, index of the edge tried}
         vector<pair<int, int>> call{{s, 0}};
         while (!call.empty()) {
             auto [u, i] = call.back();
@@ -163,9 +161,6 @@ pair<ll, vector<int>> hungarian(const vector<vector<ll>> &cost) {
 // after run: match[v] = partner of v, -1 if unmatched
 //   Blossom(n)          empty graph on n vertices, O(n)
 //   add_edge(u, v)      add the undirected edge u - v (self-loops are ignored), O(1)
-//   lca(a, b)           base of the blossom formed by the alternating paths from a and b, O(V)
-//   mark_path(v, b, c)  mark the blossom vertices on the path from v up to base b, O(V)
-//   find_path(root)     BFS for an augmenting path from root, returns its end or -1, O(V^2)
 //   run()               size of the maximum matching, O(V^3)
 struct Blossom {
     int n;
@@ -181,7 +176,7 @@ struct Blossom {
         adj[v].push_back(u);
     }
 
-    int lca(int a, int b) {
+    int lca(int a, int b) {  // base of the blossom formed by the alternating paths from a and b
         vector<char> seen(n, false);
         while (true) {
             a = base[a];
@@ -196,7 +191,7 @@ struct Blossom {
         }
     }
 
-    void mark_path(int v, int b, int child) {
+    void mark_path(int v, int b, int child) {  // mark the blossom vertices on the path from v up to base b
         while (base[v] != b) {
             in_blossom[base[v]] = in_blossom[base[match[v]]] = true;
             par[v] = child;
@@ -205,7 +200,7 @@ struct Blossom {
         }
     }
 
-    int find_path(int root) {
+    int find_path(int root) {  // BFS for an augmenting path from root, returns its end or -1
         fill(used.begin(), used.end(), false);
         fill(par.begin(), par.end(), -1);
         iota(base.begin(), base.end(), 0);
