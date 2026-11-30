@@ -276,9 +276,9 @@ struct SegTree2D {
 };
 
 // implicit segment tree on any integer range [lo, hi), nodes are created as needed (uses a monoid like Monoid above)
-// Q = number of updates
 //   DynamicSegTree(lo, hi)   all identity elements, O(1)
 //   set(p, v)                a[p] = v, O(log(hi - lo)) time and memory
+//   update(p, v)             a[p] = op(a[p], v) (e.g. add to a count), O(log(hi - lo)) time and memory
 //   get(p)                   a[p], O(log(hi - lo))
 //   query(l, r)              op over [l, r), O(log(hi - lo))
 template <class M>
@@ -286,41 +286,39 @@ struct DynamicSegTree {
     using T = typename M::T;
     struct Node { T val; int l, r; };
     ll lo, hi;
-    vector<Node> t;  // t[0] is the root; a child index of 0 means no child
+    vector<Node> t;  // t[1] is the root; child index 0 means no child, and t[0] holds id()
 
-    DynamicSegTree(ll lo, ll hi): lo(lo), hi(hi), t(1, Node{M::id(), 0, 0}) {}
+    DynamicSegTree(ll lo, ll hi): lo(lo), hi(hi), t(2, Node{M::id(), 0, 0}) {}
 
-    T val(int x) const { return x ? t[x].val : M::id(); }
+    void set(ll p, const T &v) { modify(1, lo, hi, p, v, false); }
+    void update(ll p, const T &v) { modify(1, lo, hi, p, v, true); }
 
-    void set(ll p, const T &v) { set_node(0, lo, hi, p, v); }
-
-    void set_node(int x, ll a, ll b, ll p, const T &v) {
+    void modify(int x, ll a, ll b, ll p, const T &v, bool combine) {
         if (b - a == 1) {
-            t[x].val = v;
+            t[x].val = combine ? M::op(t[x].val, v) : v;
             return;
         }
         ll m = a + (b - a) / 2;
-        int &slot_check = p < m ? t[x].l : t[x].r;
-        if (!slot_check) {
-            int id = t.size();
-            slot_check = id;
-            t.push_back({M::id(), 0, 0});  // invalidates slot_check, which isn't used again
+        bool left = p < m;
+        if (!(left ? t[x].l : t[x].r)) {
+            int c = t.size();
+            t.push_back({M::id(), 0, 0});
+            (left ? t[x].l : t[x].r) = c;
         }
-        int child = p < m ? t[x].l : t[x].r;
-        if (p < m) set_node(child, a, m, p, v);
-        else set_node(child, m, b, p, v);
-        t[x].val = M::op(val(t[x].l), val(t[x].r));
+        if (left) modify(t[x].l, a, m, p, v, combine);
+        else modify(t[x].r, m, b, p, v, combine);
+        t[x].val = M::op(t[t[x].l].val, t[t[x].r].val);
     }
 
     T get(ll p) const { return query(p, p + 1); }
 
-    T query(ll l, ll r) const { return query_node(0, lo, hi, l, r); }
+    T query(ll l, ll r) const { return query(1, lo, hi, l, r); }
 
-    T query_node(int x, ll a, ll b, ll l, ll r) const {
-        if (r <= a || b <= l || (x == 0 && (a != lo || b != hi))) return M::id();
+    T query(int x, ll a, ll b, ll l, ll r) const {
+        if (!x || r <= a || b <= l) return M::id();
         if (l <= a && b <= r) return t[x].val;
         ll m = a + (b - a) / 2;
-        return M::op(query_node(t[x].l, a, m, l, r), query_node(t[x].r, m, b, l, r));
+        return M::op(query(t[x].l, a, m, l, r), query(t[x].r, m, b, l, r));
     }
 };
 
