@@ -60,14 +60,12 @@ struct Poly {
     static V add(V a, const V &b) {
         a.resize(max(a.size(), b.size()));
         for (int i = 0; i < (int)b.size(); i++) a[i] = (a[i] + b[i]) % MOD;
-        trim(a);
         return a;
     }
 
     static V sub(V a, const V &b) {
         a.resize(max(a.size(), b.size()));
         for (int i = 0; i < (int)b.size(); i++) a[i] = (a[i] - b[i] + MOD) % MOD;
-        trim(a);
         return a;
     }
 
