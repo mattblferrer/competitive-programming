@@ -22,9 +22,9 @@
 //   super_crt             solves a[i] * x = b[i] (mod m[i]) for every i
 //   josephus              survivor (0-indexed) among n people when every k-th is removed
 //   spf_sieve             smallest prime factor of every number up to n (linear sieve); spf[0] = spf[1] = 0, O(n)
-//   factorize_spf         prime factorization of x >= 1 as {prime, exponent} pairs in increasing order
+//   factorize_spf         prime factorization of x >= 1 (up to the sieve size) as {prime, exponent} pairs
 //   pollard_rho           a nontrivial factor of a composite n (Pollard's rho, Brent's variant)
-//   factorize             prime factors of n >= 1 in increasing order, with repeats; n can be any ll
+//   factorize             prime factorization of any n >= 1 fitting in ll as {prime, exponent} pairs (Pollard's rho)
 //   primitive_root        smallest primitive root mod prime m, any m fitting in ll; uses factorize above
 //   floor_sum             sum of floor((a * i + b) / m) for i in [0, n); m > 0, a and b can be negative, O(log m)
 //   mod_sqrt              a square root of a mod the prime p (Tonelli-Shanks), the smaller of the two
@@ -421,27 +421,33 @@ ll pollard_rho(ll n) {
     }
 }
 
-// prime factors of n >= 1 in increasing order, with repeats; n can be any ll, O(n^(1/4) log n) expected
-vector<ll> factorize(ll n) {
-    vector<ll> res;
+// prime factorization of n >= 1 as {prime, exponent} pairs in increasing order; n can be any ll,
+// O(n^(1/4) log n) expected
+vector<pair<ll, int>> factorize(ll n) {
+    vector<ll> ps;  // prime factors with repeats
     for (ll p = 2; p < 100 && p * p <= n; p++) {
         while (n % p == 0) {
-            res.push_back(p);
+            ps.push_back(p);
             n /= p;
         }
     }
-    function<void(ll)> go = [&](ll x) {
+    auto go = [&](auto &self, ll x) -> void {
         if (x == 1) return;
         if (miller_rabin(x)) {
-            res.push_back(x);
+            ps.push_back(x);
             return;
         }
         ll d = pollard_rho(x);
-        go(d);
-        go(x / d);
+        self(self, d);
+        self(self, x / d);
     };
-    go(n);
-    sort(res.begin(), res.end());
+    go(go, n);
+    sort(ps.begin(), ps.end());
+    vector<pair<ll, int>> res;
+    for (ll p : ps) {
+        if (res.empty() || res.back().first != p) res.push_back({p, 0});
+        res.back().second++;
+    }
     return res;
 }
 
@@ -449,18 +455,11 @@ vector<ll> factorize(ll n) {
 // O(m^(1/4) log m + g log^2 m) expected, where g is the answer (small in practice)
 ll primitive_root(ll m) {
     if (m == 2) return 1;
-    auto mul = [&](ll a, ll b) { return (ll)((__int128)a * b % m); };  // a * b overflows ll once m > ~3e9
-    auto power = [&](ll a, ll e) {
-        ll r = 1;
-        for (; e; e >>= 1, a = mul(a, a)) if (e & 1) r = mul(r, a);
-        return r;
-    };
     ll phi = m - 1;
-    vector<ll> fact = factorize(phi);  // Pollard's rho; trial division is ~1e9 steps when m - 1 = 2 * prime
-    fact.erase(unique(fact.begin(), fact.end()), fact.end());
+    auto fact = factorize(phi);  // Pollard's rho; trial division is ~1e9 steps when m - 1 = 2 * prime
     for (ll x = 2; x < m; x++) {
         bool ok = true;
-        for (ll p : fact) if (power(x, phi / p) == 1) {
+        for (auto [p, e] : fact) if (pow_mod(x, phi / p, m) == 1) {  // pow_mod: x * x overflows ll once m > ~3e9
             ok = false; break;
         }
         if (ok) return x;
@@ -592,7 +591,7 @@ ll kth_root_mod(ll a, ll k, ll p) {
             e += dlog(power(mul(h, power(zinv, e)), rest)) * ri;
         return mul(x, power(z, e / r));
     };
-    for (ll q : factorize(g)) a = root(a, q);
+    for (auto [q, e] : factorize(g)) for (int i = 0; i < e; i++) a = root(a, q);
     return a;
 }
 
@@ -752,12 +751,8 @@ vector<pll> two_square_sum(ll n) {
         return pll((ll)((__int128)x.first * y.first - (__int128)x.second * y.second),
                    (ll)((__int128)x.first * y.second + (__int128)x.second * y.first));
     };
-    vector<ll> f = factorize(n);
     vector<pll> cur{{1, 0}};
-    for (size_t i = 0, j; i < f.size(); i = j) {
-        ll p = f[i];
-        for (j = i; j < f.size() && f[j] == p; j++) {}
-        int e = j - i;
+    for (auto [p, e] : factorize(n)) {
         if (p % 4 == 3 && e % 2) return {};
         if (p % 4 != 1) {
             pll z = p == 2 ? pll(1, 1) : pll(p, 0);
@@ -1027,12 +1022,11 @@ vector<pll> pell_general(ll D, ll N, ll limit) {
 // lambda(p^k) = phi(p^k) except lambda(2^k) = 2^(k - 2) for k >= 3, and the lcm over the prime powers of n;
 // uses factorize, O(n^(1/4) log n) expected
 ll carmichael(ll n) {
-    vector<ll> f = factorize(n);
     ll res = 1;
-    for (size_t i = 0, j; i < f.size(); i = j) {
+    for (auto [p, e] : factorize(n)) {
         ll pk = 1;
-        for (j = i; j < f.size() && f[j] == f[i]; j++) pk *= f[i];
-        res = lcm(res, f[i] == 2 && j - i >= 3 ? pk / 4 : pk / f[i] * (f[i] - 1));
+        for (int i = 0; i < e; i++) pk *= p;
+        res = lcm(res, p == 2 && e >= 3 ? pk / 4 : pk / p * (p - 1));
     }
     return res;
 }
@@ -1044,16 +1038,8 @@ ll mult_order(ll a, ll n) {
     a %= n;
     if (a < 0) a += n;
     if (gcd(a, n) != 1) return -1;
-    auto mul = [&](ll x, ll y) { return (ll)((__int128)x * y % n); };
-    auto power = [&](ll x, ll e) {
-        ll r = 1 % n;
-        for (; e; e >>= 1, x = mul(x, x)) if (e & 1) r = mul(r, x);
-        return r;
-    };
     ll k = carmichael(n);
-    vector<ll> f = factorize(k);
-    f.erase(unique(f.begin(), f.end()), f.end());
-    for (ll q : f) while (k % q == 0 && power(a, k / q) == 1 % n) k /= q;
+    for (auto [q, e] : factorize(k)) while (k % q == 0 && pow_mod(a, k / q, n) == 1 % n) k /= q;
     return k;
 }
 
@@ -1289,13 +1275,10 @@ ll lattice_circle(ll n) {
 // r2(n) = number of (x, y) in Z^2 with x^2 + y^2 = n, n >= 1: 4 times the product of (e + 1) over the primes
 // p = 1 (mod 4) with exponent e, or 0 if some p = 3 (mod 4) has an odd exponent; uses factorize, O(n^(1/4) log n)
 ll r2(ll n) {
-    vector<ll> f = factorize(n);
     ll res = 4;
-    for (size_t i = 0, j; i < f.size(); i = j) {
-        for (j = i; j < f.size() && f[j] == f[i]; j++);
-        ll e = j - i;
-        if (f[i] % 4 == 1) res *= e + 1;
-        if (f[i] % 4 == 3 && e % 2) return 0;
+    for (auto [p, e] : factorize(n)) {
+        if (p % 4 == 1) res *= e + 1;
+        if (p % 4 == 3 && e % 2) return 0;
     }
     return res;
 }
