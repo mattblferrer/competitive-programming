@@ -110,7 +110,8 @@ struct LCA {
 //   lca(u, v)                   lowest common ancestor, O(log n)
 //   path(u, v, f, skip_lca)     call f(l, r) or f(l, r, up) for each range on the path u - v, in order from u to v;
 //                               up means the path walks the range from r - 1 down to l (for non-commutative ops);
-//                               skip_lca leaves out the lca (for edge values), O(log n) calls
+//                               skip_lca leaves out the lca: for edge values, store edge (par[v], v) at pos[v]
+//                               and pass skip_lca = true, O(log n) calls
 //   subtree(u)                  range {l, r} of the subtree of u, O(1)
 struct HLD {
     int n;
@@ -421,7 +422,8 @@ vector<int> cartesian_tree(const vector<ll> &a) {
 // cnt[d] = number of unordered pairs u != v at distance d in a tree, d = 0..n-1 (cnt[0] = 0); uses multiply (FFT)
 // centroid decomposition: square the depth counts around each centroid, minus the square inside each child subtree
 // (pairs whose path does not pass through the centroid), O(n log^2 n)
-vector<ll> multiply(const vector<ll> &a, const vector<ll> &b);  // exact integer product, from fft.cpp
+// NEEDS: multiply (math/fft.cpp)
+vector<ll> multiply(const vector<ll> &a, const vector<ll> &b);
 vector<ll> tree_distance_counts(const vector<vector<int>> &adj) {
     int n = adj.size();
     vector<ll> cnt(n);
