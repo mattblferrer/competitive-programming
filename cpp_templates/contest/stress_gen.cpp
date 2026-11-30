@@ -3,8 +3,9 @@
 //   rnd_array   n random integers in [lo, hi], O(n)
 //   rnd_perm    random permutation of 1..n, O(n)
 //   rnd_string  random string of length n using the first k lowercase letters, O(n)
-//   rnd_tree    random tree on vertices 1..n as n - 1 edges; shape 0 = uniform parents, 1 = path
-//   rnd_graph   random simple graph on vertices 1..n with m edges (no loops or repeats)
+//   rnd_tree    random tree on vertices 1..n as n - 1 edges; shape 0 = uniform parents, 1 = path, 2 = star,
+//               3 = long and thin, O(n)
+//   rnd_graph   random simple graph on vertices 1..n with m edges (no loops or repeats), connected if asked
 
 // random input generator; run as "gen seed", and the same seed always prints the same input
 

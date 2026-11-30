@@ -16,6 +16,7 @@ using ull = unsigned long long;
 //   splitmix64(x)    mixes the bits of x, O(1)
 //   operator()(x)    hash of an integer, O(1)
 //   operator()(p)    hash of a pair of integers, O(1)
+// memory: none (stateless; one static seed)
 struct SafeHash {
     static ull splitmix64(ull x) {
         x += 0x9e3779b97f4a7c15;
@@ -48,6 +49,7 @@ using SafeSet = unordered_set<K, SafeHash>;
 //   operator()(x)    label of key x, O(1) expected
 //   xor_prefix(a)    h[i] = XOR of the labels of a[0, i), so the set hash of a[l, r) is h[r] ^ h[l], O(n)
 //   sum_prefix(a)    h[i] = sum of the labels of a[0, i), so the multiset hash of a[l, r) is h[r] - h[l], O(n)
+// memory: one unordered_map entry (about 40 bytes) per distinct key labelled
 struct Zobrist {
     mt19937_64 rng{SafeHash::seed()};
     SafeMap<ll, ull> label;
