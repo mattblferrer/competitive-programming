@@ -1,7 +1,5 @@
 // Contents
-//   Monoid                 example monoid (sum) for PersistentSegTree
 //   PersistentSegTree      persistent segment tree, point update, query on [l, r)
-//   Spec                   example lazy spec (range add, range sum) for PersistentLazySegTree
 //   PersistentLazySegTree  persistent lazy segment tree, range update and query on [l, r)
 //   LeqCounter             counts and sums the values <= x in any subarray, online; values can be any integers
 //   UniqueCounter          counts distinct values in any subarray, online; uses LeqCounter above
@@ -12,16 +10,9 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// example monoid (sum): id() is the identity, op must be associative (same shape as segment_tree.cpp)
-struct Monoid {
-    using T = ll;
-    static T id() { return 0; }
-    static T op(const T &a, const T &b) { return a + b; }
-};
-
 // persistent segment tree, point update, query on [l, r); version 0 is all identity or the built array
 // each update makes a new version and leaves the old ones unchanged
-// PersistentSegTree<M>: works with any monoid M shaped like Monoid above
+// PersistentSegTree<M>: works with any monoid M shaped like Monoid in segment_tree.cpp (more in monoids.cpp)
 //   PersistentSegTree(n)    version 0 is n identity elements, O(1)
 //   PersistentSegTree(a)    version 0 is a, O(n)
 //   set(ver, p, v)          a[p] = v on a copy of ver, returns the new version, O(log n) time and memory
@@ -94,23 +85,12 @@ struct PersistentSegTree {
     }
 };
 
-// example lazy spec (range add, range sum): T = {sum, length}, F = amount added (same shape as segment_tree.cpp)
-// build from leaves {x, 1}, since identity leaves {0, 0} have length 0
-struct Spec {
-    using T = pll;
-    using F = ll;
-    static T id() { return {0, 0}; }
-    static T op(const T &a, const T &b) { return {a.first + b.first, a.second + b.second}; }
-    static F fid() { return 0; }
-    static T apply(const F &f, const T &x) { return {x.first + f * x.second, x.second}; }
-    static F compose(const F &f, const F &g) { return f + g; }  // f after g
-};
-
 // persistent lazy segment tree, range update and query on [l, r); version 0 is the built array
 // a node's tag is always newer than everything below it, so queries apply tags on the way up and allocate nothing;
 // updates hand pending tags down to fresh copies of the children, so F does not need to be commutative
-// PersistentLazySegTree<S>: works with any S shaped like Spec above
-//   PersistentLazySegTree(n)    version 0 is n identity elements, O(n)
+// PersistentLazySegTree<S>: works with any S shaped like Spec in segment_tree.cpp (more in monoids.cpp)
+//   PersistentLazySegTree(n, init)  version 0 is n copies of init, O(n); init defaults to id(), which is WRONG for a
+//                                   spec that keeps a length (sums): pass a leaf such as {0, 1} or S::leaf(0)
 //   PersistentLazySegTree(a)    version 0 is a, O(n)
 //   update(ver, l, r, f)        apply f to every element of [l, r) on a copy of ver, returns the new version,
 //                               O(log n) time and memory
@@ -127,7 +107,7 @@ struct PersistentLazySegTree {
     vector<Node> t;  // t[0] is a placeholder, used only as the root when n = 0
     vector<int> roots;
 
-    PersistentLazySegTree(int n = 0): PersistentLazySegTree(vector<T>(n, S::id())) {}
+    PersistentLazySegTree(int n = 0, const T &init = S::id()): PersistentLazySegTree(vector<T>(n, init)) {}
 
     PersistentLazySegTree(const vector<T> &a): n(a.size()), t(1, Node{0, 0, S::id(), S::fid()}), roots(1, 0) {
         if (n) roots[0] = build(a, 0, n);
@@ -206,6 +186,7 @@ struct PersistentLazySegTree {
 
 // counts and sums the values <= x in any subarray, online; values can be any integers
 //   LeqCounter(a)      build from a, O(n log n)
+//   query(l, r, x)     {count, sum} of the a[i] <= x with i in [l, r), O(log n)
 //   count(l, r, x)     number of i in [l, r) with a[i] <= x, O(log n)
 //   sum(l, r, x)       sum of the a[i] <= x with i in [l, r), O(log n)
 struct LeqCounter {
