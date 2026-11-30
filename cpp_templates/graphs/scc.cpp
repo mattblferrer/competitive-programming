@@ -14,7 +14,6 @@ using pll = pair<ll, ll>;
 // component ids are in reverse topological order: an edge u -> v between components has comp[u] > comp[v]
 //   SCC(n)         empty graph on n vertices, O(n)
 //   add_edge(u, v) add the directed edge u -> v, O(1)
-//   dfs(s)         visit everything reachable from s and pop finished components, O(V + E) total
 //   run()          compute comp[] and returns the number of components, O(V + E)
 struct SCC {
     int n, timer = 0, count = 0;
@@ -25,7 +24,7 @@ struct SCC {
 
     void add_edge(int u, int v) { adj[u].push_back(v); }
 
-    void dfs(int s) {
+    void dfs(int s) {  // visit everything reachable from s and pop the finished components
         vector<pair<int, int>> call;  // {vertex, index of its next edge}, the recursion stack
         auto enter = [&](int u) {
             id[u] = low[u] = timer++;
@@ -62,24 +61,54 @@ struct SCC {
     }
 };
 
-// 2-SAT, uses SCC above
-//   TwoSat(n)              n boolean variables, O(n)
-//   add_or(a, fa, b, fb)   require (a == fa) or (b == fb), O(1)
-//   solve()                true if satisfiable, and fills val[i] with a valid assignment, O(n + clauses)
+// 2-SAT, uses SCC above; variables are 0..n-1 and a literal is a variable with a value, written (a, fa) for "a == fa"
+// (the same convention as SAT in sat.cpp)
+//   TwoSat(n)                  n boolean variables, O(n)
+//   add_var()                  add a variable and return it, O(1)
+//   add_or(a, fa, b, fb)       require (a == fa) or (b == fb), O(1)
+//   add_imply(a, fa, b, fb)    require (a == fa) implies (b == fb), O(1)
+//   set_value(a, v)            require a == v, O(1)
+//   add_xor(a, b)              require a != b, O(1)
+//   add_equal(a, b)            require a == b, O(1)
+//   at_most_one(lits)          require at most one of the literals {a, fa} to hold (adds |lits| variables), O(|lits|)
+//   solve()                    true if satisfiable, and fills val[i] with a valid assignment, O(n + clauses)
 struct TwoSat {
     int n;
-    SCC scc;
+    vector<pair<int, int>> edges;  // implications between literal nodes 2 * a + fa
     vector<char> val;
 
-    TwoSat(int n = 0): n(n), scc(2 * n), val(n) {}
+    TwoSat(int n = 0): n(n) {}
 
-    void add_or(int a, bool fa, int b, bool fb) {
-        scc.add_edge(2 * a + !fa, 2 * b + fb);
-        scc.add_edge(2 * b + !fb, 2 * a + fa);
+    int add_var() { return n++; }
+
+    void add_imply(int a, bool fa, int b, bool fb) {
+        edges.push_back({2 * a + fa, 2 * b + fb});
+        edges.push_back({2 * b + !fb, 2 * a + !fa});  // the contrapositive
+    }
+
+    void add_or(int a, bool fa, int b, bool fb) { add_imply(a, !fa, b, fb); }
+    void set_value(int a, bool v) { add_or(a, v, a, v); }
+    void add_xor(int a, int b) { add_or(a, true, b, true), add_or(a, false, b, false); }
+    void add_equal(int a, int b) { add_imply(a, true, b, true), add_imply(a, false, b, false); }
+
+    void at_most_one(const vector<pair<int, bool>> &lits) {
+        if (lits.size() <= 1) return;
+        auto [a, fa] = lits[0];  // (a, fa): some literal so far holds
+        for (size_t i = 1; i < lits.size(); i++) {
+            auto [b, fb] = lits[i];
+            int p = add_var();
+            add_imply(a, fa, p, true);
+            add_imply(b, fb, p, true);
+            add_or(a, !fa, b, !fb);
+            a = p, fa = true;
+        }
     }
 
     bool solve() {
+        SCC scc(2 * n);
+        for (auto [u, v] : edges) scc.add_edge(u, v);
         scc.run();
+        val.assign(n, 0);
         for (int i = 0; i < n; i++) {
             if (scc.comp[2 * i] == scc.comp[2 * i + 1]) return false;
             val[i] = scc.comp[2 * i + 1] < scc.comp[2 * i];  // node 2i + 1 is "i is true"
