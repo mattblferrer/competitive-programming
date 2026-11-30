@@ -2,10 +2,10 @@
 //   DSU              disjoint set union with path compression and union by size
 //   PotentialDSU     DSU with potentials: value(u) - value(v) under constraints, for any additive group
 //   PersistentArray  persistent array (path-copied segment tree), O(log n) get and set
-//   PersistentDSU    persistent DSU: every merge makes a new version, O(log^2 n) per operation
-//   RollbackDSU      DSU with undo, example structure for OfflineDynamic below; D needs Op, snapshot()
+//   PersistentDSU    persistent DSU: every unite makes a new version, O(log^2 n) per operation
+//   RollbackDSU      DSU with undo (no path compression); also the example structure for OfflineDynamic below
 //   SumDSU           RollbackDSU with component sums and point adds, for OfflineDynamic
-//   OfflineDynamic   segment tree over time
+//   OfflineDynamic   segment tree over time: apply each operation only while it is active, answer offline
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -14,42 +14,47 @@ using ld = long double;
 using pll = pair<ll, ll>;
 
 // disjoint set union with path compression and union by size
-//   DSU(n)               n singleton sets {0}, ..., {n - 1}, O(n)
-//   find_set(a)          representative of a's set, O(alpha(n)) amortized
-//   union_sets(a, b)     merge the sets of a and b; false if already in the same set, O(alpha(n))
-//   is_connected(a, b)   whether a and b are in the same set, O(alpha(n))
+//   DSU(n)        n singleton sets {0}, ..., {n - 1}, O(n)
+//   find(a)       representative of a's set, O(alpha(n)) amortized
+//   unite(a, b)   merge the sets of a and b; false if already in the same set, O(alpha(n))
+//   same(a, b)    whether a and b are in the same set, O(alpha(n))
+//   size(a)       number of elements in a's set, O(alpha(n))
+//   comps         current number of sets
 struct DSU {
     vector<int> parent, sz;
+    int comps;
 
-    DSU(int n): parent(n), sz(n, 1) {
+    DSU(int n): parent(n), sz(n, 1), comps(n) {
         iota(parent.begin(), parent.end(), 0);
     }
 
-    int find_set(int a) {
+    int find(int a) {
         if (parent[a] == a) return a;
-        return parent[a] = find_set(parent[a]);
+        return parent[a] = find(parent[a]);
     }
 
-    bool union_sets(int a, int b) {
-        a = find_set(a);
-        b = find_set(b);
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
         if (a == b) return false;
         if (sz[a] < sz[b]) swap(a, b);
         parent[b] = a;
         sz[a] += sz[b];
+        comps--;
         return true;
     }
 
-    bool is_connected(int a, int b) { return find_set(a) == find_set(b); }
+    bool same(int a, int b) { return find(a) == find(b); }
+    int size(int a) { return sz[find(a)]; }
 };
 
 // DSU with potentials: keeps value(u) - value(v) for u, v in the same set, under constraints value(u) - value(v) = x
 // T is any additive group (+, -, == and T() as zero): ll, ModInt, ...; union by size keeps find's recursion shallow
 //   PotentialDSU(n)    n singleton sets, O(n)
 //   find(v)            root of v's set, O(log n)
-//   connected(u, v)    true if u and v are in the same set, O(log n)
-//   diff(u, v)         value(u) - value(v); u and v must be connected, O(log n)
-//   merge(u, v, x)     add the constraint value(u) - value(v) = x; false if it contradicts the others, O(log n)
+//   same(u, v)         true if u and v are in the same set, O(log n)
+//   diff(u, v)         value(u) - value(v); u and v must be in the same set, O(log n)
+//   unite(u, v, x)     add the constraint value(u) - value(v) = x; false if it contradicts the others, O(log n)
 template <class T>
 struct PotentialDSU {
     vector<int> p, sz;
@@ -65,7 +70,7 @@ struct PotentialDSU {
         return r;
     }
 
-    bool connected(int u, int v) { return find(u) == find(v); }
+    bool same(int u, int v) { return find(u) == find(v); }
 
     T diff(int u, int v) {
         find(u);
@@ -73,7 +78,7 @@ struct PotentialDSU {
         return pot[u] - pot[v];
     }
 
-    bool merge(int u, int v, T x) {
+    bool unite(int u, int v, T x) {
         int ru = find(u), rv = find(v);
         if (ru == rv) return pot[u] - pot[v] == x;
         if (sz[ru] < sz[rv]) {
@@ -90,7 +95,7 @@ struct PotentialDSU {
 };
 
 // persistent array: a version is the root of a path-copied segment tree, so set leaves every old version unchanged
-//   PersistentArray(a)   version root holds a; n must be positive, O(n)
+//   PersistentArray(a)   version root holds a (a must be nonempty), O(n)
 //   get(ver, p)          a[p] in ver, O(log n)
 //   set(ver, p, v)       a copy of ver with a[p] = v, returns the new version, O(log n) time and memory
 template <class T>
@@ -136,12 +141,12 @@ struct PersistentArray {
 };
 
 // persistent DSU: union by size without path compression, on PersistentArray above; version 0 is n singletons
-// every merge makes a new version (even when a and b are already connected) and leaves the old ones unchanged
+// every unite makes a new version (even when a and b are already in the same set) and leaves the old ones unchanged
 //   PersistentDSU(n)        n singleton sets, O(n)
 //   find(ver, a)            root of a's set in ver, O(log^2 n)
-//   connected(ver, a, b)    true if a and b are in the same set in ver, O(log^2 n)
+//   same(ver, a, b)         true if a and b are in the same set in ver, O(log^2 n)
 //   size(ver, a)            size of a's set in ver, O(log^2 n)
-//   merge(ver, a, b)        a copy of ver with the sets of a and b merged, returns the new version, O(log^2 n) time,
+//   unite(ver, a, b)        a copy of ver with the sets of a and b merged, returns the new version, O(log^2 n) time,
 //                           O(log n) memory
 struct PersistentDSU {
     PersistentArray<int> p;  // negative size at roots
@@ -154,10 +159,10 @@ struct PersistentDSU {
         return a;
     }
 
-    bool connected(int ver, int a, int b) const { return find(ver, a) == find(ver, b); }
+    bool same(int ver, int a, int b) const { return find(ver, a) == find(ver, b); }
     int size(int ver, int a) const { return -p.get(roots[ver], find(ver, a)); }
 
-    int merge(int ver, int a, int b) {
+    int unite(int ver, int a, int b) {
         int r = roots[ver];
         a = find(ver, a), b = find(ver, b);
         if (a != b) {
@@ -170,13 +175,17 @@ struct PersistentDSU {
     }
 };
 
-// DSU with undo, example structure for OfflineDynamic below; D needs Op, snapshot(), apply(op), rollback(s)
+// DSU with undo: union by size without path compression, so every unite can be rolled back; also the example
+// structure for OfflineDynamic below, which needs Op, snapshot(), apply(op) and rollback(s)
 //   RollbackDSU(n)     n singleton sets, O(n)
-//   find_set(a)        root of a's set, O(log n)
-//   connected(a, b)    true if a and b are in the same set, O(log n)
+//   find(a)            root of a's set, O(log n)
+//   same(a, b)         true if a and b are in the same set, O(log n)
+//   size(a)            number of elements in a's set, O(log n)
+//   unite(a, b)        merge the sets of a and b; false if already in the same set, O(log n)
 //   snapshot()         token for the current state, O(1)
-//   apply(op)          union the two vertices of op, O(log n)
-//   rollback(s)        undo every apply since snapshot s, O(changes)
+//   rollback(s)        undo every unite since snapshot s, O(changes)
+//   apply(op)          unite(op.first, op.second), for OfflineDynamic
+//   comps              current number of sets
 struct RollbackDSU {
     using Op = pair<int, int>;
     vector<int> p;  // negative size at roots
@@ -185,25 +194,29 @@ struct RollbackDSU {
 
     RollbackDSU(int n = 0): p(n, -1), comps(n) {}
 
-    int find_set(int a) const {
+    int find(int a) const {
         while (p[a] >= 0) a = p[a];
         return a;
     }
 
-    bool connected(int a, int b) const { return find_set(a) == find_set(b); }
+    bool same(int a, int b) const { return find(a) == find(b); }
+    int size(int a) const { return -p[find(a)]; }
 
     int snapshot() const { return changes.size(); }
 
-    void apply(const Op &op) {
-        int a = find_set(op.first), b = find_set(op.second);
-        if (a == b) return;
+    bool unite(int a, int b) {
+        a = find(a), b = find(b);
+        if (a == b) return false;
         if (p[a] > p[b]) swap(a, b);
         changes.push_back({a, p[a]});
         changes.push_back({b, p[b]});
         p[a] += p[b];
         p[b] = a;
         comps--;
+        return true;
     }
+
+    void apply(const Op &op) { unite(op.first, op.second); }
 
     void rollback(int s) {
         if ((int)changes.size() > s) comps += (changes.size() - s) / 2;
@@ -233,15 +246,15 @@ struct SumDSU {
 
     void apply(const Op &op) {
         if (op[0] == 1) {
-            int r = dsu.find_set(op[1]);
+            int r = dsu.find(op[1]);
             changes.push_back({r, sum[r]});
             sum[r] += op[2];
             return;
         }
-        int a = dsu.find_set(op[1]), b = dsu.find_set(op[2]);
+        int a = dsu.find(op[1]), b = dsu.find(op[2]);
         if (a == b) return;
-        dsu.apply({a, b});
-        int r = dsu.find_set(a);
+        dsu.unite(a, b);
+        int r = dsu.find(a);
         changes.push_back({r, sum[r]});
         sum[r] = sum[a] + sum[b];
     }
@@ -254,10 +267,12 @@ struct SumDSU {
         }
     }
 
-    ll component_sum(int v) const { return sum[dsu.find_set(v)]; }
+    ll component_sum(int v) const { return sum[dsu.find(v)]; }
 };
 
-// segment tree over time: answer queries offline when operations are only active on time intervals
+// segment tree over time: answer queries offline when operations are only active on time intervals; e.g. dynamic
+// connectivity is D = RollbackDSU with add(i, j, {u, v}) for an edge present from time i until time j, and f(t)
+// answers the queries asked at time t; D needs Op, snapshot(), apply(op) and rollback(s) like RollbackDSU
 // k = number of operations added, T = cost of one D::apply
 //   OfflineDynamic(n, ds)   n time points, O(n)
 //   add(l, r, op)           op is active at times [l, r), O(log n)
