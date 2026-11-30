@@ -2,9 +2,7 @@
 //   Monoid          example monoid (sum) for SegTree
 //   SegTree         iterative segment tree, point update, query on [l, r)
 //   Spec            example lazy spec (range add, range sum) for LazySegTree
-//   LazySegTree     lazy segment tree (iterative), range update and query on [l, r)
-//   MinCount        copy of MinCount from monoids.cpp, for rect_union_area
-//   AddMinCount     copy of AddMinCount from monoids.cpp, for rect_union_area
+//   LazySegTree     lazy segment tree (iterative), range update and query on [l, r), binary search on prefix folds
 //   rect_union_area area of the union of axis-parallel rectangles, O(n log n)
 //   SegTree2D       2D segment tree (iterative), point update, query on [r1, r2) x [c1, c2)
 //   DynamicSegTree  implicit segment tree on any integer range [lo, hi)
@@ -75,16 +73,17 @@ struct Spec {
     static F compose(const F &f, const F &g) { return f + g; }
 };
 
-// LazySegTree<S>: works with any S shaped like Spec above
-//   LazySegTree(n)    n identity elements, O(n)
-//   LazySegTree(a)    build from a, O(n)
-//   pull(k)           recompute node k from its children, O(1)
-//   all_apply(k, f)   apply f to node k and record it as a pending tag, O(1)
-//   push(k)           push node k's pending tag down to its children, O(1)
-//   set(p, v)         a[p] = v, O(log n)
-//   get(p)            a[p], O(log n)
-//   query(l, r)       op over [l, r), O(log n)
-//   update(l, r, f)   apply f to every element in [l, r), O(log n)
+// LazySegTree<S>: works with any S shaped like Spec above (ready-made ones in monoids.cpp)
+//   LazySegTree(n, init)   n copies of init, O(n); init defaults to id(), which is WRONG for a spec that keeps a
+//                          length (sums, Spec above): id() has length 0, so pass a leaf, e.g. {0, 1} or S::leaf(0)
+//   LazySegTree(a)         build from a, O(n)
+//   set(p, v)              a[p] = v, O(log n)
+//   get(p)                 a[p], O(log n)
+//   query(l, r)            op over [l, r), O(log n)
+//   all()                  op over the whole array, O(1)
+//   update(l, r, f)        apply f to every element in [l, r), O(log n)
+//   max_right(l, pred)     largest r >= l with pred(query(l, r)) true, pred monotone with pred(id()) true, O(log n)
+//   min_left(r, pred)      smallest l <= r with pred(query(l, r)) true, same conditions, O(log n)
 template <class S>
 struct LazySegTree {
     using T = typename S::T;
@@ -93,7 +92,7 @@ struct LazySegTree {
     vector<T> d;
     vector<F> lz;
 
-    LazySegTree(int n = 0): LazySegTree(vector<T>(n, S::id())) {}
+    LazySegTree(int n = 0, const T &init = S::id()): LazySegTree(vector<T>(n, init)) {}
 
     LazySegTree(const vector<T> &a): n(a.size()) {
         sz = 1; lg = 0;
@@ -104,14 +103,14 @@ struct LazySegTree {
         for (int i = sz - 1; i >= 1; i--) pull(i);
     }
 
-    void pull(int k) { d[k] = S::op(d[2 * k], d[2 * k + 1]); }
+    void pull(int k) { d[k] = S::op(d[2 * k], d[2 * k + 1]); }  // recompute node k from its children
 
-    void all_apply(int k, const F &f) {
+    void all_apply(int k, const F &f) {  // apply f to node k and keep it as k's pending tag
         d[k] = S::apply(f, d[k]);
         if (k < sz) lz[k] = S::compose(f, lz[k]);
     }
 
-    void push(int k) {
+    void push(int k) {  // hand node k's pending tag to its children
         all_apply(2 * k, lz[k]);
         all_apply(2 * k + 1, lz[k]);
         lz[k] = S::fid();
@@ -144,6 +143,8 @@ struct LazySegTree {
         }
         return S::op(L, R);
     }
+
+    T all() const { return d[1]; }
 
     void update(int l, int r, const F &f) {
         if (l >= r) return;
