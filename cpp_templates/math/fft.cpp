@@ -1,8 +1,7 @@
 // Contents
 //   fft                  in-place FFT (inverse FFT if invert, including the 1/n scaling)
 //   multiply             product of integer polynomials a and b, O((n + m) log(n + m))
-//   binexp               a^b mod mod, O(log b)
-//   NTT                  number theoretic transform, each MOD and ROOT pair is its own type
+//   NTT                  number theoretic transform, each MOD and ROOT pair is its own type (998244353, 3 by default)
 //   garner               combine residues mod several primes into the value mod `mod` (0 means mod 2^64)
 //   convolution_any_mod  product of polynomials a and b mod any modulus below 2^31
 //   convolution_mod_2_64 product of polynomials a and b mod 2^64
@@ -64,19 +63,10 @@ vector<ll> multiply(const vector<ll> &a, const vector<ll> &b) {
     return res;
 }
 
-// a^b mod mod, O(log b)
-ll binexp(ll a, ll b, ll mod) {
-    ll ans = 1;
-    a %= mod;
-    while (b) {
-        if (b & 1) ans = ans * a % mod;
-        a = a * a % mod;
-        b >>= 1;
-    }
-    return ans;
-}
+// NEEDS: binexp (math/number_theory.cpp)
+ll binexp(ll a, ll b, ll mod);
 
-// number theoretic transform, each MOD and ROOT pair is its own type:
+// number theoretic transform, each MOD and ROOT pair is its own type; NTT<> is NTT<998'244'353, 3>:
 //   using ntt1 = NTT<998'244'353, 3>;
 //   using ntt2 = NTT<469'762'049, 3>;
 //   vector<ll> c = ntt1::multiply(a, b);
@@ -95,7 +85,7 @@ ll binexp(ll a, ll b, ll mod) {
 //   multiply(a, b)   product of polynomials a and b mod MOD, O((n + m) log(n + m))
 //   multiply_large(a, b)   multiply for products longer than the max size, in blocks; pass a and b with move to save
 //                          memory, O((n + m) log(max size) + n * m / max size)
-template <ll MOD, ll ROOT>
+template <ll MOD = 998'244'353, ll ROOT = 3>
 struct NTT {
     template <class T>
     static void ntt(vector<T> &a, bool invert = false) {
