@@ -113,10 +113,12 @@ struct HopcroftKarp {
     }
 };
 
-// minimum cost assignment (Hungarian) of every row to a distinct column; cost is n x m with n <= m, O(n^2 m)
+// minimum cost assignment (Hungarian) of every row to a distinct column; cost is n x m and needs n <= m (transpose
+// it otherwise), O(n^2 m); for the MAXIMUM cost assignment, negate the costs and the result
 // returns {total cost, match} where match[i] is the column assigned to row i
 pair<ll, vector<int>> hungarian(const vector<vector<ll>> &cost) {
     int n = cost.size(), m = n ? cost[0].size() : 0;
+    assert(n <= m);
     vector<ll> a(n + 1), b(m + 1);
     vector<int> p(m + 1), way(m + 1);  // p[j] = row matched to column j (1-indexed, 0 = none)
     for (int i = 1; i <= n; i++) {
