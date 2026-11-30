@@ -1,6 +1,6 @@
 // Contents
 //   WaveletMatrix   wavelet matrix: static order statistics on subarrays, online; values can be any integers
-//   MergeSortTree   merge sort tree: static counting of values in a range, online
+//   MergeSortTree   merge sort tree: static counting of values in a range, online (an easy-to-edit base)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -14,6 +14,7 @@ using pll = pair<ll, ll>;
 //   kth(l, r, k)          k-th smallest value (0-indexed) in a[l..r); requires k < r - l, O(B)
 //   count_less(l, r, x)   number of i in [l, r) with a[i] < x, O(B + log n)
 //   count_eq(l, r, x)     number of i in [l, r) with a[i] == x, O(B + log n)
+//   count_range(l, r, x, y)   number of i in [l, r) with x <= a[i] < y, O(B + log n)
 struct WaveletMatrix {
     int bits = 1;
     vector<ll> vals;
@@ -87,9 +88,13 @@ struct WaveletMatrix {
         if (id == (int)vals.size() || vals[id] != x) return 0;
         return count_id_less(l, r, id + 1) - count_id_less(l, r, id);
     }
+
+    int count_range(int l, int r, ll x, ll y) const { return x < y ? count_less(l, r, y) - count_less(l, r, x) : 0; }
 };
 
-// merge sort tree: static counting of values in a range, online
+// merge sort tree: static counting of values in a range, online; WaveletMatrix above answers the same queries faster
+// and in O(n) memory, so keep this one as a base to edit: each node holds its range sorted, so it can also keep
+// prefix sums or another structure per node (e.g. the sum of the values below x in a range)
 //   MergeSortTree(a)          build from a, O(n log n)
 //   count_less(l, r, x)       number of i in [l, r) with a[i] < x, O(log^2 n)
 //   count_range(l, r, x, y)   number of i in [l, r) with x <= a[i] < y, O(log^2 n)
