@@ -23,8 +23,7 @@
 //   cyclic_quad_area         area of a cyclic quadrilateral (opposite angles sum to 180 degrees) from its side...
 //   polygon_centroid         centroid (center of mass) of a simple polygon with nonzero area, O(n)
 //   convex_hull              convex hull in counter-clockwise order (monotone chain), O(n log n)
-//   on_polygon               true if q is on the boundary of polygon p, O(n)
-//   in_polygon               true if q is inside polygon p (for points on the boundary, use on_polygon), O(n)
+//   in_polygon               1 if q is strictly inside polygon p, 0 if on its boundary, -1 if outside, O(n)
 //   cut_polygon              part of polygon p to the left of the directed line a -> b, O(n)
 //   bary                     point with barycentric weights a, b, c in triangle ABC, O(1)
 //   trilinear                point with trilinear coordinates a : b : c in triangle ABC, O(1)
@@ -290,20 +289,16 @@ vector<Point> convex_hull(vector<Point> p, bool keep_collinear = false) {
     return h;
 }
 
-// true if q is on the boundary of polygon p, O(n)
-bool on_polygon(Point q, const vector<Point> &p) {
-    for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++)
-        if (dist(proj_seg(q, p[j], p[i]), q) < EPS) return true;
-    return false;
-}
-
-// true if q is inside polygon p (for points on the boundary, use on_polygon), O(n)
-bool in_polygon(Point q, const vector<Point> &p) {
+// 1 if q is strictly inside the simple polygon p (either orientation), 0 if it is on the boundary, -1 if outside;
+// a ray to the right of q crosses the boundary an odd number of times iff q is inside, O(n)
+int in_polygon(Point q, const vector<Point> &p) {
     bool in = false;
-    for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++)
+    for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++) {
+        if (dist(proj_seg(q, p[j], p[i]), q) < EPS) return 0;
         if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x)
             in = !in;
-    return in;
+    }
+    return in ? 1 : -1;
 }
 
 // part of polygon p to the left of the directed line a -> b, O(n)
@@ -360,8 +355,8 @@ Point symmedian(Point A, Point B, Point C) { return bary(A, B, C, norm(B - C), n
 // intersection of two convex polygons as a convex polygon, O(nm + (n + m) log(n + m))
 vector<Point> convex_polygon_inter(const vector<Point> &a, const vector<Point> &b) {
     vector<Point> pts;
-    for (Point p : a) if (in_polygon(p, b) || on_polygon(p, b)) pts.push_back(p);
-    for (Point p : b) if (in_polygon(p, a) || on_polygon(p, a)) pts.push_back(p);
+    for (Point p : a) if (in_polygon(p, b) >= 0) pts.push_back(p);
+    for (Point p : b) if (in_polygon(p, a) >= 0) pts.push_back(p);
     for (int i = 0, n = a.size(), I = n - 1; i < n; I = i++) {
         for (int j = 0, m = b.size(), J = m - 1; j < m; J = j++) {
             auto p = line_inter(a[i], a[I], b[j], b[J], true);
