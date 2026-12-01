@@ -39,12 +39,12 @@
 //   lattice_boundary         number of lattice points on the boundary of a polygon with integer vertices, O(n log C)
 //   lattice_interior         number of lattice points strictly inside a polygon with integer vertices (Pick's...
 //   min_enclosing_circle     smallest circle containing all points, returned as {center, radius}, O(n) expected
-//   furthest_pair            two of the points at the largest distance (diameter, rotating calipers), n >= 1...
+//   furthest_pair            indices of two points at the largest distance (rotating calipers), n >= 2, O(n log n)
 //   polygon_width            smallest distance between two parallel lines containing all points between them...
-//   closest_pair             two of the points at the smallest distance (line sweep), n >= 2, O(n log n)
+//   closest_pair             indices of two points at the smallest distance (line sweep), n >= 2, O(n log n)
 //   any_seg_inter            two segments that intersect, or {-1, -1} if no two do (Shamos-Hoey sweep), O(n log n)
-//   KDTree                   2D tree for nearest neighbor queries; the tree reorders its own copy of the points
-//   Point3                   3D point / vector with arithmetic, dot, cross, and length, O(1) each
+//   KDTree                   2D tree for nearest neighbor queries, answering with the indices of the points
+//   Point3T                  3D point / vector over any number type: Point3 (long double) and Point3I (ll, exact)
 //   proj_plane               projection of p onto the plane ax + by + cz + d = 0, O(1)
 //   dist_pt_plane            distance from p to the plane ax + by + cz + d = 0, O(1)
 //   dist_line_3d             distance between the 3D lines AB and CD, O(1)
@@ -406,19 +406,23 @@ pair<Point, ld> min_enclosing_circle(vector<Point> p) {
     return {c, r};
 }
 
-// two of the points at the largest distance (diameter, rotating calipers), n >= 1, O(n log n)
-// compares squared distances, so exact for integer coordinates up to ~1e9
-pair<Point, Point> furthest_pair(const vector<Point> &pts) {
+// indices {i, j}, i != j, of two of the points at the largest distance (diameter, rotating calipers over the convex
+// hull), n >= 2, O(n log n); compares squared distances, so exact for integer coordinates up to ~1e9
+pair<int, int> furthest_pair(const vector<Point> &pts) {
     vector<Point> h = convex_hull(pts);
     int k = h.size();
-    if (k < 3 || fabsl(cross(h[0], h[1], h[2])) < EPS) return {h[0], h.back()};  // collinear: hull is sorted
-    pair<Point, Point> res = {h[0], h[1]};
-    for (int i = 0, j = 1; i < k; i++) {
-        int ni = (i + 1) % k;
-        while (cross(h[i], h[ni], h[(j + 1) % k]) > cross(h[i], h[ni], h[j])) j = (j + 1) % k;
-        for (Point q : {h[i], h[ni]}) if (norm(q - h[j]) > norm(res.first - res.second)) res = {q, h[j]};
+    pair<Point, Point> res = {h[0], h.back()};  // all points collinear: the hull is sorted
+    if (k >= 3 && fabsl(cross(h[0], h[1], h[2])) >= EPS) {
+        res = {h[0], h[1]};
+        for (int i = 0, j = 1; i < k; i++) {
+            int ni = (i + 1) % k;
+            while (cross(h[i], h[ni], h[(j + 1) % k]) > cross(h[i], h[ni], h[j])) j = (j + 1) % k;
+            for (Point q : {h[i], h[ni]}) if (norm(q - h[j]) > norm(res.first - res.second)) res = {q, h[j]};
+        }
     }
-    return res;
+    int a = find(pts.begin(), pts.end(), res.first) - pts.begin(), b = 0;  // back to indices
+    while (b == a || !(pts[b] == res.second)) b++;
+    return {a, b};
 }
 
 // smallest distance between two parallel lines containing all points between them (rotating calipers), O(n log n)
@@ -435,19 +439,24 @@ ld polygon_width(const vector<Point> &pts) {
     return d;
 }
 
-// two of the points at the smallest distance (line sweep), n >= 2, O(n log n)
+// indices {i, j}, i != j, of two of the points at the smallest distance (line sweep), n >= 2, O(n log n)
 // compares squared distances, so exact for integer coordinates up to ~1e9
-pair<Point, Point> closest_pair(vector<Point> p) {
-    sort(p.begin(), p.end(), [](const Point &a, const Point &b) { return a.y < b.y; });
-    set<Point> box;
-    pair<Point, Point> res = {p[0], p[1]};
+pair<int, int> closest_pair(const vector<Point> &p) {
+    int n = p.size();
+    vector<int> id(n);
+    iota(id.begin(), id.end(), 0);
+    sort(id.begin(), id.end(), [&](int a, int b) { return p[a].y < p[b].y; });
+    set<pair<Point, int>> box;  // the points within the current distance below p[id[i]], by x
+    pair<int, int> res = {id[0], id[1]};
     ld best = HUGE_VALL;  // squared
-    for (int l = 0, i = 0; i < (int)p.size(); i++) {
+    for (int l = 0, i = 0; i < n; i++) {
+        Point q = p[id[i]];
         ld d = sqrtl(best);
-        while (p[i].y - p[l].y > d) box.erase(p[l++]);
-        for (auto it = box.lower_bound(Point(p[i].x - d, -HUGE_VALL)); it != box.end() && it->x <= p[i].x + d; it++)
-            if (norm(p[i] - *it) < best) best = norm(p[i] - *it), res = {*it, p[i]};
-        box.insert(p[i]);
+        for (; q.y - p[id[l]].y > d; l++) box.erase({p[id[l]], id[l]});
+        for (auto it = box.lower_bound({Point(q.x - d, -HUGE_VALL), -1}); it != box.end() && it->first.x <= q.x + d;
+             it++)
+            if (norm(q - it->first) < best) best = norm(q - it->first), res = {it->second, id[i]};
+        box.insert({q, id[i]});
     }
     return res;
 }
@@ -489,23 +498,26 @@ pair<int, int> any_seg_inter(vector<pair<Point, Point>> s) {
     return {-1, -1};
 }
 
-// 2D tree for nearest neighbor queries; the tree reorders its own copy of the points
+// 2D tree for nearest neighbor queries; it keeps its own reordered copy of the points with their indices
 //   KDTree(p)          build from p, O(n log n)
-//   knn(x, y, k, r)    the k nearest points to (x, y) within radius r (r < 0 means any), nearest first;
-//                      O(k log k log n) typical
+//   knn(q, k, r)       indices (into p) of the k nearest points to q within radius r (r < 0 means any), nearest
+//                      first; O(k log k log n) typical
 struct KDTree {
-    vector<Point> p;
+    vector<pair<Point, int>> p;  // {point, index in the input}
     priority_queue<pair<ld, int>> pq;
     int k = 1;
     ld qx = 0, qy = 0, prune = 0;
 
-    KDTree(const vector<Point> &pts): p(pts) { build(0, p.size(), false); }
+    KDTree(const vector<Point> &pts) {
+        for (int i = 0; i < (int)pts.size(); i++) p.push_back({pts[i], i});
+        build(0, p.size(), false);
+    }
 
     void build(int l, int r, bool by_x) {
         if (l >= r) return;
         int m = (l + r) / 2;
-        nth_element(p.begin() + l, p.begin() + m, p.begin() + r, [&](const Point &a, const Point &b) {
-            return by_x ? a.x < b.x : a.y < b.y;
+        nth_element(p.begin() + l, p.begin() + m, p.begin() + r, [&](const auto &a, const auto &b) {
+            return by_x ? a.first.x < b.first.x : a.first.y < b.first.y;
         });
         build(l, m, !by_x);
         build(m + 1, r, !by_x);
@@ -514,7 +526,7 @@ struct KDTree {
     void dfs(int l, int r, bool by_x) {
         if (l >= r) return;
         int m = (l + r) / 2;
-        ld dx = qx - p[m].x, dy = qy - p[m].y, delta = by_x ? dx : dy, d = dx * dx + dy * dy;
+        ld dx = qx - p[m].first.x, dy = qy - p[m].first.y, delta = by_x ? dx : dy, d = dx * dx + dy * dy;
         if (d <= prune && ((int)pq.size() < k || d < pq.top().first)) {
             pq.push({d, m});
             if ((int)pq.size() > k) pq.pop();
@@ -526,15 +538,15 @@ struct KDTree {
         if (d <= prune && ((int)pq.size() < k || d < pq.top().first)) dfs(fl, fr, !by_x);
     }
 
-    vector<Point> knn(ld x, ld y, int k_ = 1, ld r = -1) {
-        qx = x;
-        qy = y;
+    vector<int> knn(Point q, int k_ = 1, ld r = -1) {
+        qx = q.x;
+        qy = q.y;
         k = k_;
         prune = r < 0 ? HUGE_VALL : r * r;
         dfs(0, p.size(), false);
-        vector<Point> v;
+        vector<int> v;
         while (!pq.empty()) {
-            v.push_back(p[pq.top().second]);
+            v.push_back(p[pq.top().second].second);
             pq.pop();
         }
         reverse(v.begin(), v.end());
