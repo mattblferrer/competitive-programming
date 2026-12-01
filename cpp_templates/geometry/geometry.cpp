@@ -69,7 +69,9 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
-const ld PI = acosl(-1), EPS = 1e-9;
+using i128 = __int128;
+const ld PI = acosl(-1);
+const ld EPS = 1e-9;
 
 // 2D point / vector
 //   +, -, * scalar, / scalar   vector arithmetic, O(1)
