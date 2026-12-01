@@ -9,8 +9,8 @@
 //   SuffixArray           suffix array and LCP array
 //   SuffixLcp             longest common prefix of any two suffixes in O(1), from SuffixArray and a SparseTable
 //   longest_common_substring  {i, j, len}: a longest common substring s.substr(i, len) == t.substr(j, len), O(n log n)
-//   AhoCorasick           Aho-Corasick automaton: KMP for many patterns over the alphabet [BASE, BASE + ALPHA)
-//   Eertree               palindromic tree (eertree) over lowercase letters
+//   AhoCorasick           Aho-Corasick automaton: KMP for many patterns, total and per-pattern occurrence counts
+//   Eertree               palindromic tree (eertree)
 //   RollingHash           polynomial rolling hash mod 2^61 - 1 with a random base
 //   manacher              Manacher's algorithm, O(n); returns {d1, d2}
 //   SuffixAutomaton       suffix automaton over lowercase letters
@@ -326,13 +326,15 @@ array<int, 3> longest_common_substring(const string &s, const string &t) {
 }
 
 // Aho-Corasick automaton: KMP for many patterns over the alphabet [BASE, BASE + ALPHA)
-//   add(s)          add pattern s, O(|s|)
-//   build()         compute the fail links; call exactly once, after all adds, O(nodes * ALPHA)
-//   count(text)     total occurrences of all patterns in text, counted with multiplicity, O(|text|)
+//   add(s)           add pattern s, returns its node (equal patterns share a node), O(|s|)
+//   build()          compute the fail links; call exactly once, after all adds, O(nodes * ALPHA)
+//   count(text)      total occurrences of all patterns in text, counted with multiplicity, O(|text|)
+//   matches(text)    cnt[node] = occurrences in text of the string spelled by node, so pattern i (whose node add
+//                    returned) occurs cnt[node_i] times, O(|text| + nodes)
 template <int ALPHA = 26, char BASE = 'a'>
 struct AhoCorasick {
     vector<array<int, ALPHA>> next;
-    vector<int> fail;
+    vector<int> fail, order;  // order = nodes in BFS order, so fail links point backwards
     vector<ll> words;
 
     AhoCorasick() { new_node(); }
@@ -346,7 +348,7 @@ struct AhoCorasick {
         return next.size() - 1;
     }
 
-    void add(const string &s) {
+    int add(const string &s) {
         int v = 0;
         for (char ch : s) {
             int c = ch - BASE;
@@ -357,10 +359,12 @@ struct AhoCorasick {
             v = next[v][c];
         }
         words[v]++;
+        return v;
     }
 
     void build() {
         queue<int> q;
+        order = {0};
         for (int c = 0; c < ALPHA; c++) {
             int &u = next[0][c];
             if (u == -1) u = 0;
@@ -369,6 +373,7 @@ struct AhoCorasick {
         while (!q.empty()) {
             int v = q.front();
             q.pop();
+            order.push_back(v);
             words[v] += words[fail[v]];
             for (int c = 0; c < ALPHA; c++) {
                 int &u = next[v][c];
@@ -390,6 +395,14 @@ struct AhoCorasick {
             res += words[v];
         }
         return res;
+    }
+
+    vector<ll> matches(const string &text) const {
+        vector<ll> cnt(next.size());
+        int v = 0;
+        for (char ch : text) cnt[v = next[v][ch - BASE]]++;  // text prefixes ending at v
+        for (int i = (int)order.size() - 1; i > 0; i--) cnt[fail[order[i]]] += cnt[order[i]];
+        return cnt;
     }
 };
 
