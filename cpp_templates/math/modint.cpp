@@ -21,6 +21,7 @@ using ull = unsigned long long;
 //   inv()                      modular inverse via extended Euclid, O(log mod()); requires gcd(val, mod()) = 1
 //   +, -, *, / (and +=, ...)   arithmetic, O(1) (division is O(log mod()))
 // friends so that e.g. 2 + x and 1 - x also work
+// memory: 8 bytes (one ll)
 template <ll MOD>
 struct ModInt {
     ll val;

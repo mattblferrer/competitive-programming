@@ -21,6 +21,7 @@ using pll = pair<ll, ll>;
 //   get(i)               a[i], O(log n)
 //   set(i, v)            a[i] = v, O(log n)
 //   lower_bound(s)       smallest p with sum(p + 1) >= s, n if none; requires a[i] >= 0, O(log n)
+// memory: n + 1 T
 template <class T = ll>
 struct Fenwick {
     int n;
@@ -68,6 +69,7 @@ struct Fenwick {
 //   RangeAddFenwick(n)   n zeros, O(n)
 //   add(l, r, v)         a[l..r) += v, O(log n)
 //   get(i)               a[i], O(log n)
+// memory: n + 2 T
 template <class T = ll>
 struct RangeAddFenwick {
     Fenwick<T> f;
@@ -88,6 +90,7 @@ struct RangeAddFenwick {
 //   add(l, r, v)         a[l..r) += v, O(log n)
 //   sum(r)               sum of a[0..r), O(log n)
 //   sum(l, r)            sum of a[l..r), O(log n)
+// memory: 2 (n + 2) T
 template <class T = ll>
 struct RangeSumFenwick {
     Fenwick<T> d, id;  // d[i] and i * d[i]
@@ -108,6 +111,7 @@ struct RangeSumFenwick {
 //   Fenwick2D(pts)            pts = {x, y} of every point that will ever get weight (repeats are fine), O(n log n)
 //   add(x, y, w)              add w at (x, y), which must be in pts, O(log^2 n)
 //   sum(xl, yl, xr, yr)       sum of the weights at xl <= x < xr and yl <= y < yr, O(log^2 n)
+// memory: about 2 n log2 n ll: each point's y is kept in up to log2 n nodes, each with a Fenwick tree over its y's
 struct Fenwick2D {
     vector<ll> xs;
     vector<vector<ll>> ys;

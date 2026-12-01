@@ -38,6 +38,7 @@ using pll = pair<ll, ll>;
 //   the min, ...), keep it in T too; leaf() builds a single element with length 1, and id() is
 //   only for padding, so build the tree from leaf() values instead of using LazySegTree(n)
 
+// memory: T = 8 bytes (SumM, MinM, MaxM, GcdM, XorM)
 struct SumM {
     using T = ll;
     static T id() { return 0; }
@@ -65,6 +66,7 @@ struct XorM {
 };
 
 // min with its leftmost index; leaves {a[i], i}. for max with leftmost index use {-a[i], i}
+// memory: T = 16 bytes
 struct MinIdx {
     using T = pll;
     static T id() { return {LLONG_MAX, LLONG_MAX}; }
@@ -72,6 +74,7 @@ struct MinIdx {
 };
 
 // {min, number of times it occurs}; leaves {a[i], 1}
+// memory: T = 16 bytes
 struct MinCount {
     using T = pll;
     static T id() { return {LLONG_MAX, 0}; }
@@ -82,6 +85,7 @@ struct MinCount {
 };
 
 // maximum sum of a nonempty subarray; take max(best, 0) if the empty subarray is allowed
+// memory: T = 40 bytes
 struct MaxSub {
     static constexpr ll NEG = LLONG_MIN / 4;
     struct T { ll sum, pre, suf, best, len; };
@@ -95,6 +99,7 @@ struct MaxSub {
 
 // {unmatched ')', unmatched '('}: the range is balanced iff the result is {0, 0}, and its longest
 // balanced subsequence has length len - first - second
+// memory: T = 16 bytes
 struct Brackets {
     using T = pll;
     static T id() { return {0, 0}; }
@@ -108,6 +113,7 @@ struct Brackets {
 // polynomial hash h, hash of the reversed range r, and B^len; equal strings have equal h,
 // and a range is a palindrome iff h == r. V: a ModInt with a large prime modulus
 // (e.g. ModInt<(1LL << 61) - 1>); set B to a random value before building
+// memory: T = 3 V (24 bytes for a ModInt)
 template <class V>
 struct Hash {
     static inline V B = 131;
@@ -118,6 +124,7 @@ struct Hash {
 };
 
 // map x -> first * x + second; query(l, r) is "apply f_l, then f_{l+1}, ..., then f_{r-1}"
+// memory: T = 2 V
 template <class V>
 struct AffineComp {
     using T = pair<V, V>;
@@ -129,6 +136,7 @@ struct AffineComp {
 // K x K matrix product, left to right: if position i takes a row vector dp to dp * M_i, then
 // query(l, r) = M_l * ... * M_{r-1}. for a (max, +) DP, replace + with max and * with + and use
 // 0 on the diagonal of id() and -INF elsewhere
+// memory: T = K^2 V
 template <class V, int K>
 struct MatProd {
     using T = array<array<V, K>, K>;
@@ -148,6 +156,7 @@ struct MatProd {
 
 // any monoid M with op reversed: query(l, r) is op(a[r-1], ..., a[l]), i.e. the range walked right to left
 // (e.g. the upward ranges of HLD::path for a non-commutative op); keeps M's id() and helpers like eval()
+// memory: as M
 template <class M>
 struct Rev : M {
     using T = typename M::T;
@@ -155,6 +164,7 @@ struct Rev : M {
 };
 
 // any monoid M as a lazy spec with no updates, for structures that expect one (LazySegTree, ImplicitTreap)
+// memory: T as M, F = 1 byte
 template <class M>
 struct NoUpdate : M {
     using F = bool;
@@ -164,6 +174,7 @@ struct NoUpdate : M {
 };
 
 // range add, range min / max (the id() checks keep padding at infinity)
+// memory: T = 8 bytes, F = 8 bytes (AddMin and AddMax)
 struct AddMin : MinM {
     using F = ll;
     static F fid() { return 0; }
@@ -179,6 +190,7 @@ struct AddMax : MaxM {
 
 // range add, range {min, count}; leaves {a[i], 1}. number of zeros in a range of nonnegative
 // values: len - (min == 0 ? count : 0), as in the sweep for the area of a union of rectangles
+// memory: T = 16 bytes, F = 8 bytes
 struct AddMinCount : MinCount {
     using F = ll;
     static F fid() { return 0; }
@@ -188,6 +200,7 @@ struct AddMinCount : MinCount {
 
 // range assign and range add, range sum / min / max
 // F = {a, b} is x -> a * x + b with a in {0, 1}: assign v is {0, v}, add v is {1, v}
+// memory: T = 32 bytes, F = 16 bytes
 struct SetAdd {
     struct T { ll sum, mn, mx, len; };
     using F = pll;
@@ -205,6 +218,7 @@ struct SetAdd {
 
 // range x -> a * x + b, range sum; T = {sum, length}, F = {a, b}
 // assign v is {0, v}, add v is {1, v}, multiply by v is {v, 0}
+// memory: T = 2 V, F = 2 V
 template <class V>
 struct AffineSum {
     using T = pair<V, V>;
@@ -218,6 +232,7 @@ struct AffineSum {
 };
 
 // range add, range sum s1 and sum of squares s2; variance of a range = s2 / len - (s1 / len)^2
+// memory: T = 3 V, F = V
 template <class V>
 struct AddSumSq {
     struct T { V s1, s2, len; };
@@ -237,6 +252,7 @@ struct AddSumSq {
 // build leaves with leaf(a[i], i)
 // to add p(i - l) instead, e.g. x, x + d, x + 2d, ... starting at l, pass shift({x, d}, l)
 // with V = ll, s[K] grows like n^(K+1) / (K+1), so for K >= 2 use ModInt or __int128
+// memory: T = (K + 2) V, F = (K + 1) V
 template <class V, int K>
 struct PolyAddSum {
     using F = array<V, K + 1>;
@@ -275,6 +291,7 @@ struct PolyAddSum {
 };
 
 // range xor, range sum; T keeps the number of ones in each of the low B bits
+// memory: T = 4 (B + 1) bytes, F = 8 bytes
 template <int B>
 struct XorSum {
     struct T { array<int, B> ones; int len; };
@@ -307,6 +324,7 @@ struct XorSum {
 // 0-1 array with range assign and range flip; for each bit v: cnt[v], and the longest run of v
 // overall (best[v]), at the start (pre[v]) and at the end (suf[v])
 // F = {set, flip}: assign set to the range (unless set == -1), then flip it if flip
+// memory: T = 36 bytes, F = 8 bytes
 struct BitRuns {
     struct T { int len, cnt[2], pre[2], suf[2], best[2]; };
     struct F { int set; bool flip; };
@@ -347,6 +365,7 @@ struct BitRuns {
 };
 
 // range assign, maximum subarray sum (uses MaxSub above); F = value to assign, or NONE
+// memory: T = 40 bytes, F = 8 bytes
 struct SetMaxSub : MaxSub {
     static constexpr ll NONE = LLONG_MIN;
     using F = ll;

@@ -248,6 +248,7 @@ vector<ll> charpoly_mod(vector<vector<ll>> a, ll p) {
 //   row(i)            pointer to the w = ceil(m / 64) words of row i
 //   gauss(cols)       reduced row echelon form using the first cols columns, in place; returns the pivot columns,
 //                     pivot k in row k (rank = their count), O(n * m * rank / 64)
+// memory: n ceil(m / 64) ull: about n m / 8 bytes
 struct BitMatrix {
     int n, m, w;
     vector<ull> d;
@@ -342,6 +343,7 @@ BitMatrix mul_mod2(const BitMatrix &a, const BitMatrix &b) {
 //   size()        rank of the basis; there are 2^size() distinct subset XORs, O(1)
 //   kth(k)        k-th smallest distinct subset XOR (0-indexed, the empty subset gives 0), -1 if k is too large,
 //                 O(BITS^2)
+// memory: BITS ll (480 bytes for BITS = 60)
 template <int BITS = 60>
 struct XorBasis {
     array<ll, BITS> b{};  // b[i] has highest set bit i, or is 0
@@ -398,6 +400,7 @@ struct XorBasis {
 //   push_back(x)       append x as the next element, O(BITS)
 //   max_xor(l, r, x)   largest value of x ^ (XOR of a subset of a[l, r)), O(BITS)
 //   contains(l, r, x)  true if x is the XOR of some subset of a[l, r), O(BITS)
+// memory: 12 BITS bytes per element pushed (BITS ll and BITS ints: 720 bytes for BITS = 60)
 template <int BITS = 60>
 struct PrefixXorBasis {
     vector<array<ll, BITS>> b{{}};

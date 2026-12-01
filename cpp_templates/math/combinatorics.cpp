@@ -37,6 +37,7 @@ ll C_exact(ll n, ll k) {
 //   P(a, k)                a! / (a - k)!, the ordered choices of k of a, 0 if k < 0 or k > a
 //   fact(i), inv_fact(i)   i! and 1 / i! for 0 <= i <= n
 //   inv(i)                 1 / i for 1 <= i <= n
+// memory: 2 (n + 1) ll (16 (n + 1) bytes)
 struct Comb {
     ll mod;
     vector<ll> f, fi;  // i! and 1 / i!
@@ -92,6 +93,7 @@ ll lucas(ll n, ll k, ll p) {
 // nCk mod any m >= 1 (Granville + CRT over the prime powers p^e dividing m); m should be small, m^2 must fit in ll
 //   CombAny(m)    tables for each p^e, O(m)
 //   (n, k)        nCk mod m for any n, k fitting in ll, O(sum over p^e of log_p n + log m)
+// memory: one ll per residue mod each prime power dividing m: at most m ll
 struct CombAny {
     struct PP { ll p, pe; vector<ll> f; };  // f[i] = product of 1..i without the multiples of p, mod pe
     ll m;
@@ -139,6 +141,7 @@ struct CombAny {
 //   add(i, v)         change the count at i by v, O(log n)
 //   less(i)           number of available values below i, O(log n)
 //   kth(k)            k-th smallest available value (0-indexed), O(log n)
+// memory: n + 1 ints
 struct OrderTree {
     int n;
     vector<int> t;

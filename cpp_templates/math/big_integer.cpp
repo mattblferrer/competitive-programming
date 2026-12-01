@@ -33,6 +33,8 @@ using u128 = unsigned __int128;
 //   size()                      number of digits in base RADIX (0 for zero), O(1)
 //   x[idx]                      idx-th most significant digit, O(DIGITS)
 //   is_zero(), bool(x)          zero checks, O(1)
+// memory: 4 bytes per DIGITS digits (about 0.44 bytes per decimal digit for BigInt, 0.57 per hex digit for HexBigInt);
+//         a product of n- and m-limb numbers temporarily uses about 72 (n + m) bytes more
 template <int RADIX, int DIGITS>
 struct BigIntBase {
     static constexpr int BASE = [] {

@@ -15,6 +15,7 @@ using pll = pair<ll, ll>;
 //   SCC(n)         empty graph on n vertices, O(n)
 //   add_edge(u, v) add the directed edge u -> v, O(1)
 //   run()          compute comp[] and returns the number of components, O(V + E)
+// memory: 4 bytes per edge and about 40 per vertex (plus the stacks during run)
 struct SCC {
     int n, timer = 0, count = 0;
     vector<vector<int>> adj;
@@ -72,6 +73,7 @@ struct SCC {
 //   add_equal(a, b)            require a == b, O(1)
 //   at_most_one(lits)          require at most one of the literals {a, fa} to hold (adds |lits| variables), O(|lits|)
 //   solve()                    true if satisfiable, and fills val[i] with a valid assignment, O(n + clauses)
+// memory: 16 bytes per clause (two 8-byte implications); solve() builds an SCC on 2n vertices
 struct TwoSat {
     int n;
     vector<pair<int, int>> edges;  // implications between literal nodes 2 * a + fa

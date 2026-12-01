@@ -13,6 +13,8 @@ using pll = pair<ll, ll>;
 //   clause(lits)     require at least one of the literals {a, fa} to hold; call before solve, O(|lits| log |lits|)
 //   solve()          true if satisfiable, call at most once
 //   get_value(a)     value of variable a after a successful solve, O(1)
+// memory: about 8 bytes per literal over all clauses (cl and loc) plus the watch lists, 3 bytes per variable (val), and
+//         the trail
 struct SAT {
     int n = 0;
     vector<int> cl, head, tail;

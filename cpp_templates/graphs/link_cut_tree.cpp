@@ -22,6 +22,7 @@ using pll = pair<ll, ll>;
 //                     re-roots the tree at p; v and p must be connected, O(log n) amortized
 //   reroot(v)         make v the root of its tree, O(log n) amortized
 //   lca(u, v)         lowest common ancestor for the current root; u and v must be connected, O(log n) amortized
+// memory: 56 bytes per vertex (n + 1 nodes)
 struct LinkCutTree {
     struct Node {
         int ch[2] = {0, 0}, p = 0;
@@ -173,6 +174,7 @@ struct LinkCutTree {
 //   cut(u, v)         remove the edge u - v; false if it doesn't exist, O(log n) amortized
 //   set(v, x)         set the value of v, O(log n) amortized
 //   fold(u, v)       op of the values on the path from u to v, in that order; u and v connected, O(log n) amortized
+// memory: n + 1 nodes of 3 sizeof(T) + 16 bytes (plus padding)
 template <class M>
 struct LinkCutPath {
     using T = typename M::T;
@@ -306,6 +308,8 @@ struct LinkCutPath {
 //                        joined two trees, O(log(n + m)) amortized
 //   total                sum of the forest's edge weights
 //   in_forest[id]        true if edge id is in the forest
+// memory: 32 bytes per vertex and about 41 per edge added (its node, ends, in_forest), plus a 4-byte DSU entry per
+//         vertex
 struct IncrementalMSF {
     struct Node {
         int ch[2] = {0, 0}, p = 0, mx = 0;  // mx = the node with the largest val in the splay subtree

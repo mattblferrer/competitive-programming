@@ -60,6 +60,7 @@ i128 gcd128(i128 a, i128 b) {
 //   <, >, <=, >=, ==, !=  comparisons, O(1)
 //   floor(), ceil()     floor and ceiling of p / q, O(1)
 //   cout << f           prints p/q, or just p if q = 1
+// memory: 32 bytes
 struct Frac {
     i128 p, q;
 

@@ -125,6 +125,7 @@ vector<ll> binomial_prefix_sums(const vector<pair<int, int>> &queries, ll mod) {
 // {x, y, w, false} adds w at (x, y) and a query {x, y, 0, true} gets the sum of w over earlier updates with x' < x and
 // y' < y (a rectangle is 4 such queries); returns each op's answer (0 for updates). The left half's updates are swept
 // into the right half's queries in x order with a Fenwick tree over the y's, O(n log^2 n)
+// memory: 32 bytes
 struct CDQOp {
     ll x, y, w;
     bool query;

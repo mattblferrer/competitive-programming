@@ -19,6 +19,7 @@ using pll = pair<ll, ll>;
 //   a * v                    matrix times the column vector v; requires v.size() == m, O(nm)
 //   pow(p)                   a^p for a square matrix, O(n^3 log p)
 //   print()                  print the matrix, one row per line, O(nm)
+// memory: n m T, plus 24 bytes per row
 template <class T>
 struct Matrix {
     static inline T zero = T(0), one = T(1);

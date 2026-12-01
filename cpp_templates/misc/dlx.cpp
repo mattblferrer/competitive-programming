@@ -14,6 +14,7 @@ using pll = pair<ll, ll>;
 //   search(f)          call f(rows) for each solution until f returns true; true if f stopped the search
 //   solve(ans)         store one solution's row ids in ans; false if there is none
 //   count()            total number of solutions
+// memory: 6 ints per 1 in the matrix and per column head, plus an int per column
 struct DLX {
     int cols;
     vector<int> L, R, U, D, col, row, sz, cur;  // node 0 is the header, nodes 1..cols are the column heads

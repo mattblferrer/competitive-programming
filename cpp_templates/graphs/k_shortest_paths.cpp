@@ -15,6 +15,7 @@ const ll INF = 2e18;
 //   add_edge(u, v, w)    add the directed edge u -> v, O(1)
 //   run(s, t, k)         lengths of the k shortest walks in increasing order (fewer if there aren't k),
 //                        O(E log E + V log V + k log k)
+// memory: 16 bytes per edge; run() adds 24-byte heap nodes, O(E log E) of them, and the queue of k walks
 struct KShortestWalks {
     struct Edge { int u, v; ll w; };
     struct Node { ll key; int to, l, r, rank; };
@@ -93,6 +94,7 @@ struct KShortestWalks {
 //   SimplePaths(n)       empty directed graph on n vertices (add both directions for undirected), O(n)
 //   add_edge(u, v, w)    add the directed edge u -> v, O(1)
 //   run(s, t, k)         up to k paths in increasing length as {length, vertices, edge ids}, O(k V E log V)
+// memory: 20 bytes per edge; run() keeps every returned path and candidate, O(k V) ints
 struct SimplePaths {
     struct Edge { int u, v; ll w; };
     struct Path {

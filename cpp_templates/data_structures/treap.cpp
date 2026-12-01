@@ -26,6 +26,7 @@ using pll = pair<ll, ll>;
 //   size()            current length, O(1)
 //   split(v, k, a, b) a = the first k elements of treap v, b = the rest, O(log n) expected
 //   merge(a, b)       treap of a followed by b, returns its root, O(log n) expected
+// memory: one node of 3 sizeof(T) + sizeof(F) + 17 bytes (plus padding) per insert; erased nodes are not reused
 template <class S>
 struct ImplicitTreap {
     using T = typename S::T;

@@ -14,6 +14,8 @@ using pll = pair<ll, ll>;
 //   block_cut_tree(node)  tree whose nodes are the artics then the blocks; call run() first;
 //                         node[u] is u's tree node (-1 if isolated), O(V + E)
 //   bridge_tree(comp)     tree of 2-edge-connected components; call run() first; comp[u] is u's tree node, O(V + E)
+// memory: about 25 bytes per edge (both adjacency entries, the edge, is_bridge) and 36 per vertex, plus the blocks (O(V
+//         + E))
 struct Biconnected {
     int n, m = 0, timer = 0;
     vector<vector<pair<int, int>>> adj;  // {to, edge id}

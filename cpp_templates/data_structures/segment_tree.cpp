@@ -18,6 +18,7 @@ using pll = pair<ll, ll>;
 
 // iterative segment tree, point update, query on [l, r)
 // example monoid (sum): id() is the identity, op must be associative (more in monoids.cpp)
+// memory: T = 8 bytes (a SegTree node holds one T)
 struct Monoid {
     using T = ll;
     static T id() { return 0; }
@@ -35,6 +36,7 @@ struct Monoid {
 //                         with pred(id()) true; e.g. the first r where a prefix sum from l exceeds k is
 //                         max_right(l, [&](ll s) { return s <= k; }), O(log n)
 //   min_left(r, pred)     smallest l <= r with pred(query(l, r)) true, same conditions, O(log n)
+// memory: 2 sz T, sz = n rounded up to a power of 2: 2n T when n is a power of 2, under 4n T always
 template <class M>
 struct SegTree {
     using T = typename M::T;
@@ -110,6 +112,7 @@ struct SegTree {
 // lazy segment tree (iterative), range update and query on [l, r)
 // example: range add, range sum; T = {sum, length}, F = amount added
 // build from leaves {x, 1}, since the default leaves {0, 0} have length 0
+// memory: T = 16 bytes, F = 8 bytes (a LazySegTree node holds one T, and one F above the leaves)
 struct Spec {
     using T = pll;
     using F = ll;
@@ -131,6 +134,7 @@ struct Spec {
 //   update(l, r, f)        apply f to every element in [l, r), O(log n)
 //   max_right(l, pred)     largest r >= l with pred(query(l, r)) true, pred monotone with pred(id()) true, O(log n)
 //   min_left(r, pred)      smallest l <= r with pred(query(l, r)) true, same conditions, O(log n)
+// memory: 2 sz T + sz F, sz = n rounded up to a power of 2 (under 4n T + 2n F)
 template <class S>
 struct LazySegTree {
     using T = typename S::T;
@@ -300,6 +304,7 @@ ll rect_union_area(const vector<array<ll, 4>> &rects) {
 //   set(x, y, v)            a[x][y] = v, O(log n log m)
 //   get(x, y)               a[x][y], O(1)
 //   query(r1, c1, r2, c2)   op over the rectangle [r1, r2) x [c1, c2), O(log n log m)
+// memory: 4 n m T (2n rows of 2m)
 template <class M>
 struct SegTree2D {
     using T = typename M::T;
@@ -355,6 +360,7 @@ struct SegTree2D {
 //   update(p, v)             a[p] = op(a[p], v) (e.g. add to a count), O(log(hi - lo)) time and memory
 //   get(p)                   a[p], O(log(hi - lo))
 //   query(l, r)              op over [l, r), O(log(hi - lo))
+// memory: nodes of sizeof(T) + 8 bytes: 2, plus at most ceil(log2(hi - lo)) per set / update
 template <class M>
 struct DynamicSegTree {
     using T = typename M::T;
@@ -405,6 +411,7 @@ struct DynamicSegTree {
 //   sum(l, r)              sum on [l, r)
 //   max_val(l, r)          maximum on [l, r); requires l < r
 //   min_val(l, r)          minimum on [l, r); requires l < r
+// memory: 4n nodes of 56 bytes (224n bytes)
 struct SegTreeBeats {
     static constexpr ll LIM = 4e18;
     struct Node { ll mx, mx2, mn, mn2, sum, lazy; int mxc, mnc; };
@@ -551,6 +558,8 @@ struct SegTreeBeats {
 //   set(i, k, v)                   element i becomes (k, v)
 //   sort(l, r, desc)               sort [l, r) by key, increasing (decreasing if desc)
 //   query(l, r)                    op over [l, r) in the current order
+// memory: key-tree nodes of 2 sizeof(T) + 12 bytes: n (ceil(log2 K) + 1) at build, about 2 log2 K more per cut
+//         (merged-away nodes are reused), plus a SegTree over n
 template <class M>
 struct SortableSegTree {
     using T = typename M::T;
@@ -683,6 +692,8 @@ struct SortableSegTree {
 //   merge(x, y)        tree with a[p] = op(x's a[p], y's a[p]); x and y can't be used afterwards, O(common nodes)
 //   split(x, k)        {positions < k, positions >= k} of tree x, which can't be used afterwards, O(log n)
 //   query(x, l, r)     op over [l, r) in tree x, O(log n)
+// memory: nodes of sizeof(T) + 8 bytes: at most ceil(log2 n) + 1 per add and ceil(log2 n) per split; merge allocates
+//         nothing
 template <class M>
 struct MergeSegTree {
     using T = typename M::T;

@@ -19,6 +19,8 @@ using pll = pair<ll, ll>;
 //   component_sum(v)       sum of the values in v's tree, O(log n)
 //   subtree_add(v, p, x)   add x to every value in the subtree of v when its neighbour p is its parent, O(log n)
 //   subtree_sum(v, p)      sum of the values in that subtree, O(log n)
+// memory: 56 bytes per vertex and 112 per edge ever linked (cut ones are not reused), plus two map entries (about 48
+//         bytes each) per current edge
 struct EulerTourTree {
     struct Node {
         int l = 0, r = 0, p = 0, sz = 1, cnt = 0;  // cnt = number of vertex nodes in the treap subtree

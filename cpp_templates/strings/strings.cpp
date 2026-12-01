@@ -84,6 +84,7 @@ vector<int> z_function(const string &s) {
 //   insert(s)           add the sequence s, O(L log alphabet)
 //   count_matches(s)    number of inserted sequences equal to s, O(L log alphabet)
 //   count_prefixes(s)   number of inserted sequences with prefix s, O(L log alphabet)
+// memory: one node per distinct prefix: a map<T, int> (about 48 bytes per child) and 2 ints
 template <class S>
 struct Trie {
     using T = typename S::value_type;
@@ -138,6 +139,7 @@ struct Trie {
 // persistent binary trie: max xor against a range of an append-only array of values in [0, 2^BITS)
 //   insert(x)          append x, O(BITS)
 //   max_xor(l, r, x)   largest x ^ a[i] over i in [l, r); requires l < r, O(BITS)
+// memory: BITS + 1 nodes of 12 bytes per insert, and 4 bytes per version
 template <int BITS = 30>
 struct PersistentXorTrie {
     struct Node { int ch[2], cnt; };
@@ -182,6 +184,7 @@ struct PersistentXorTrie {
 //   count(x)     number of copies of x, O(BITS)
 //   min_xor(x)   smallest x ^ a over the values a; requires a nonempty multiset, O(BITS)
 //   max_xor(x)   largest x ^ a over the values a; requires a nonempty multiset, O(BITS)
+// memory: at most BITS new 12-byte nodes per insert (none if the path exists); erase frees nothing
 template <int BITS = 30>
 struct XorTrie {
     vector<array<int, 3>> t{{0, 0, 0}};  // {child 0, child 1, count}; node 0 is the root
@@ -232,6 +235,7 @@ struct XorTrie {
 //   SuffixArray(s)   sa[i] = start of the i-th smallest suffix, rank = inverse of sa,
 //                    lcp[i] = longest common prefix of suffixes sa[i] and sa[i + 1], O(n log n)
 //   count(p)         number of occurrences of p in s, O(|p| log n)
+// memory: the string and 3 int arrays (sa, rank, lcp): about 13n bytes; building uses about 20n more
 struct SuffixArray {
     string s;
     int n;
@@ -292,6 +296,7 @@ struct SuffixArray {
 // longest common prefix of the suffixes starting at i and j, in O(1) per query after O(n log n)
 //   SuffixLcp L(sa)   range-min table over sa.lcp, O(n log n)
 //   L.lcp(i, j)       length of the longest common prefix of s[i..] and s[j..], O(1)
+// memory: about (n - 1)(floor(log2 n) + 1) ints (a sparse table over lcp)
 // NEEDS: SparseTable (data_structures/sparse_table.cpp)
 template <class S> struct SparseTable;
 struct LcpMin {
@@ -333,6 +338,7 @@ array<int, 3> longest_common_substring(const string &s, const string &t) {
 //   count(text)      total occurrences of all patterns in text, counted with multiplicity, O(|text|)
 //   matches(text)    cnt[node] = occurrences in text of the string spelled by node, so pattern i (whose node add
 //                    returned) occurs cnt[node_i] times, O(|text| + nodes)
+// memory: 4 ALPHA + 20 bytes per node (next, fail, words, order), at most total pattern length + 1 nodes
 template <int ALPHA = 26, char BASE = 'a'>
 struct AhoCorasick {
     vector<array<int, ALPHA>> next;
@@ -414,6 +420,7 @@ struct AhoCorasick {
 //   occurrences()     occurrences of each node's palindrome (index = node id), O(nodes)
 //   total()           number of palindromic substrings, counted with multiplicity, O(nodes)
 //   longest()         {start, length} of a longest palindromic substring, O(1)
+// memory: 4 ALPHA + 16 bytes per node, at most n + 2 nodes, plus the string
 template <int ALPHA = 26, char BASE = 'a'>
 struct Eertree {
     struct Node {
@@ -482,6 +489,7 @@ struct Eertree {
 // polynomial rolling hash mod 2^61 - 1 with a random base, shared by all objects so hashes are comparable
 //   RollingHash(s)   prefix hashes of s, O(n)
 //   get(l, r)        hash of s[l..r), O(1)
+// memory: 2 (n + 1) ull (16 (n + 1) bytes)
 struct RollingHash {
     static constexpr unsigned long long MOD = (1ULL << 61) - 1;
     static inline unsigned long long base =
@@ -540,6 +548,7 @@ pair<vector<int>, vector<int>> manacher(const string &s) {
 //   first_occurrence(p)   0-indexed start of the first occurrence of p, -1 if absent, O(|p|)
 //   distinct()            number of distinct non-empty substrings, O(states)
 //   lcs(t)                length of the longest common substring with t, O(|t|)
+// memory: at most 2n states of 4 ALPHA + 16 bytes (120 for ALPHA = 26), plus 8 bytes each for cnt
 template <int ALPHA = 26, char BASE = 'a'>
 struct SuffixAutomaton {
     struct State {

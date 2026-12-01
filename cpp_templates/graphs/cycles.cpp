@@ -95,6 +95,7 @@ pair<vector<int>, vector<int>> undirected_cycle(int n, const vector<pair<int, in
 //   FunctionalGraph(f)   O(n log n)
 //   jump(v, k)           f^k(v) for any k >= 0, O(log n)
 //   dist(u, v)           smallest k >= 0 with f^k(u) = v, -1 if there is none, O(log n)
+// memory: n ceil(log2 n) ints of jump pointers, about 5n ints, and the cycles (at most n ints)
 struct FunctionalGraph {
     int n, LOG = 1;
     vector<int> cyc, pos, root, depth;

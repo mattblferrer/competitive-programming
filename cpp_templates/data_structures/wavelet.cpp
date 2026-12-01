@@ -15,6 +15,7 @@ using pll = pair<ll, ll>;
 //   count_less(l, r, x)   number of i in [l, r) with a[i] < x, O(B + log n)
 //   count_eq(l, r, x)     number of i in [l, r) with a[i] == x, O(B + log n)
 //   count_range(l, r, x, y)   number of i in [l, r) with x <= a[i] < y, O(B + log n)
+// memory: B (n + 1) ints + the distinct values (ll)
 struct WaveletMatrix {
     int bits = 1;
     vector<ll> vals;
@@ -98,6 +99,7 @@ struct WaveletMatrix {
 //   MergeSortTree(a)          build from a, O(n log n)
 //   count_less(l, r, x)       number of i in [l, r) with a[i] < x, O(log^2 n)
 //   count_range(l, r, x, y)   number of i in [l, r) with x <= a[i] < y, O(log^2 n)
+// memory: about n (log2 n + 1) ll, plus 2n vectors (24 bytes each)
 struct MergeSortTree {
     int n;
     vector<vector<ll>> t;

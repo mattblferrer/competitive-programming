@@ -16,6 +16,7 @@ using pll = pair<ll, ll>;
 // can be read from a plain vector indexed by it
 // the functions can be static (as here) or const members of a spec object passed to rerooting, which can then
 // hold the data they need, such as vertex values or edge weights
+// memory: none (stateless); rerooting itself keeps 3n T and the order, O(n)
 struct SumDist {
     using T = pll;
     static T id() { return {0, 0}; }
@@ -68,6 +69,7 @@ vector<typename S::T> rerooting(const vector<vector<pair<int, int>>> &adj, const
 // rerooting example: distance from each vertex to the farthest vertex, with edge weights; T = farthest distance.
 // merge is max, which has no inverse; the weights live in the spec object: rerooting(adj, MaxDist{w}), w[id] = the
 // weight of edge id
+// memory: one ll per edge
 struct MaxDist {
     using T = ll;
     vector<ll> w;
@@ -81,6 +83,7 @@ struct MaxDist {
 // rerooting example: each edge e is a map f_e(x) = b x + c mod `mod` and each vertex v has a value a[v];
 // for every x, the sum over all y of f along the path from x to y applied to a[y] (the edge nearest y first)
 // T = {sum of the values reaching this side's top vertex, number of vertices on this side}
+// memory: one ll per vertex and one pll per edge
 struct PathComposite {
     using T = pll;
     ll mod = 998'244'353;

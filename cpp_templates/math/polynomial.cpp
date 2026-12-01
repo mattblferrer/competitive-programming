@@ -48,6 +48,7 @@ template <ll MOD, ll ROOT> struct NTT;
 //   pow(a, k, n)         a^k mod x^n for any k >= 0, O(n log n)
 //   eval(f, x)           f(x), O(n)
 //   multi_eval(f, xs)    f(x) for every x in xs, O(N log^2 N)
+// memory: none (stateless); each call allocates vectors of O(N) ll
 template <ll MOD = 998'244'353, ll ROOT = 3>
 struct Poly {
     using V = vector<ll>;
@@ -481,6 +482,7 @@ vector<ll> shift_samples(const vector<ll> &h, ll a, int m) {
 // n! mod MOD for any 0 <= n < MOD, MOD an NTT prime above 2^20, using shift_samples above
 // g(x) = (Vx + 1)(Vx + 2)...(Vx + V) is sampled at 0..V directly, then shifted to 0..MOD/V, so block[i] = (iV)!
 // construction O(V^2 + (MOD / V) log(MOD / V)), query O(V)
+// memory: (MOD - 1) / V + 1 ll (7.8 MB for MOD = 998'244'353 and V = 1024)
 template <ll MOD = 998'244'353, ll ROOT = 3>
 struct FactorialMod {
     static const int V = 1024;

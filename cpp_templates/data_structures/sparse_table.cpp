@@ -12,6 +12,7 @@ using pll = pair<ll, ll>;
 // (op(x, x) = x); only S::T and S::op are used, so a struct with just those two works too
 //   SparseTable(a)   build from a, O(n log n)
 //   query(l, r)      op over [l, r); requires l < r, O(1)
+// memory: at most n (floor(log2 n) + 1) T
 template <class S>
 struct SparseTable {
     using T = typename S::T;
@@ -35,6 +36,7 @@ struct SparseTable {
 // SparseTable2D<S>: static rectangle query, S as above (op must also be commutative)
 //   SparseTable2D(a)            build from grid a, O(nm log n log m)
 //   query(r1, c1, r2, c2)       op over [r1, r2) x [c1, c2); requires r1 < r2 and c1 < c2, O(1)
+// memory: (floor(log2 n) + 1) (floor(log2 m) + 1) n m T, allocated in full
 template <class S>
 struct SparseTable2D {
     using T = typename S::T;

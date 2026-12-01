@@ -19,6 +19,7 @@ const ll INF = 2e18;
 //   add_undirected(u, v, cap)    add the undirected edge u - v with capacity cap, returns its id, O(1)
 //   max_flow(s, t)               max flow from s to t
 //   in_cut(v)                    after max_flow: true if v is on the source side of a min cut, O(1)
+// memory: 56 bytes per edge (two 24-byte Edge entries and their two adjacency ints) and 32 per vertex
 struct Flow {
     struct Edge { int to; ll cap, f; };
     vector<Edge> e;  // e[id ^ 1] is the reverse edge of e[id]
@@ -92,6 +93,7 @@ struct Flow {
 // build g with add_undirected; the flows stored in g are reset
 //   GomoryHu(g)      build the tree with n - 1 max flows, O(V^3 E)
 //   query(s, t)      max flow between s and t, O(V)
+// memory: 16 bytes per vertex, besides the Flow
 struct GomoryHu {
     int n;
     vector<int> dep, par;

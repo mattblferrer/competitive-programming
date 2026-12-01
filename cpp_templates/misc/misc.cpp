@@ -209,6 +209,7 @@ vector<int> grundy_line(int n, F opts) {
 // to adapt: change ll to the value type, add operators to their level (or a level of their own), and variables or
 // functions to atom; the input must be valid (add checks on s[i] where it may not be), O(|s|)
 //   Expr(s).parse()   value of the whole string s
+// memory: a copy of the expression without spaces; recursion depth up to |s|
 struct Expr {
     string s;
     size_t i = 0;

@@ -23,6 +23,7 @@ using pll = pair<ll, ll>;
 //   kth_ancestor(u, k)      k-th ancestor of u, -1 if it doesn't exist, O(log n)
 //   is_ancestor(a, u)       true if a is an ancestor of u (or a == u), O(log n)
 //   lca(u, v)               lowest common ancestor, O(log n)
+// memory: (lg + 1) n ints, lg = ceil(log2 n) (at least 1)
 struct BinaryLift {
     int n, lg;
     vector<int> dep;
@@ -73,6 +74,7 @@ struct BinaryLift {
 //   lca(u, v)        lowest common ancestor, O(1)
 //   dist(u, v)       number of edges on the path u - v, O(1)
 //   dep[u]           depth of u (the root has depth 0)
+// memory: about n (floor(log2 n) + 1) ints of sparse table, plus 3n ints
 struct LCA {
     int n;
     vector<int> tin, order, dep;
@@ -119,6 +121,7 @@ struct LCA {
 //                               skip_lca leaves out the lca: for edge values, store edge (par[v], v) at pos[v]
 //                               and pass skip_lca = true, O(log n) calls
 //   subtree(u)                  range {l, r} of the subtree of u, O(1)
+// memory: 6n ints (24n bytes)
 struct HLD {
     int n;
     vector<int> par, dep, sz, heavy, head, pos;
@@ -197,6 +200,7 @@ struct HLD {
 //   CentroidDecomp(adj)   build the decomposition, O(n log n)
 //   cpar[c]               parent of centroid c in the centroid tree, -1 for the first centroid
 //   anc[u]                {centroid, distance from u} for every centroid tree ancestor of u, u itself last
+// memory: a copy of adj, about 7 ints per vertex, and the anc lists: at most n (floor(log2 n) + 1) pairs of ints
 struct CentroidDecomp {
     int n;
     vector<vector<int>> adj;
@@ -254,6 +258,7 @@ struct CentroidDecomp {
 //   NearestPainted(adj)   no vertex painted, O(n log n)
 //   paint(u)              mark u as painted, O(log n)
 //   closest(u)            distance to the nearest painted vertex, NO_PAINT if there is none, O(log n)
+// memory: a CentroidDecomp plus n ints
 struct NearestPainted {
     static constexpr int NO_PAINT = 1e9;
     CentroidDecomp cd;
@@ -278,6 +283,7 @@ struct NearestPainted {
 //                       O(n log n)
 //   centers(adj)        the 1 or 2 centers of the tree, O(n)
 //   unrooted(adj)       id of the unrooted tree: equal ids means isomorphic, O(n log n)
+// memory: a map from each distinct sorted list of child ids to its id: O(n) ints over all rooted() calls on new shapes
 struct TreeCanon {
     map<vector<int>, int> ids;
 

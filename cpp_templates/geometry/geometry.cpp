@@ -76,6 +76,7 @@ const ld EPS = 1e-9;
 // (lattice_*, delaunay_edges, TriangleCounter); dot, cross and norm work on both and stay exact on PointI
 //   +, -, * scalar, / scalar   vector arithmetic, O(1)
 //   ==, <                      exact comparisons (< is by x, then y), O(1)
+// memory: 2 T: 32 bytes for Point, 16 for PointI
 template <class T>
 struct PointT {
     T x, y;
@@ -510,6 +511,7 @@ pair<int, int> any_seg_inter(vector<pair<Point, Point>> s) {
 //   KDTree(p)          build from p, O(n log n)
 //   knn(q, k, r)       indices (into p) of the k nearest points to q within radius r (r < 0 means any), nearest
 //                      first; O(k log k log n) typical
+// memory: 48 bytes per point (a Point and its index), plus k entries during a query
 struct KDTree {
     vector<pair<Point, int>> p;  // {point, index in the input}
     priority_queue<pair<ld, int>> pq;
@@ -564,6 +566,7 @@ struct KDTree {
 
 // 3D point / vector over T: Point3 (long double), and Point3I (ll) for convex_hull_3d; dot, cross and abs are free
 // functions like the 2D ones, O(1) each
+// memory: 3 T: 48 bytes for Point3, 24 for Point3I
 template <class T>
 struct Point3T {
     T x, y, z;
@@ -624,7 +627,7 @@ ld great_circle_angle(Point3 a, Point3 b) { return atan2l(abs(cross(a, b)), dot(
 // 3D convex hull with integer coordinates, O(n^2)
 // requires points[0..2] to be non-collinear and no four points to be coplanar;
 // returns triangular faces (outward normal q)
-struct Face { array<int, 3> p; Point3I q; };
+struct Face { array<int, 3> p; Point3I q; };  // memory: 40 bytes
 
 vector<Face> convex_hull_3d(const vector<Point3I> &pts) {
     int n = pts.size();
@@ -965,6 +968,7 @@ vector<pair<int, int>> delaunay_edges(const vector<PointI> &pts) {
 // A[i] < A[j] and strictly below the segment, on[i][j] those on it; a triangle is its upper chain minus its lower one
 //   TriangleCounter(A, B)   precompute, O(|A|^2 |B|)
 //   count(a, b, c)          points strictly inside A[a] A[b] A[c] (0 if degenerate), O(1)
+// memory: 2 |A|^2 ints (below, on), plus |A| ints and |A| PointI
 struct TriangleCounter {
     vector<PointI> A;
     vector<vector<int>> below, on;

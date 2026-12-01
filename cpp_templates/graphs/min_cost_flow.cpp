@@ -17,6 +17,7 @@ const ll INF = 2e18;
 //   add_edge(u, v, cap, cost)  add the directed edge u -> v, returns its id, O(1)
 //   run(s, t, limit)           push up to limit units from s to t, returns {flow, cost},
 //                              O(F E log V) (+ O(VE) if costs are negative)
+// memory: 72 bytes per edge (two 32-byte Edge entries and their two adjacency ints) and 44 per vertex
 struct MinCostFlow {
     struct Edge { int to; ll cap, f, cost; };
     int n;

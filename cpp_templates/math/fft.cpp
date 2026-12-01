@@ -85,6 +85,7 @@ ll binexp(ll a, ll b, ll mod);
 //   multiply(a, b)   product of polynomials a and b mod MOD, O((n + m) log(n + m))
 //   multiply_large(a, b)   multiply for products longer than the max size, in blocks; pass a and b with move to save
 //                          memory, O((n + m) log(max size) + n * m / max size)
+// memory: none per object; one static root table per element type, as long as the largest transform
 template <ll MOD = 998'244'353, ll ROOT = 3>
 struct NTT {
     template <class T>

@@ -12,6 +12,7 @@ using pll = pair<ll, ll>;
 // -c x and negate the value; a free variable x is x' - x'' with x', x'' >= 0 (two columns)
 //   Simplex(A, b, c)   set up the tableau, O(nm)
 //   solve(x)           optimal value (and x), +infinity if unbounded, -infinity if infeasible
+// memory: (m + 2)(n + 2) ld (16 bytes each), plus m + n + 1 ints
 struct Simplex {
     static constexpr ld EPS = 1e-9;
     int m, n;

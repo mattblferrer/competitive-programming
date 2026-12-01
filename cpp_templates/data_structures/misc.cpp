@@ -20,6 +20,7 @@ using pll = pair<ll, ll>;
 //   id(x)           index of x, or of the first value above x if x is absent, O(log n)
 //   val(i)          the i-th smallest distinct value, O(1)
 //   size()          number of distinct values, O(1)
+// memory: the distinct values (at most n T)
 template <class T>
 struct Compressor {
     vector<T> v;
@@ -40,6 +41,7 @@ struct Compressor {
 //   pop()      pop the top, O(1)
 //   top()      top element, O(1)
 //   min()      smallest element in the stack, O(1)
+// memory: 16 bytes per element
 struct MinStack {
     vector<pll> st;  // {value, min up to here}
 
@@ -56,6 +58,7 @@ struct MinStack {
 //   pop()      pop the front, O(1) amortized
 //   front()    front element, O(1) amortized
 //   min()      smallest element in the queue, O(1)
+// memory: 16 bytes per element
 struct MinQueue {
     MinStack in, out;
 
@@ -87,6 +90,7 @@ struct MinQueue {
 //   front(), back()               the element at that end; the deque must not be empty, O(1) amortized
 //   fold()                        op over all elements from front to back, M::id() if empty, O(1)
 //   size(), empty()               number of elements / whether there are none, O(1)
+// memory: 2 T per element (the value and a fold), plus n T during a rebuild
 template <class M>
 struct FoldDeque {
     using T = typename M::T;
@@ -146,6 +150,7 @@ struct FoldDeque {
 //   front(ver)      front element of ver; ver must not be empty, O(log n)
 //   back(ver)       back element of ver; ver must not be empty, O(1)
 //   size(ver)       number of elements in ver, O(1)
+// memory: one node of sizeof(T) + 12 bytes per push, and 8 bytes per version
 template <class T>
 struct PersistentQueue {
     struct Node { int par, jump, dep; T val; };
@@ -185,6 +190,7 @@ struct PersistentQueue {
 //                rank(x + 1) > 0
 //   size()       number of elements, O(1)
 //   cnt[0][x]    number of copies of x
+// memory: 2^(BITS + 1) - 2 ints (8 MB for BITS = 20)
 template <int BITS = 20>
 struct MisofTree {
     vector<vector<int>> cnt;
@@ -230,6 +236,7 @@ struct MisofTree {
 // left leftover is counted from there forward, one whose last occurrence is a right leftover backward)
 //   RangeMode(a)   build, O(n sqrt n) time, O(n) memory
 //   query(l, r)    {mode, count} of a[l, r), l < r, O(sqrt n)
+// memory: O(n): n ll, 3n ints, one position list per distinct value, and about n int pairs for the block table
 struct RangeMode {
     int n, bs;
     vector<ll> vals;
@@ -289,6 +296,7 @@ struct RangeMode {
 //   for_each(l, r, f)        f(a, b, value) for each run [a, b) of [l, r), in order; value is a reference, so f can
 //                            change it (e.g. add to it), O(log runs + runs touched)
 //   get(x)                   the value at position x, O(log runs)
+// memory: one map node (about 40 + sizeof(T) bytes) per run
 template <class T>
 struct IntervalMap {
     map<ll, T> m;

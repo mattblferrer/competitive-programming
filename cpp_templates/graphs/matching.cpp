@@ -22,6 +22,7 @@ const ll INF = 2e18;
 //   max_matching()        size of the maximum matching, O(E sqrt V)
 //   min_vertex_cover()    minimum vertex cover as {left vertices, right vertices} (Konig);
 //                         call max_matching first, O(V + E)
+// memory: 4 bytes per edge, about 36 per left vertex and 4 per right vertex
 struct HopcroftKarp {
     int n, m;
     vector<vector<int>> adj;
@@ -162,6 +163,7 @@ pair<ll, vector<int>> hungarian(const vector<vector<ll>> &cost) {
 //   Blossom(n)          empty graph on n vertices, O(n)
 //   add_edge(u, v)      add the undirected edge u - v (self-loops are ignored), O(1)
 //   run()               size of the maximum matching, O(V^3)
+// memory: 8 bytes per edge (stored both ways), about 38 per vertex
 struct Blossom {
     int n;
     vector<vector<int>> adj;
@@ -264,6 +266,7 @@ struct Blossom {
 //   run()                {total weight, number of edges} of a maximum weight matching, O(n^3)
 // for a maximum weight PERFECT matching, add C > n * max |w| to every weight: one exists iff run() matches n / 2
 // edges, and then its weight is the total minus n / 2 * C
+// memory: (2n + 1)^2 16-byte edges and (2n + 1)(n + 1) ints: about 72 n^2 bytes (18 MB for n = 500)
 struct WeightedBlossom {
     struct Edge {
         int u, v;
@@ -539,6 +542,7 @@ vector<char> matroid_intersection(int n, M1 &m1, M2 &m2) {
 
 // graphic matroid for matroid_intersection: edge sets of edges[] on vertices 0..n-1 with no cycle; build is O(n + m),
 // can_add and can_swap are O(1) (x closes a cycle through the forest path of its endpoints, which y must lie on)
+// memory: about 12 bytes per element (edge) and 16 per vertex, rebuilt by each build()
 struct GraphicMatroid {
     int n;
     vector<pair<int, int>> edges;
@@ -578,6 +582,7 @@ struct GraphicMatroid {
 };
 
 // partition matroid for matroid_intersection: sets with at most cap[c] elements of each color c, O(1) per call
+// memory: 4 bytes per element and 8 per color
 struct ColorMatroid {
     vector<int> color, cap, cnt;
 

@@ -17,6 +17,7 @@ const ll INF = 2e18;
 //   enumerate(f)       call f(r) with a bitset r for every maximal clique (Bron-Kerbosch with pivoting),
 //                      O(3^(n/3)) calls at most
 //   max_clique()       vertices of a maximum clique (branch and bound with a greedy coloring bound)
+// memory: n bitsets of N bits (n N / 8 bytes), plus O(n) bitsets on the recursion stack
 template <int N = 128>
 struct MaxClique {
     using B = bitset<N>;

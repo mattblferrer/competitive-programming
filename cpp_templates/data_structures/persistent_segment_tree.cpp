@@ -19,6 +19,8 @@ using pll = pair<ll, ll>;
 //   update(ver, p, v)       a[p] = op(a[p], v) on a copy of ver, returns the new version, O(log n) time and memory
 //   get(ver, p)             a[p] in ver, O(log n)
 //   query(ver, l, r)        op over [l, r) in ver, O(log n)
+// memory: nodes of sizeof(T) + 8 bytes: 1 for (n) or 2n for (a), plus ceil(log2 n) + 1 per set / update; 4 bytes per
+//         version
 template <class M>
 struct PersistentSegTree {
     using T = typename M::T;
@@ -98,6 +100,8 @@ struct PersistentSegTree {
 //                               O(log n) time and memory
 //   get(ver, p)                 a[p] in ver, O(log n)
 //   query(ver, l, r)            op over [l, r) in ver, O(log n)
+// memory: nodes of sizeof(T) + sizeof(F) + 8 bytes: 2n at build, plus at most about 4 log2 n per update / copy_range; 4
+//         bytes per version
 template <class S>
 struct PersistentLazySegTree {
     using T = typename S::T;
@@ -189,6 +193,7 @@ struct PersistentLazySegTree {
 //   query(l, r, x)     {count, sum} of the a[i] <= x with i in [l, r), O(log n)
 //   count(l, r, x)     number of i in [l, r) with a[i] <= x, O(log n)
 //   sum(l, r, x)       sum of the a[i] <= x with i in [l, r), O(log n)
+// memory: about n (log2 n + 3) nodes of 24 bytes, plus n ll
 struct LeqCounter {
     struct Count {  // {count, sum}
         using T = pll;
@@ -222,6 +227,7 @@ struct LeqCounter {
 // counts distinct values in any subarray, online; uses LeqCounter above
 //   UniqueCounter(a)    build from a, O(n log n)
 //   count(l, r)         number of distinct values in a[l..r), O(log n)
+// memory: a LeqCounter (about n (log2 n + 3) nodes of 24 bytes, plus n ll)
 struct UniqueCounter {
     LeqCounter counter;
 

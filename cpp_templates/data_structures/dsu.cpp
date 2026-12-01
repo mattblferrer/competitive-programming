@@ -20,6 +20,7 @@ using pll = pair<ll, ll>;
 //   same(a, b)    whether a and b are in the same set, O(alpha(n))
 //   size(a)       number of elements in a's set, O(alpha(n))
 //   comps         current number of sets
+// memory: 2n ints (8n bytes)
 struct DSU {
     vector<int> parent, sz;
     int comps;
@@ -55,6 +56,7 @@ struct DSU {
 //   same(u, v)         true if u and v are in the same set, O(log n)
 //   diff(u, v)         value(u) - value(v); u and v must be in the same set, O(log n)
 //   unite(u, v, x)     add the constraint value(u) - value(v) = x; false if it contradicts the others, O(log n)
+// memory: 2n ints + n T
 template <class T>
 struct PotentialDSU {
     vector<int> p, sz;
@@ -98,6 +100,7 @@ struct PotentialDSU {
 //   PersistentArray(a)   version root holds a (a must be nonempty), O(n)
 //   get(ver, p)          a[p] in ver, O(log n)
 //   set(ver, p, v)       a copy of ver with a[p] = v, returns the new version, O(log n) time and memory
+// memory: nodes of sizeof(T) + 8 bytes: 2n - 1 at build, plus ceil(log2 n) + 1 per set
 template <class T>
 struct PersistentArray {
     struct Node { int l, r; T val; };
@@ -148,6 +151,7 @@ struct PersistentArray {
 //   size(ver, a)            size of a's set in ver, O(log^2 n)
 //   unite(ver, a, b)        a copy of ver with the sets of a and b merged, returns the new version, O(log^2 n) time,
 //                           O(log n) memory
+// memory: 12-byte nodes: 2n - 1 at build, plus 2 (ceil(log2 n) + 1) per merging unite; 4 bytes per version
 struct PersistentDSU {
     PersistentArray<int> p;  // negative size at roots
     vector<int> roots;
@@ -186,6 +190,7 @@ struct PersistentDSU {
 //   rollback(s)        undo every unite since snapshot s, O(changes)
 //   apply(op)          unite(op.first, op.second), for OfflineDynamic
 //   comps              current number of sets
+// memory: n ints, plus 16 bytes per successful unite until it is rolled back
 struct RollbackDSU {
     using Op = pair<int, int>;
     vector<int> p;  // negative size at roots
@@ -234,6 +239,7 @@ struct RollbackDSU {
 //   apply(op)            apply one op, O(log n)
 //   rollback(s)          undo every apply since snapshot s, O(changes)
 //   component_sum(v)     sum of the values in v's set, O(log n)
+// memory: a RollbackDSU + n ll, plus 16 bytes per apply until it is rolled back
 struct SumDSU {
     using Op = array<ll, 3>;
     RollbackDSU dsu;
@@ -277,6 +283,8 @@ struct SumDSU {
 //   OfflineDynamic(n, ds)   n time points, O(n)
 //   add(l, r, op)           op is active at times [l, r), O(log n)
 //   solve(f)                call f(time) for every time with exactly the active ops applied, O(n + k T log n)
+// memory: 4n vectors of ops (24 bytes each when empty), each added op stored in at most 2 log2 n of them; plus D's own
+//         memory
 template <class D>
 struct OfflineDynamic {
     int n;

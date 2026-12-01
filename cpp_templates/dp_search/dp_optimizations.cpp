@@ -25,6 +25,7 @@ const ll INF = 2e18;
 // LiChao below; all values must fit in ll
 //   add(m, b)   add the line y = m * x + b, O(log n amortized)
 //   query(x)    best value at x; requires at least one line, O(log n)
+// memory: one multiset node (3 ll + about 32 bytes of overhead) per line kept
 template <bool MAX = false>
 struct LineContainer {
     struct Line {
@@ -70,6 +71,7 @@ struct LineContainer {
 //   add(m, b)                 add y = m * x + b for all x, O(log(hi - lo))
 //   add_segment(l, r, m, b)   add y = m * x + b only for x in [l, r], O(log^2(hi - lo))
 //   query(x)                  best value at x, INF (-INF if MAX) if no line covers x, O(log(hi - lo))
+// memory: 24 bytes per node: at most 1 per add, about 2 log2(hi - lo) per add_segment
 template <bool MAX = false>
 struct LiChao {
     struct Line {
@@ -159,6 +161,7 @@ struct LiChao {
 //   PersistentLiChao(lo, hi)   empty tree on [lo, hi], O(1)
 //   add(ver, m, b)             add y = m * x + b to a copy of ver, returns the new version, O(log(hi - lo))
 //   query(ver, x)              minimum over the lines of ver at x, INF if there are none, O(log(hi - lo))
+// memory: 24 bytes per node, ceil(log2(hi - lo)) + 1 per add; 4 bytes per version
 struct PersistentLiChao {
     struct Line {
         ll m, b;
@@ -334,6 +337,7 @@ vector<ll> min_plus_concave_arbitrary(const vector<ll> &a, const vector<ll> &b) 
 //   shift(a, b)            f(x) = min over x - b <= y <= x - a of f(y), a <= b (shift(a, a) moves f right by a), O(1)
 //   merge(o)               f += o (small to large; o is emptied), O(|o| log n)
 //   eval(x)                f(x), O(n log n)
+// memory: one ll per breakpoint, at most 2 per add_* call
 struct SlopeTrick {
     ll min_f = 0, add_l = 0, add_r = 0;
     priority_queue<ll> L;

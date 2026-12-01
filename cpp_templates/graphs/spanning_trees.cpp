@@ -40,6 +40,7 @@ pair<ll, vector<int>> kruskal(int n, const vector<array<ll, 3>> &edges) {
 //                       the total weight is the sum of e[id].w over them
 // find_min follows cheapest entering edges from each vertex until it reaches the root's tree or closes a cycle; a cycle
 // is contracted (DSU) with its heaps merged and charged its chosen weights, and contractions are undone at the end
+// memory: about 44 bytes per edge (16-byte Edge, 3 heap ints, 2 ll) and 4 per vertex; find_min uses O(V) more
 struct Arborescence {
     struct Edge { int from, to; ll w; };
     int n;

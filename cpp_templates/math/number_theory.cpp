@@ -1081,6 +1081,7 @@ void floor_blocks(ll n, F f) {
 // T is ll or a modular type; O(n / sqrt(K)), so O(n^(2/3)) for K = n^(2/3)
 //   DuSieve(n, small, G, H)   S at every n / i; G(x) and H(x) are the prefix sums of g and f * g over [1, x]
 //   operator()(x)             S(x), for x <= K or x = n / i for some i, O(1)
+// memory: K + n / (K + 1) + 2 T
 template <class T>
 struct DuSieve {
     ll n, K;
