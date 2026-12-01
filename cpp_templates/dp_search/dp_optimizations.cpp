@@ -1,6 +1,6 @@
 // Contents
-//   LineContainer               dynamic convex hull trick: add lines in any order, query at any x
-//   LiChao                      Li Chao tree on integer x in [lo, hi]
+//   LineContainer               dynamic convex hull trick: add lines in any order, query at any x (min by default)
+//   LiChao                      Li Chao tree on integer x in [lo, hi] (min by default)
 //   PersistentLiChao            persistent Li Chao tree for minimum queries on integer x in [lo, hi]
 //   dnc_opt                     divide and conquer DP optimization
 //   knuth_opt                   Knuth optimization, O(n^2)
@@ -21,10 +21,11 @@ using pll = pair<ll, ll>;
 const ll INF = 2e18;
 
 // dynamic convex hull trick: add lines in any order, query at any x
-// MAX = true keeps the upper envelope, false keeps the lower envelope; all values must fit in ll
-//   add(m, b)   add the line y = m * x + b, O(log n) amortized
+// LineContainer<> (MAX = false) keeps the lower envelope (minimum), LineContainer<true> the upper one (maximum), like
+// LiChao below; all values must fit in ll
+//   add(m, b)   add the line y = m * x + b, O(log n amortized)
 //   query(x)    best value at x; requires at least one line, O(log n)
-template <bool MAX = true>
+template <bool MAX = false>
 struct LineContainer {
     struct Line {
         mutable ll m, b, p;  // p = last x where this line is optimal
@@ -63,7 +64,8 @@ struct LineContainer {
 };
 
 // Li Chao tree on integer x in [lo, hi], nodes are created as needed so the range can be large
-// MAX = false keeps minimums, true keeps maximums; all line values on [lo, hi] must fit in ll and stay below INF
+// LiChao<> (MAX = false) keeps minimums, LiChao<true> maximums; all line values on [lo, hi] must fit in ll and stay
+// below INF
 //   LiChao(lo, hi)            empty tree on [lo, hi], O(1)
 //   add(m, b)                 add y = m * x + b for all x, O(log(hi - lo))
 //   add_segment(l, r, m, b)   add y = m * x + b only for x in [l, r], O(log^2(hi - lo))
