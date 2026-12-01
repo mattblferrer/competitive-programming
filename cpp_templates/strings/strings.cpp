@@ -6,6 +6,8 @@
 //   Trie                  trie over sequences of any comparable type, L = sequence length
 //   PersistentXorTrie     persistent binary trie
 //   XorTrie               binary trie over a multiset: insert, erase, min and max xor
+// the automata (AhoCorasick, Eertree, SuffixAutomaton) take the alphabet as template arguments <ALPHA, BASE>, the
+// characters BASE, BASE + 1, ..., BASE + ALPHA - 1: lowercase letters <26, 'a'> by default, e.g. <2, '0'> for bits
 //   SuffixArray           suffix array and LCP array
 //   SuffixLcp             longest common prefix of any two suffixes in O(1), from SuffixArray and a SparseTable
 //   longest_common_substring  {i, j, len}: a longest common substring s.substr(i, len) == t.substr(j, len), O(n log n)
@@ -13,7 +15,7 @@
 //   Eertree               palindromic tree (eertree)
 //   RollingHash           polynomial rolling hash mod 2^61 - 1 with a random base
 //   manacher              Manacher's algorithm, O(n); returns {d1, d2}
-//   SuffixAutomaton       suffix automaton over lowercase letters
+//   SuffixAutomaton       suffix automaton
 //   lyndon_factorization  Lyndon factorization (Duval): boundaries of the factors,
 //                         which are nonincreasing Lyndon words, O(n)
 
@@ -406,17 +408,18 @@ struct AhoCorasick {
     }
 };
 
-// palindromic tree (eertree) over lowercase letters; each node is a distinct palindromic substring
+// palindromic tree (eertree) over the alphabet [BASE, BASE + ALPHA); each node is a distinct palindromic substring
 //   add(c)            append c to the string, O(1) amortized
 //   unique()          number of distinct palindromic substrings, O(1)
 //   occurrences()     occurrences of each node's palindrome (index = node id), O(nodes)
 //   total()           number of palindromic substrings, counted with multiplicity, O(nodes)
 //   longest()         {start, length} of a longest palindromic substring, O(1)
+template <int ALPHA = 26, char BASE = 'a'>
 struct Eertree {
     struct Node {
         int len, link;
         ll end_count;  // number of positions where this is the longest palindromic suffix
-        array<int, 26> next;
+        array<int, ALPHA> next;
     };
     vector<Node> t;  // node 0 has length -1, node 1 has length 0
     string s;
@@ -440,7 +443,7 @@ struct Eertree {
 
     void add(char ch) {
         s.push_back(ch);
-        int i = s.size() - 1, c = ch - 'a';
+        int i = s.size() - 1, c = ch - BASE;
         int cur = get_link(last, i);
         if (!t[cur].next[c]) {
             Node a;
@@ -526,21 +529,23 @@ pair<vector<int>, vector<int>> manacher(const string &s) {
     return {d1, d2};
 }
 
-// suffix automaton over lowercase letters; each state is a set of substrings with the same end positions
+// suffix automaton over the alphabet [BASE, BASE + ALPHA); each state is a set of substrings with the same end
+// positions
 // SuffixAutomaton(s) is ready to use; after calling extend yourself, call compute_counts before occurrences
-//   SuffixAutomaton(s)    build from s, O(n * 26)
-//   extend(c)             append c to the string, O(26) amortized
+//   SuffixAutomaton(s)    build from s, O(n * ALPHA)
+//   extend(c)             append c to the string, O(ALPHA) amortized
 //   compute_counts()      fill cnt[state] = number of end positions of that state, O(states)
 //   contains(p)           true if p is a substring, O(|p|)
 //   occurrences(p)        number of occurrences of p in the string, O(|p|)
 //   first_occurrence(p)   0-indexed start of the first occurrence of p, -1 if absent, O(|p|)
 //   distinct()            number of distinct non-empty substrings, O(states)
 //   lcs(t)                length of the longest common substring with t, O(|t|)
+template <int ALPHA = 26, char BASE = 'a'>
 struct SuffixAutomaton {
     struct State {
         int len, link, first;  // first = smallest end position (0-indexed)
         bool clone;
-        array<int, 26> next;
+        array<int, ALPHA> next;
     };
     vector<State> st;
     vector<ll> cnt;
@@ -559,7 +564,7 @@ struct SuffixAutomaton {
     }
 
     void extend(char ch) {
-        int c = ch - 'a', cur = st.size();
+        int c = ch - BASE, cur = st.size();
         State node;
         node.len = st[last].len + 1;
         node.first = node.len - 1;
@@ -606,7 +611,7 @@ struct SuffixAutomaton {
     int find_state(const string &p) const {
         int v = 0;
         for (char ch : p) {
-            v = st[v].next[ch - 'a'];
+            v = st[v].next[ch - BASE];
             if (v == -1) return -1;
         }
         return v;
@@ -633,7 +638,7 @@ struct SuffixAutomaton {
     int lcs(const string &t) const {
         int v = 0, len = 0, best = 0;
         for (char ch : t) {
-            int c = ch - 'a';
+            int c = ch - BASE;
             while (v != 0 && st[v].next[c] == -1) {
                 v = st[v].link;
                 len = st[v].len;
