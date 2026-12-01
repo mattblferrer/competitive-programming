@@ -4,6 +4,7 @@
 
 | Online Judge           | Link                                            | Solve Count |
 | ---------------------- | ----------------------------------------------- | ----------- |
+| Advent of Code         | <https://adventofcode.com/>                     | 1           |
 | Atcoder                | <https://atcoder.jp/users/mattferrer>           | 337         |
 | Baekjoon Online Judge  | <https://www.acmicpc.net/user/mattferrer>       | 4           |
 | Codeforces             | <https://codeforces.com/profile/mattferrer>     | 1565        |
@@ -16,7 +17,7 @@
 | TLX                    | <https://tlx.toki.id/>                          | 12          |
 | VNOI                   | <https://oj.vnoi.info/>                         | 6           |
 | Yosupo Library Checker | <https://judge.yosupo.jp/>                      | 176         |
-| **Total**              |                                                 | 3541        |
+| **Total**              |                                                 | 3542        |
 
 Solve counts updated as of November 28, 2026
 

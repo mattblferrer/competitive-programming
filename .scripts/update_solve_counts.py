@@ -21,6 +21,7 @@ SOLUTION_EXTS = {".py", ".cpp", ".c", ".java", ".js", ".kt", ".rs"}
 
 # README row name -> folders whose solutions are counted.
 LOCAL_SOURCES = {
+    "Advent of Code": ["advent_of_code"],
     "Atcoder": ["atcoder"],
     "Baekjoon Online Judge": ["baekjoon"],
     "Codeforces": ["codeforces/main", "codeforces/gym", "codeforces/acmsguru"],

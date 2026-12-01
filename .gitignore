@@ -207,3 +207,6 @@ cython_debug/
 
 # competitive programming helper
 .cph/
+
+# Advent of Code puzzle inputs
+advent_of_code/**/*.txt
