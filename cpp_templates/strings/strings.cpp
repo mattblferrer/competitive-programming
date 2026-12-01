@@ -7,6 +7,7 @@
 //   PersistentXorTrie     persistent binary trie
 //   XorTrie               binary trie over a multiset: insert, erase, min and max xor
 //   SuffixArray           suffix array and LCP array
+//   SuffixLcp             longest common prefix of any two suffixes in O(1), from SuffixArray and a SparseTable
 //   longest_common_substring  {i, j, len}: a longest common substring s.substr(i, len) == t.substr(j, len), O(n log n)
 //   AhoCorasick           Aho-Corasick automaton: KMP for many patterns over the alphabet [BASE, BASE + ALPHA)
 //   Eertree               palindromic tree (eertree) over lowercase letters
@@ -282,6 +283,30 @@ struct SuffixArray {
         int lo = partition_point(sa.begin(), sa.end(), [&](int i) { return s.compare(i, m, q) < 0; }) - sa.begin();
         int hi = partition_point(sa.begin(), sa.end(), [&](int i) { return s.compare(i, m, q) <= 0; }) - sa.begin();
         return hi - lo;
+    }
+};
+
+// longest common prefix of the suffixes starting at i and j, in O(1) per query after O(n log n)
+//   SuffixLcp L(sa)   range-min table over sa.lcp, O(n log n)
+//   L.lcp(i, j)       length of the longest common prefix of s[i..] and s[j..], O(1)
+// NEEDS: SparseTable (data_structures/sparse_table.cpp)
+template <class S> struct SparseTable;
+struct LcpMin {
+    using T = int;
+    static T op(T a, T b) { return min(a, b); }
+};
+template <class M = LcpMin>  // a template only so that this compiles without SparseTable pasted yet
+struct SuffixLcp {
+    const SuffixArray &sa;
+    SparseTable<M> st;
+
+    SuffixLcp(const SuffixArray &sa): sa(sa), st(sa.lcp) {}
+
+    int lcp(int i, int j) const {
+        if (i == j) return sa.n - i;
+        int a = sa.rank[i], b = sa.rank[j];
+        if (a > b) swap(a, b);
+        return st.query(a, b);  // lcp[k] is for the neighbours sa[k], sa[k + 1]
     }
 };
 
