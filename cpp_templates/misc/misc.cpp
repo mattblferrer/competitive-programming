@@ -148,6 +148,7 @@ bool is_square(ll x) {
 // numeric integral of f over [a, b] by Simpson's rule, O(steps); steps must be even
 template <class F>
 ld simpson(F f, ld a, ld b, int steps = 1000000) {
+    assert(steps % 2 == 0);
     ld h = (b - a) / steps, s = f(a) + f(b);
     for (int i = 1; i < steps; i++) s += f(a + h * i) * ((i & 1) ? 4 : 2);
     return s * h / 3;
