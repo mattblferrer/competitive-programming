@@ -41,8 +41,8 @@ SECTIONS = [
     ]),
     ("Data Structures", [
         ("data_structures/dsu.cpp", "DSU", ["DSU", "RollbackDSU", "OfflineDynamic"]),
-        ("data_structures/fenwick.cpp", "Fenwick Trees", ["Fenwick", "RangeFenwick"]),
-        ("data_structures/sparse_table.cpp", "Sparse Tables", ["MinOp", "SparseTable", "SparseTable2D"]),
+        ("data_structures/fenwick.cpp", "Fenwick Trees", ["Fenwick", "RangeAddFenwick", "RangeSumFenwick"]),
+        ("data_structures/sparse_table.cpp", "Sparse Tables", ["SparseTable", "SparseTable2D"]),
         ("data_structures/segment_tree.cpp", "Segment Trees", ["Monoid", "SegTree", "Spec", "LazySegTree",
                                                                "SegTree2D", "DynamicSegTree", "SegTreeBeats"]),
         ("data_structures/wavelet.cpp", "Wavelet Matrix and Merge Sort Tree", [
@@ -53,7 +53,7 @@ SECTIONS = [
     ]),
     ("Graphs", [
         ("graphs/shortest_paths.cpp", "Topological Sort and Shortest Paths", [
-            "topo_sort", "BellmanFord", "FloydWarshall", "Dijkstra", "zero_one_bfs", "min_mean_cycle"]),
+            "topo_sort", "dijkstra", "get_path", "bellman_ford", "floyd_warshall", "zero_one_bfs", "min_mean_cycle"]),
         ("graphs/scc.cpp", "SCC and 2-SAT", ["SCC", "TwoSat"]),
         ("graphs/biconnected.cpp", "Biconnected Components", ["Biconnected"]),
         ("graphs/euler.cpp", "Euler Paths", ["euler_directed", "euler_undirected"]),
@@ -65,28 +65,28 @@ SECTIONS = [
         ("graphs/flows.cpp", "Max Flow", ["Flow", "GomoryHu"]),
         ("graphs/min_cost_flow.cpp", "Min-Cost Flow", ["MinCostFlow"]),
         ("graphs/matching.cpp", "Matching", ["HopcroftKarp", "hungarian", "Blossom", "stable_marriage"]),
-        ("graphs/trees.cpp", "Trees", ["BinaryLift", "LCA", "HLD", "CentroidDecomp", "TreeCanon", "tree_diameter",
-                                       "dsu_on_tree", "virtual_tree"]),
+        ("graphs/trees.cpp", "Trees", ["BinaryLift", "LCA", "HLD", "CentroidDecomp", "NearestPainted", "TreeCanon",
+                                       "tree_diameter", "dsu_on_tree", "virtual_tree"]),
         # MaxDist and PathComposite are further examples, left out
         ("graphs/rerooting.cpp", "Rerooting", ["SumDist", "rerooting"]),
         ("graphs/link_cut_tree.cpp", "Link-Cut Tree", ["LinkCutTree"]),
     ]),
     ("Strings", [
-        ("strings/strings.cpp", "Strings", ["prefix_function", "kmp", "Booth", "z_function", "Trie",
+        ("strings/strings.cpp", "Strings", ["prefix_function", "kmp", "min_rotation", "z_function", "Trie",
                                             "PersistentXorTrie", "SuffixArray", "AhoCorasick", "Eertree",
                                             "RollingHash", "manacher", "SuffixAutomaton"]),
     ]),
     ("Math", [
         ("math/modint.cpp", "ModInt", ["ModInt", "mint"]),
-        ("math/number_theory.cpp", "Number Theory", ["binexp", "modinv_p", "extended_euclidean", "modinv",
-                                                     "discrete_log", "is_prime", "sieve", "sum_of_divisors",
+        ("math/number_theory.cpp", "Number Theory", ["binexp", "mul_mod", "pow_mod", "isqrt", "modinv_p",
+                                                     "extended_euclidean", "modinv", "discrete_log", "is_prime", "sieve", "sum_of_divisors",
                                                      "miller_rabin", "mobius_sieve", "gcd_subset_count",
                                                      "divisor_transform", "gcd_convolution", "totient", "mod_solver",
                                                      "diophantine", "crt", "super_crt", "josephus", "spf_sieve",
                                                      "factorize_spf", "pollard_rho", "factorize", "primitive_root",
                                                      "floor_sum", "mod_sqrt", "kth_root_floor", "kth_root_mod",
                                                      "bernoulli", "tetration", "count_squarefree"]),
-        ("math/combinatorics.cpp", "Combinatorics", ["binexp", "modinv_p", "comb", "init_fac", "comb_f", "comb_m",
+        ("math/combinatorics.cpp", "Combinatorics", ["binexp", "C_exact", "Comb", "C_small_k",
                                                      "factorial", "lucas", "CombAny", "OrderTree",
                                                      "perm_to_factoradic", "factoradic_to_perm", "kth_permutation"]),
         ("math/matrix.cpp", "Matrix", ["Matrix"]),
@@ -94,8 +94,7 @@ SECTIONS = [
                                                        "count_spanning_trees", "XorBasis"]),
         ("math/fft.cpp", "FFT / NTT", ["fft", "multiply", "binexp", "NTT", "garner", "convolution_any_mod",
                                        "convolution_mod_2_64"]),
-        # its copy of mod_sqrt is left out, Number Theory prints it
-        ("math/polynomial.cpp", "Polynomials", ["binexp", "NTT", "Poly", "poly_divide_real", "berlekamp_massey",
+        ("math/polynomial.cpp", "Polynomials", ["binexp", "Poly", "poly_divide_real", "berlekamp_massey",
                                                 "kth_term", "kth_term_ntt", "bernoulli_ntt", "bell_ntt",
                                                 "shift_samples", "FactorialMod", "lagrange", "lagrange_consecutive"]),
         ("math/bitmask.cpp", "Bitmask Transforms", ["sos_subset", "sos_superset", "xor_transform", "pad_to_power",
@@ -106,7 +105,7 @@ SECTIONS = [
                                                "proj_line", "proj_seg", "dist_pt_line", "line_inter",
                                                "circle_line_inter", "circle_circle_inter", "polygon_area",
                                                "triangle_area", "cyclic_quad_area", "polygon_centroid", "convex_hull",
-                                               "on_polygon", "in_polygon", "cut_polygon", "bary", "trilinear",
+                                               "in_polygon", "cut_polygon", "bary", "trilinear",
                                                "centroid", "circumcenter", "orthocenter", "incenter", "inradius",
                                                "excenter", "brocard", "symmedian", "convex_polygon_inter",
                                                "lattice_boundary", "lattice_interior", "min_enclosing_circle",
@@ -117,9 +116,8 @@ SECTIONS = [
                                                "polygon_union_area"]),
     ]),
     ("DP and Search", [
-        # main is the binary search snippet
         ("dp_search/binary_ternary_search.cpp", "Binary and Ternary Search", [
-            "ternary_search_int", "ternary_search_real", "main"]),
+            "first_true", "ternary_search_int", "ternary_search_real"]),
         ("dp_search/dp_optimizations.cpp", "DP Optimizations", ["LineContainer", "LiChao", "PersistentLiChao",
                                                                 "dnc_opt", "knuth_opt"]),
     ]),
@@ -217,6 +215,21 @@ def keep_only(text, wanted, fname):
     if missing:
         sys.exit(f"error: {fname} has no top-level {', '.join(missing)} (listed in SECTIONS)")
     return "\n".join(head + [l for b in kept for l in b]).strip("\n") + "\n"
+
+
+def drop_memory(text):
+    """Remove the "// memory:" doc lines (and their indented continuation lines); the templates keep them."""
+    out, skipping = [], False
+    for line in text.splitlines():
+        body = line.lstrip()
+        if body.startswith("// memory:"):
+            skipping = True
+            continue
+        if skipping and body.startswith("//         "):
+            continue
+        skipping = False
+        out.append(line)
+    return "\n".join(out) + "\n"
 
 
 def compact(text):
@@ -336,6 +349,8 @@ def build_tex():
                 if not only:
                     sys.exit(f"error: {fname} in SECTIONS needs the list of names to print")
                 code = keep_only(code, only, fname)
+            if fname != HEADER_FILE:
+                code = drop_memory(code)
             if COMPACT and fname != HEADER_FILE:
                 code = compact(code)
             if CONDENSE and fname != HEADER_FILE:
