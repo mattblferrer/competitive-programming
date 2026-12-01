@@ -65,7 +65,6 @@ struct LineContainer {
 // Li Chao tree on integer x in [lo, hi], nodes are created as needed so the range can be large
 // MAX = false keeps minimums, true keeps maximums; all line values on [lo, hi] must fit in ll and stay below INF
 //   LiChao(lo, hi)            empty tree on [lo, hi], O(1)
-//   insert(v, line, a, b)     insert a line into node v covering [a, b], O(log(hi - lo))
 //   add(m, b)                 add y = m * x + b for all x, O(log(hi - lo))
 //   add_segment(l, r, m, b)   add y = m * x + b only for x in [l, r], O(log^2(hi - lo))
 //   query(x)                  best value at x, INF (-INF if MAX) if no line covers x, O(log(hi - lo))
@@ -86,7 +85,7 @@ struct LiChao {
         return t.size() - 1;
     }
 
-    void insert(int v, Line nw, ll a, ll b) {
+    void insert(int v, Line nw, ll a, ll b) {  // insert a line into node v, which covers [a, b]
         while (true) {
             ll m = a + (b - a) / 2;
             bool left = nw.eval(a) < t[v].line.eval(a);
