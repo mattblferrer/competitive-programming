@@ -20,6 +20,7 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
+using ull = unsigned long long;
 
 // Floyd's cycle finding on x0, f(x0), f(f(x0)), ...: returns {mu, lambda} (tail length, cycle length), O(mu + lambda)
 template <class T, class F>
@@ -130,8 +131,8 @@ ll next_bit_perm(ll x) {
 
 // true if x is a perfect square, O(1)
 bool is_square(ll x) {
-    static const unsigned long long M = [] {
-        unsigned long long m = 0;
+    static const ull M = [] {
+        ull m = 0;
         for (int i = 0; i < 64; i++) m |= 1ULL << (63 - (i * i) % 64);
         return m;
     }();  // bit 63 - r is set iff r is a square mod 64
@@ -143,7 +144,7 @@ bool is_square(ll x) {
     x >>= c;
     if ((x & 7) != 1) return false;
     ll r = llroundl(sqrtl(x));
-    return (unsigned long long)r * r == (unsigned long long)x;
+    return (ull)r * r == (ull)x;
 }
 
 // numeric integral of f over [a, b] by Simpson's rule, O(steps); steps must be even

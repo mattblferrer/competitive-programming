@@ -893,7 +893,7 @@ vector<pair<int, int>> delaunay_edges(const vector<PointI> &pts) {
         return (i128)(p[b].x - p[a].x) * (p[c].y - p[a].y) - (i128)(p[b].y - p[a].y) * (p[c].x - p[a].x) > 0;
     };
     auto in_circle = [&](int a, int b, int c, int d) {  // d strictly inside the circle through ccw a, b, c
-        __int128 m[3][3];
+        i128 m[3][3];
         int q[3] = {a, b, c};
         for (int i = 0; i < 3; i++) {
             i128 x = p[q[i]].x - p[d].x, y = p[q[i]].y - p[d].y;

@@ -73,6 +73,7 @@ using ld = long double;
 using pll = pair<ll, ll>;
 using ull = unsigned long long;
 using i128 = __int128;
+using u128 = unsigned __int128;
 
 // a^b mod mod for b >= 0, O(log b); mod must be below ~3e9 so that a * a fits in ll (pow_mod below for any mod)
 ll binexp(ll a, ll b, ll mod) {
@@ -292,7 +293,7 @@ optional<pll> mod_solver(ll a, ll b, ll m) {
     if (b % g != 0) return nullopt;
     ll M = m / g;
     x = (x % M + M) % M;
-    return pll((__int128)x * (b / g) % M, M);
+    return pll((i128)x * (b / g) % M, M);
 }
 
 // integers x, y with a * x + b * y = c, nullopt if none; prefers y > 0, O(log min(|a|, |b|))
@@ -303,9 +304,9 @@ optional<pll> diophantine(ll a, ll b, ll c) {
     ll x, y, g = extended_euclidean(a, b, x, y);
     if (c % g != 0) return nullopt;
     ll m = llabs(a / g);
-    y = (__int128)((y % m + m) % m) * (((c / g) % m + m) % m) % m;
+    y = (i128)((y % m + m) % m) * (((c / g) % m + m) % m) % m;
     if (y == 0) y = m;
-    return pll((ll)(((__int128)c - (__int128)b * y) / a), y);
+    return pll((ll)(((i128)c - (i128)b * y) / a), y);
 }
 
 // solves x = b1 (mod m1), x = b2 (mod m2), m1, m2 > 0: returns {x, lcm}, nullopt if none;
@@ -316,8 +317,8 @@ optional<pll> crt(ll b1, ll m1, ll b2, ll m2) {
     ll p, q, g = extended_euclidean(m1, m2, p, q);
     if ((b2 - b1) % g != 0) return nullopt;
     ll step = m2 / g, M = m1 / g * m2;
-    ll t = (__int128)(((b2 - b1) / g) % step + step) * ((p % step + step) % step) % step;
-    return pll((ll)(((__int128)b1 + (__int128)m1 * t) % M), M);
+    ll t = (i128)(((b2 - b1) / g) % step + step) * ((p % step + step) % step) % step;
+    return pll((ll)(((i128)b1 + (i128)m1 * t) % M), M);
 }
 
 // solves x = b[i] (mod m[i]) for every i: returns {x, lcm}, nullopt if none, O(n log m)
@@ -390,7 +391,7 @@ ll pollard_rho(ll n) {
     static mt19937_64 gen(chrono::steady_clock::now().time_since_epoch().count());
     while (true) {
         ll c = gen() % (n - 1) + 1, y = gen() % n, x = y, ys = y, q = 1, g = 1;
-        auto f = [&](ll v) { return (ll)(((__int128)v * v + c) % n); };
+        auto f = [&](ll v) { return (ll)(((i128)v * v + c) % n); };
         for (ll r = 1; g == 1; r *= 2) {
             x = y;
             for (ll i = 0; i < r; i++) y = f(y);
@@ -718,14 +719,14 @@ ll totient_sum(ll n, ll mod) {
 // quotient rounded to the nearest Gaussian integer, so the remainder's norm at most halves;
 // components up to ~1e18, O(log)
 pll gaussian_gcd(pll x, pll y) {
-    auto rdiv = [](__int128 a, __int128 b) {  // nearest integer to a / b for b > 0
-        __int128 t = 2 * a + b, q = t / (2 * b);
+    auto rdiv = [](i128 a, i128 b) {  // nearest integer to a / b for b > 0
+        i128 t = 2 * a + b, q = t / (2 * b);
         return t % (2 * b) && t < 0 ? q - 1 : q;
     };
     while (y.first || y.second) {
-        __int128 n = (__int128)y.first * y.first + (__int128)y.second * y.second;
-        __int128 re = rdiv((__int128)x.first * y.first + (__int128)x.second * y.second, n);  // x * conj(y) / n
-        __int128 im = rdiv((__int128)x.second * y.first - (__int128)x.first * y.second, n);
+        i128 n = (i128)y.first * y.first + (i128)y.second * y.second;
+        i128 re = rdiv((i128)x.first * y.first + (i128)x.second * y.second, n);  // x * conj(y) / n
+        i128 im = rdiv((i128)x.second * y.first - (i128)x.first * y.second, n);
         pll r((ll)(x.first - (re * y.first - im * y.second)), (ll)(x.second - (re * y.second + im * y.first)));
         x = y;
         y = r;
@@ -740,8 +741,8 @@ pll gaussian_gcd(pll x, pll y) {
 vector<pll> two_square_sum(ll n) {
     if (n == 0) return {{0, 0}};
     auto mul = [](pll x, pll y) {
-        return pll((ll)((__int128)x.first * y.first - (__int128)x.second * y.second),
-                   (ll)((__int128)x.first * y.second + (__int128)x.second * y.first));
+        return pll((ll)((i128)x.first * y.first - (i128)x.second * y.second),
+                   (ll)((i128)x.first * y.second + (i128)x.second * y.first));
     };
     vector<pll> cur{{1, 0}};
     for (auto [p, e] : factorize(n)) {
@@ -851,7 +852,7 @@ ll multiplicative_sum(ll n, const vector<ll> &coef, F fpe, ll mod) {
     int nc = coef.size();
     ull M = mod, im = ~0ULL / M;
     auto red = [&](ull x) -> ull {  // x mod M for x < 2^63
-        ull r = x - (ull)((unsigned __int128)x * im >> 64) * M;
+        ull r = x - (ull)((u128)x * im >> 64) * M;
         return r >= M ? r - M : r;
     };
     auto sub = [&](ull x, ull y) { return x >= y ? x - y : x + M - y; };
@@ -942,7 +943,7 @@ pair<ll, vector<ll>> sqrt_cf(ll D) {
 // x + y sqrt(D) = (x1 + y1 sqrt(D))^k for k >= 1, the next one is {x x1 + D y y1, x y1 + y x1}
 // x can have about sqrt(D) digits: T = __int128 holds every D <= 1000, use BigInt (big_integer.cpp) above that,
 // O(period)
-template <class T = __int128>
+template <class T = i128>
 pair<T, T> pell(ll D, int sign = 1) {
     auto [a0, per] = sqrt_cf(D);
     int L = per.size();
@@ -1232,9 +1233,9 @@ vector<ll> hensel_roots(vector<ll> f, ll p, int k) {
     for (int i = 0; i < k; i++) M *= p;
     for (ll &c : f) c = (c % M + M) % M;
     vector<ll> df;
-    for (size_t i = 1; i < f.size(); i++) df.push_back((ll)((__int128)f[i] * i % M));
+    for (size_t i = 1; i < f.size(); i++) df.push_back((ll)((i128)f[i] * i % M));
     auto eval = [](const vector<ll> &g, ll x, ll mod) {
-        __int128 r = 0;
+        i128 r = 0;
         for (int i = (int)g.size() - 1; i >= 0; i--) r = (r * x + g[i]) % mod;
         return (ll)r;
     };

@@ -37,7 +37,7 @@ bitset<N> subset_sums(const vector<int> &w) {
 // for weight exactly j, start dp at -INF except dp[0] = 0 and skip -INF entries; O(n W)
 vector<ll> bounded_knapsack(const vector<int> &w, const vector<ll> &v, const vector<ll> &c, int W) {
     vector<ll> dp(W + 1, 0), nd(W + 1);
-    vector<pair<ll, ll>> dq(W + 1);  // {k', old[r + k' w] - k' v}, decreasing in value
+    vector<pll> dq(W + 1);  // {k', old[r + k' w] - k' v}, decreasing in value
     for (size_t i = 0; i < w.size(); i++) {
         for (int r = 0; r < w[i] && r <= W; r++) {
             int head = 0, tail = 0;

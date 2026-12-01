@@ -25,6 +25,8 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
+using ull = unsigned long long;
+using i128 = __int128;
 
 // NEEDS: binexp, mod_sqrt (math/number_theory.cpp), NTT (math/fft.cpp)
 ll binexp(ll a, ll b, ll mod);
@@ -170,7 +172,7 @@ struct Poly {
         }
         int t = 0;
         while (t < (int)a.size() && a[t] == 0) t++;
-        if (t == (int)a.size() || (__int128)t * k >= n) return res;
+        if (t == (int)a.size() || (i128)t * k >= n) return res;
         int m = n - t * k;  // a = c * x^t * b with b[0] == 1
         ll c = a[t], c_inv = binexp(c, MOD - 2, MOD);
         V b(m, 0);

@@ -24,6 +24,8 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
+using ull = unsigned long long;
+using u128 = unsigned __int128;
 
 // prefix function, O(n): pi[i] = length of the longest proper prefix of s[0..i] that is also a suffix
 vector<int> prefix_function(const string &s) {
@@ -491,14 +493,14 @@ struct Eertree {
 //   get(l, r)        hash of s[l..r), O(1)
 // memory: 2 (n + 1) ull (16 (n + 1) bytes)
 struct RollingHash {
-    static constexpr unsigned long long MOD = (1ULL << 61) - 1;
-    static inline unsigned long long base =
+    static constexpr ull MOD = (1ULL << 61) - 1;
+    static inline ull base =
         mt19937_64(chrono::steady_clock::now().time_since_epoch().count())() % (MOD - 1000) + 500;
-    vector<unsigned long long> h, pw;
+    vector<ull> h, pw;
 
-    static unsigned long long mul(unsigned long long a, unsigned long long b) {
-        unsigned __int128 t = (unsigned __int128)a * b;
-        unsigned long long x = (t & MOD) + (unsigned long long)(t >> 61);
+    static ull mul(ull a, ull b) {
+        u128 t = (u128)a * b;
+        ull x = (t & MOD) + (ull)(t >> 61);
         return x >= MOD ? x - MOD : x;
     }
 
@@ -510,8 +512,8 @@ struct RollingHash {
         }
     }
 
-    unsigned long long get(int l, int r) const {
-        unsigned long long x = h[r] + MOD - mul(h[l], pw[r - l]);
+    ull get(int l, int r) const {
+        ull x = h[r] + MOD - mul(h[l], pw[r - l]);
         return x >= MOD ? x - MOD : x;
     }
 };

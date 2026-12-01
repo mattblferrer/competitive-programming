@@ -7,6 +7,8 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 using ull = unsigned long long;
+using i128 = __int128;
+using u128 = unsigned __int128;
 
 // compile-time modulus: using mint = ModInt<1'000'000'007>;
 //   each modulus is its own type, so mixing two moduli is a compile error.
@@ -40,14 +42,14 @@ struct ModInt {
     static ll mul(ll a, ll b) {
         if constexpr (is_static) {
             if constexpr (MOD < (1LL << 31)) return a * b % MOD;
-            else return (__int128)a * b % MOD;
+            else return (i128)a * b % MOD;
         }
         else if (dyn < (1LL << 31)) {  // Barrett reduction, avoids slow % by a variable
             ull z = (ull)a * b;
-            ull x = (ull)(((unsigned __int128)z * im) >> 64), y = x * dyn;
+            ull x = (ull)(((u128)z * im) >> 64), y = x * dyn;
             return z - y + (z < y ? dyn : 0);
         }
-        else return (__int128)a * b % dyn;
+        else return (i128)a * b % dyn;
     }
 
     ModInt(ll v = 0): val(v % mod()) { if (val < 0) val += mod(); }

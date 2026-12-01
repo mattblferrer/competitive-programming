@@ -17,6 +17,7 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
+using ull = unsigned long long;
 
 // everything here works with T = ll or T = ModInt<MOD>; a.size() must be a power of 2 for the transforms
 
@@ -143,8 +144,8 @@ vector<ll> subset_convolution(const vector<ll> &a, const vector<ll> &b, ll mod) 
     for (int s = 0; s < N; s++) {
         unsigned *x = &f[(size_t)s * R], *y = &g[(size_t)s * R];
         for (int k = 0; k < R; k++) {
-            unsigned long long acc = 0;
-            for (int i = 0; i <= k; i++) acc = (acc + (unsigned long long)x[i] * y[k - i]) % m;
+            ull acc = 0;
+            for (int i = 0; i <= k; i++) acc = (acc + (ull)x[i] * y[k - i]) % m;
             prod[k] = acc;
         }
         copy(prod.begin(), prod.end(), x);
@@ -164,16 +165,16 @@ vector<ll> subset_exp(const vector<ll> &a, ll mod) {
     assert(N == (1 << n) && a[0] % mod == 0);
     unsigned m = mod;
     vector<unsigned> f((size_t)N * R), inv(R, 1), d(R);
-    for (int i = 2; i < R; i++) inv[i] = (unsigned long long)(m - m / i) * inv[m % i] % m;
+    for (int i = 2; i < R; i++) inv[i] = (ull)(m - m / i) * inv[m % i] % m;
     for (int s = 0; s < N; s++) f[(size_t)s * R + __builtin_popcount(s)] = a[s] % mod;
     ranked_zeta(f, R, m);
     for (int s = 0; s < N; s++) {
         unsigned *x = &f[(size_t)s * R];
-        for (int i = 0; i < R; i++) d[i] = (unsigned long long)x[i] * i % m;
+        for (int i = 0; i < R; i++) d[i] = (ull)x[i] * i % m;
         x[0] = 1;
         for (int k = 1; k < R; k++) {  // k g_k = sum of i f_i g_(k - i), in place since f_k is only read via d
-            unsigned long long acc = 0;
-            for (int i = 1; i <= k; i++) acc = (acc + (unsigned long long)d[i] * x[k - i]) % m;
+            ull acc = 0;
+            for (int i = 1; i <= k; i++) acc = (acc + (ull)d[i] * x[k - i]) % m;
             x[k] = acc * inv[k] % m;
         }
     }
@@ -191,7 +192,7 @@ vector<ll> subset_log(const vector<ll> &a, ll mod) {
     assert(N == (1 << n) && a[0] % mod == 1);
     unsigned m = mod;
     vector<unsigned> f((size_t)N * R), inv(R, 1), F(R);
-    for (int i = 2; i < R; i++) inv[i] = (unsigned long long)(m - m / i) * inv[m % i] % m;
+    for (int i = 2; i < R; i++) inv[i] = (ull)(m - m / i) * inv[m % i] % m;
     for (int s = 0; s < N; s++) f[(size_t)s * R + __builtin_popcount(s)] = a[s] % mod;
     ranked_zeta(f, R, m);
     for (int s = 0; s < N; s++) {
@@ -199,11 +200,11 @@ vector<ll> subset_log(const vector<ll> &a, ll mod) {
         copy(x, x + R, F.begin());
         x[0] = 0;
         for (int k = 1; k < R; k++) {  // x[i] holds i g_i: k g_k = k f_k - sum of i g_i f_(k - i), 0 < i < k
-            unsigned long long acc = 0;
-            for (int i = 1; i < k; i++) acc = (acc + (unsigned long long)x[i] * F[k - i]) % m;
-            x[k] = ((unsigned long long)F[k] * k + m - acc) % m;
+            ull acc = 0;
+            for (int i = 1; i < k; i++) acc = (acc + (ull)x[i] * F[k - i]) % m;
+            x[k] = ((ull)F[k] * k + m - acc) % m;
         }
-        for (int k = 1; k < R; k++) x[k] = (unsigned long long)x[k] * inv[k] % m;
+        for (int k = 1; k < R; k++) x[k] = (ull)x[k] * inv[k] % m;
     }
     ranked_zeta(f, R, m, true);
     vector<ll> b(N);
