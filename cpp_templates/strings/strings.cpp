@@ -1,7 +1,7 @@
 // Contents
 //   prefix_function       prefix function, O(n)
 //   kmp                   start indices of all occurrences of f in s, O(|s| + |f|)
-//   Booth                 Booth's algorithm for the lexicographically smallest rotation in O(n)
+//   min_rotation          start of the lexicographically smallest rotation, O(n)
 //   z_function            Z function, O(n): z[i] = length of the longest common prefix of s and s[i..]; z[0] = n
 //   Trie                  trie over sequences of any comparable type, L = sequence length
 //   PersistentXorTrie     persistent binary trie
@@ -46,31 +46,23 @@ vector<int> kmp(const string &s, const string &f) {
     return ans;
 }
 
-// Booth's algorithm for the lexicographically smallest rotation in O(n)
-//   Booth(s)   stores s, O(n)
-//   run()      start index of the lexicographically smallest rotation of s, O(n)
-struct Booth {
-    string s;
-    Booth(const string &s): s(s) {}
-    int run() {
-        string s = this->s + this->s;
-        int n = s.length(), i, j, k = 0;
-        vector<int> f(n, -1);
-        for (j = 1; j < n; j++) {
-            i = f[j - k - 1];
-            while (i != -1 && s[j] != s[k + i + 1]) {
-                if (s[j] < s[k + i + 1]) k = j - i - 1;
-                i = f[i];
-            }
-            if (i == -1 && s[j] != s[k + i + 1]) {
-                if (s[j] < s[k + i + 1]) k = j;
-                f[j - k] = -1;
-            }
-            else f[j - k] = i + 1;
+// start of the lexicographically smallest rotation of s (the smallest such start if several), O(n)
+// i and j are the best two candidate starts; comparing their rotations up to the first difference at offset k rules
+// out the worse one and the k starts after it, since each of those loses to a start after the better one
+int min_rotation(const string &s) {
+    int n = s.size(), i = 0, j = 1, k = 0;
+    while (i < n && j < n && k < n) {
+        char a = s[(i + k) % n], b = s[(j + k) % n];
+        if (a == b) {
+            k++;
+            continue;
         }
-        return k;
+        (a > b ? i : j) += k + 1;
+        if (i == j) j++;
+        k = 0;
     }
-};
+    return min(i, j);
+}
 
 // Z function, O(n): z[i] = length of the longest common prefix of s and s[i..]; z[0] = n
 vector<int> z_function(const string &s) {
