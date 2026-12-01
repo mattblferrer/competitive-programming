@@ -185,6 +185,7 @@ struct XorTrie {
     vector<array<int, 3>> t{{0, 0, 0}};  // {child 0, child 1, count}; node 0 is the root
 
     void add(ll x, int d) {
+        assert(d > 0 || count(x) > 0);  // erase needs x present
         int v = 0;
         t[0][2] += d;
         for (int i = BITS - 1; i >= 0; i--) {
