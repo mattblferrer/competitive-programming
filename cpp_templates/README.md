@@ -7,7 +7,7 @@ Each folder is one chapter of the notebook; the contest template `new_file.cpp` 
 - [Data Structures](#data-structures): [`dsu.cpp`](data_structures/dsu.cpp), [`fenwick.cpp`](data_structures/fenwick.cpp), [`sparse_table.cpp`](data_structures/sparse_table.cpp), [`segment_tree.cpp`](data_structures/segment_tree.cpp), [`wavelet.cpp`](data_structures/wavelet.cpp), [`treap.cpp`](data_structures/treap.cpp), [`offline.cpp`](data_structures/offline.cpp), [`misc.cpp`](data_structures/misc.cpp), [`monoids.cpp`](data_structures/monoids.cpp), [`persistent_segment_tree.cpp`](data_structures/persistent_segment_tree.cpp)
 - [Graphs](#graphs): [`shortest_paths.cpp`](graphs/shortest_paths.cpp), [`scc.cpp`](graphs/scc.cpp), [`biconnected.cpp`](graphs/biconnected.cpp), [`euler.cpp`](graphs/euler.cpp), [`spanning_trees.cpp`](graphs/spanning_trees.cpp), [`dominator_tree.cpp`](graphs/dominator_tree.cpp), [`np_hard.cpp`](graphs/np_hard.cpp), [`k_shortest_paths.cpp`](graphs/k_shortest_paths.cpp), [`flows.cpp`](graphs/flows.cpp), [`min_cost_flow.cpp`](graphs/min_cost_flow.cpp), [`matching.cpp`](graphs/matching.cpp), [`trees.cpp`](graphs/trees.cpp), [`rerooting.cpp`](graphs/rerooting.cpp), [`link_cut_tree.cpp`](graphs/link_cut_tree.cpp), [`euler_tour_tree.cpp`](graphs/euler_tour_tree.cpp), [`cycles.cpp`](graphs/cycles.cpp), [`triangles.cpp`](graphs/triangles.cpp)
 - [Strings](#strings): [`strings.cpp`](strings/strings.cpp)
-- [Math](#math): [`modint.cpp`](math/modint.cpp), [`number_theory.cpp`](math/number_theory.cpp), [`combinatorics.cpp`](math/combinatorics.cpp), [`matrix.cpp`](math/matrix.cpp), [`linear_algebra.cpp`](math/linear_algebra.cpp), [`fft.cpp`](math/fft.cpp), [`polynomial.cpp`](math/polynomial.cpp), [`bitmask.cpp`](math/bitmask.cpp), [`big_integer.cpp`](math/big_integer.cpp), [`hex_big_integer.cpp`](math/hex_big_integer.cpp), [`int128.cpp`](math/int128.cpp), [`simplex.cpp`](math/simplex.cpp)
+- [Math](#math): [`modint.cpp`](math/modint.cpp), [`number_theory.cpp`](math/number_theory.cpp), [`combinatorics.cpp`](math/combinatorics.cpp), [`matrix.cpp`](math/matrix.cpp), [`linear_algebra.cpp`](math/linear_algebra.cpp), [`fft.cpp`](math/fft.cpp), [`polynomial.cpp`](math/polynomial.cpp), [`bitmask.cpp`](math/bitmask.cpp), [`big_integer.cpp`](math/big_integer.cpp), [`int128.cpp`](math/int128.cpp), [`simplex.cpp`](math/simplex.cpp)
 - [Geometry](#geometry): [`geometry.cpp`](geometry/geometry.cpp)
 - [DP and Search](#dp-and-search): [`binary_ternary_search.cpp`](dp_search/binary_ternary_search.cpp), [`dp_optimizations.cpp`](dp_search/dp_optimizations.cpp), [`digit_dp.cpp`](dp_search/digit_dp.cpp), [`knapsack.cpp`](dp_search/knapsack.cpp), [`profile_dp.cpp`](dp_search/profile_dp.cpp)
 - [Miscellaneous](#miscellaneous): [`sat.cpp`](misc/sat.cpp), [`dlx.cpp`](misc/dlx.cpp), [`misc.cpp`](misc/misc.cpp)
@@ -26,8 +26,8 @@ Contest starting template: includes, type aliases, constants, `dbg` macro and a 
 | `rnd_array` | n random integers in [lo, hi], O(n) |
 | `rnd_perm` | random permutation of 1..n, O(n) |
 | `rnd_string` | random string of length n using the first k lowercase letters, O(n) |
-| `rnd_tree` | random tree on vertices 1..n as n - 1 edges; shape 0 = uniform parents, 1 = path |
-| `rnd_graph` | random simple graph on vertices 1..n with m edges (no loops or repeats) |
+| `rnd_tree` | random tree on vertices 1..n as n - 1 edges; shape 0 = uniform parents, 1 = path, 2 = star, 3 = long and thin, O(n) |
+| `rnd_graph` | random simple graph on vertices 1..n with m edges (no loops or repeats), connected if asked |
 
 ### [`contest/safe_hash.cpp`](contest/safe_hash.cpp)
 
@@ -61,17 +61,18 @@ crashes or times out, printing the transcript of the exchange.
 | `DSU` | disjoint set union with path compression and union by size |
 | `PotentialDSU` | DSU with potentials: value(u) - value(v) under constraints, for any additive group |
 | `PersistentArray` | persistent array (path-copied segment tree), O(log n) get and set |
-| `PersistentDSU` | persistent DSU: every merge makes a new version, O(log^2 n) per operation |
-| `RollbackDSU` | DSU with undo, example structure for OfflineDynamic below; D needs Op, snapshot() |
+| `PersistentDSU` | persistent DSU: every unite makes a new version, O(log^2 n) per operation |
+| `RollbackDSU` | DSU with undo (no path compression); also the example structure for OfflineDynamic below |
 | `SumDSU` | RollbackDSU with component sums and point adds, for OfflineDynamic |
-| `OfflineDynamic` | segment tree over time |
+| `OfflineDynamic` | segment tree over time: apply each operation only while it is active, answer offline |
 
 ### [`data_structures/fenwick.cpp`](data_structures/fenwick.cpp)
 
 | Name | Description |
 | --- | --- |
-| `Fenwick` | Fenwick tree (0-indexed) |
-| `RangeFenwick` | Fenwick tree with range update, point query (0-indexed) |
+| `Fenwick` | Fenwick tree (0-indexed): point add, prefix / range sum |
+| `RangeAddFenwick` | Fenwick tree with range add, point query (0-indexed) |
+| `RangeSumFenwick` | Fenwick tree with range add, range sum (0-indexed) |
 | `Fenwick2D` | 2D Fenwick tree over points known in advance: point add, rectangle sum |
 | `rect_add_rect_sum` | offline rectangle adds, then rectangle sums, mod a modulus (sweep with Fenwick trees), O((n + q) log n) |
 
@@ -79,7 +80,6 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `MinOp` | example idempotent op (min) for SparseTable |
 | `SparseTable` | static range query for idempotent ops (min, max, gcd), O(1) |
 | `SparseTable2D` | static rectangle query for idempotent ops |
 
@@ -88,13 +88,11 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `Monoid` | example monoid (sum) for SegTree |
-| `SegTree` | iterative segment tree, point update, query on [l, r) |
+| `SegTree` | iterative segment tree, point update, query on [l, r), binary search on prefix folds |
 | `Spec` | example lazy spec (range add, range sum) for LazySegTree |
-| `LazySegTree` | lazy segment tree (iterative), range update and query on [l, r) |
-| `MinCount` | copy of MinCount from monoids.cpp, for rect_union_area |
-| `AddMinCount` | copy of AddMinCount from monoids.cpp, for rect_union_area |
+| `LazySegTree` | lazy segment tree (iterative), range update and query on [l, r), binary search on prefix folds |
 | `rect_union_area` | area of the union of axis-parallel rectangles, O(n log n) |
-| `SegTree2D` | 2D segment tree (iterative), point update |
+| `SegTree2D` | 2D segment tree (iterative), point update, query on [r1, r2) x [c1, c2) |
 | `DynamicSegTree` | implicit segment tree on any integer range [lo, hi) |
 | `SegTreeBeats` | segment tree beats on [l, r): range chmin, chmax and add with sum, max and min queries |
 | `SortableSegTree` | sequence of (key, value) pairs: point set, sort a range by key, fold a range |
@@ -105,7 +103,7 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `WaveletMatrix` | wavelet matrix: static order statistics on subarrays, online; values can be any integers |
-| `MergeSortTree` | merge sort tree: static counting of values in a range, online |
+| `MergeSortTree` | merge sort tree: static counting of values in a range, online (an easy-to-edit base) |
 
 ### [`data_structures/treap.cpp`](data_structures/treap.cpp)
 
@@ -118,11 +116,11 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `binexp` | a^b mod mod, O(log b) |
 | `hilbert_order` | position of (x, y) along a Hilbert curve of order pow; requires x, y < 2^pow, O(pow) |
-| `mo` | Mo's algorithm with Hilbert ordering; queries are {l, r} over [l, r) |
+| `mo` | Mo's algorithm with Hilbert ordering; queries are {l, r} over [l, r); add / remove can be told which end of the window moved |
 | `range_inversions` | number of inversions in each a[l, r), using mo above and a Fenwick tree |
 | `binomial_prefix_sums` | sum of C(n, i) over i <= k for each query {n, k}, Mo's algorithm on the points (n, k) |
+| `CDQOp` | an update or query for cdq_dominance |
 | `cdq_dominance` | offline 2D dominance sums with point updates (CDQ divide and conquer), O(n log^2 n) |
 | `mo_updates` | Mo's algorithm with point updates; queries are {l, r, t} over [l, r) after t updates, O(n^(5/3)) |
 | `mo_tree` | Mo's algorithm on tree paths; queries are {u, v}, over the vertices of the path u - v |
@@ -168,9 +166,7 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `Monoid` | example monoid (sum) for PersistentSegTree |
 | `PersistentSegTree` | persistent segment tree, point update, query on [l, r) |
-| `Spec` | example lazy spec (range add, range sum) for PersistentLazySegTree |
 | `PersistentLazySegTree` | persistent lazy segment tree, range update and query on [l, r) |
 | `LeqCounter` | counts and sums the values <= x in any subarray, online; values can be any integers |
 | `UniqueCounter` | counts distinct values in any subarray, online; uses LeqCounter above |
@@ -182,9 +178,10 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `topo_sort` | Kahn's algorithm, O(V + E); returns vertices in topological order |
-| `BellmanFord` | single-source shortest paths, negative weights allowed |
-| `FloydWarshall` | all-pairs shortest paths; adj[i][j] = weight, 0 means no edge |
-| `Dijkstra` | single-source shortest paths, non-negative weights only |
+| `dijkstra` | single-source shortest paths and parents, non-negative weights only, O((V + E) log E) |
+| `get_path` | vertices of the path from the source to t, from the parents of dijkstra / bellman_ford |
+| `bellman_ford` | single-source shortest paths with negative weights; -INF where a negative cycle leads, O(VE) |
+| `floyd_warshall` | all-pairs shortest paths from {u, v, w} edges; -INF through a negative cycle, O(n^3) |
 | `zero_one_bfs` | shortest paths from s when every edge weight is 0 or 1 (0-1 BFS), INF if unreachable |
 | `min_mean_cycle` | smallest average edge weight over all directed cycles (Karp) |
 
@@ -213,9 +210,9 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `kruskal` | minimum spanning forest (Kruskal), edges are {w, u, v} |
+| `kruskal` | minimum spanning forest (Kruskal), edges are {u, v, w} |
 | `Arborescence` | minimum spanning arborescence (Chu-Liu/Edmonds) |
-| `manhattan_mst_edges` | at most 4n candidate edges {w, i, j} containing a Manhattan MST; pass them to kruskal |
+| `manhattan_mst_edges` | at most 4n candidate edges {i, j, w} containing a Manhattan MST; pass them to kruskal |
 
 ### [`graphs/dominator_tree.cpp`](graphs/dominator_tree.cpp)
 
@@ -269,9 +266,10 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `BinaryLift` | binary lifting on a rooted tree, 0-indexed |
-| `LCA` | lowest common ancestor with O(1) queries (sparse table over DFS order), 0-indexed |
+| `LCA` | lowest common ancestor and distance with O(1) queries (sparse table over DFS order) |
 | `HLD` | heavy-light decomposition, 0-indexed |
-| `CentroidDecomp` | centroid decomposition, 0-indexed; example use: nearest painted vertex |
+| `CentroidDecomp` | centroid decomposition, 0-indexed: centroid tree parents and centroid ancestors |
+| `NearestPainted` | CentroidDecomp example: distance to the nearest painted vertex, online |
 | `TreeCanon` | tree isomorphism by canonical ids (AHU); compare ids from the same TreeCanon object |
 | `tree_diameter` | diameter of a weighted tree; returns {length, path} |
 | `dsu_on_tree` | small-to-large on a tree (DSU on tree / sack) |
@@ -324,19 +322,11 @@ crashes or times out, printing the transcript of the exchange.
 | --- | --- |
 | `prefix_function` | prefix function, O(n) |
 | `kmp` | start indices of all occurrences of f in s, O(\|s\| + \|f\|) |
-| `Booth` | Booth's algorithm for the lexicographically smallest rotation in O(n) |
+| `min_rotation` | start of the lexicographically smallest rotation, O(n) |
 | `z_function` | Z function, O(n): z[i] = length of the longest common prefix of s and s[i..]; z[0] = n |
 | `Trie` | trie over sequences of any comparable type, L = sequence length |
 | `PersistentXorTrie` | persistent binary trie |
 | `XorTrie` | binary trie over a multiset: insert, erase, min and max xor |
-| `SuffixArray` | suffix array and LCP array |
-| `longest_common_substring` | {i, j, len}: a longest common substring s.substr(i, len) == t.substr(j, len), O(n log n) |
-| `AhoCorasick` | Aho-Corasick automaton: KMP for many patterns over the alphabet [BASE, BASE + ALPHA) |
-| `Eertree` | palindromic tree (eertree) over lowercase letters |
-| `RollingHash` | polynomial rolling hash mod 2^61 - 1 with a random base |
-| `manacher` | Manacher's algorithm, O(n); returns {d1, d2} |
-| `SuffixAutomaton` | suffix automaton over lowercase letters |
-| `lyndon_factorization` | Lyndon factorization (Duval): boundaries of the factors, which are nonincreasing Lyndon words, O(n) |
 
 ## Math
 
@@ -350,13 +340,16 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `binexp` | a^b mod mod, O(log b) |
+| `binexp` | a^b mod mod for mod below ~3e9 (a * a must fit in ll), O(log b) |
+| `mul_mod` | a * b mod m for any m fitting in ll (via __int128), O(1) |
+| `pow_mod` | a^b mod m for any m fitting in ll (via __int128), O(log b) |
+| `isqrt` | floor(sqrt(n)) for n >= 0, O(1) |
 | `modinv_p` | inverse of a mod prime p (Fermat), O(log p) |
 | `extended_euclidean` | returns g = gcd(a, b) and sets x, y so that ax + by = g, O(log min(a, b)) |
 | `modinv` | inverse of a mod any modulus, -1 if gcd(a, mod) != 1, O(log mod) |
 | `discrete_log` | smallest x >= 0 with a^x = b (mod m), -1 if none; baby-step giant-step, O(sqrt(m)) |
 | `is_prime` | trial-division primality test, O(sqrt(n)) |
-| `sieve` | Sieve of Eratosthenes: prime[i] for 0 <= i <= n, O(n log log n) |
+| `sieve` | Sieve of Eratosthenes: is_prime[i] for 0 <= i <= n, O(n log log n) |
 | `sum_of_divisors` | sum of the divisors of n, mod mod, O(sqrt(n)) |
 | `miller_rabin` | deterministic Miller-Rabin for any n fitting in ll, O(log n) multiplications |
 | `mobius_sieve` | Mobius function mu[0..n], O(n log log n) |
@@ -366,13 +359,13 @@ crashes or times out, printing the transcript of the exchange.
 | `totient` | Euler's totient phi(n), O(sqrt n) |
 | `mod_solver` | solves a * x = b (mod m), m > 0: returns {x, M} meaning all solutions are x mod M |
 | `diophantine` | integers x, y with a * x + b * y = c, nullopt if none; prefers y > 0 |
-| `crt` | solves x = b1 (mod m1), x = b2 (mod m2), m1, m2 > 0: returns {x, lcm}, nullopt if none |
+| `crt` | solves x = b1 (mod m1), x = b2 (mod m2), m1, m2 > 0: returns {x, lcm}, nullopt if none; also crt(b, m) for a whole list of congruences |
 | `super_crt` | solves a[i] * x = b[i] (mod m[i]) for every i |
 | `josephus` | survivor (0-indexed) among n people when every k-th is removed |
 | `spf_sieve` | smallest prime factor of every number up to n (linear sieve); spf[0] = spf[1] = 0, O(n) |
-| `factorize_spf` | prime factorization of x >= 1 as {prime, exponent} pairs in increasing order |
+| `factorize_spf` | prime factorization of x >= 1 (up to the sieve size) as {prime, exponent} pairs |
 | `pollard_rho` | a nontrivial factor of a composite n (Pollard's rho, Brent's variant) |
-| `factorize` | prime factors of n >= 1 in increasing order, with repeats; n can be any ll |
+| `factorize` | prime factorization of any n >= 1 fitting in ll as {prime, exponent} pairs (Pollard's rho) |
 | `primitive_root` | smallest primitive root mod prime m, any m fitting in ll; uses factorize above |
 | `floor_sum` | sum of floor((a * i + b) / m) for i in [0, n); m > 0, a and b can be negative, O(log m) |
 | `mod_sqrt` | a square root of a mod the prime p (Tonelli-Shanks), the smaller of the two |
@@ -391,7 +384,6 @@ crashes or times out, printing the transcript of the exchange.
 | `sb_ancestor` | ancestor of a/b at depth k in the Stern-Brocot tree (1/1 has depth 0), {-1, -1} if none, O(log) |
 | `rational_approx` | closest fractions <= x/y and >= x/y with numerator and denominator in [1, n], O(log) |
 | `multiplicative_sum` | sum of a multiplicative f over [1, n] mod any mod below ~3e9 (Min_25 sieve), f(p) a polynomial, n up to ~1e12 |
-| `isqrt` | floor(sqrt(n)) for n >= 0, O(1) |
 | `sqrt_cf` | continued fraction of sqrt(D): {a0, period}, O(period) |
 | `pell` | fundamental solution of x^2 - D y^2 = 1 (or -1) from the continued fraction of sqrt(D), O(period) |
 | `pell_general` | all solutions of x^2 - D y^2 = N with 0 <= x <= limit (Lagrange-Matthews-Mollin); uses pell |
@@ -413,12 +405,9 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `binexp` | a^b mod mod, O(log b) |
-| `modinv_p` | inverse of a mod prime p (Fermat), O(log p) |
-| `comb` | exact nCk without a modulus, O(k); n * C(n - 1, k - 1) must fit in ll |
-| `init_fac` | O(n) precompute factorials up to n; mod must be a prime > n |
-| `comb_f` | O(1) nCk mod p, requires init_fac(N, mod) with N >= n |
-| `comb_m` | O(k) nCk mod p without precomputation, useful when n is huge but k is small |
+| `C_exact` | exact nCk without a modulus, O(min(k, n - k)); C(n, k) * k must fit in ll |
+| `Comb` | factorial tables mod a prime: C(n, k), P(n, k), n!, 1 / n!, 1 / n in O(1) after O(n) |
+| `C_small_k` | nCk mod a prime p > k without tables, O(k), for huge n and small k |
 | `factorial` | exact n! without a modulus (overflows for n > 20), O(n) |
 | `lucas` | nCk mod a prime p (Lucas), O(p) once per p, then O(log_p n) per call |
 | `CombAny` | nCk mod any m (Granville + CRT), O(m) tables, then O(log n) per query per prime power |
@@ -433,27 +422,25 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `Matrix` | dense matrix with entries mod MOD |
+| `Matrix` | dense matrix over any ring T (ModInt, ll, double, a (min, +) semiring, ...): +, *, pow, matrix * vector |
 
 ### [`math/linear_algebra.cpp`](math/linear_algebra.cpp)
 
 | Name | Description |
 | --- | --- |
-| `binexp` | a^b mod mod, O(log b) |
 | `gauss_jordan` | reduces a to reduced row echelon form using its first cols columns, returns the rank |
 | `solve_linear` | solves A x = b; free variables are set to 0; returns false if there is no solution |
 | `gauss_jordan_mod` | reduces a to reduced row echelon form mod a prime p < 2^31 using its first cols columns |
 | `solve_linear_mod` | solves A x = b mod a prime p < 2^31; free variables are set to 0; also a basis of A x = 0 |
 | `inverse_mod` | inverse of a square matrix mod a prime p < 2^31; returns false if it is singular, O(n^3) |
-| `solve_xor` | solves A x = b over GF(2) (XOR equations) with m <= N variables |
-| `det_mod` | determinant of a square matrix mod a prime, O(n^3) |
+| `det_mod` | determinant of a square matrix mod a prime below ~3e9, O(n^3) |
 | `count_spanning_trees` | number of spanning trees of a multigraph mod a prime (Kirchhoff), O(n^3) |
 | `count_spanning_trees_directed` | number of spanning arborescences rooted at r of a directed multigraph mod a prime, O(n^3) |
 | `charpoly_mod` | characteristic polynomial det(xI - A) mod a prime (Hessenberg form), O(n^3) |
 | `BitMatrix` | n x m matrix over GF(2) with rows packed into 64-bit words; gauss gives the RREF |
 | `det_mod2` | determinant of a square matrix over GF(2), O(n^3 / 64) |
 | `inverse_mod2` | inverse of a square matrix over GF(2); false if it is singular, O(n^3 / 64) |
-| `solve_mod2` | solves A x = b over GF(2): one solution and a basis of A x = 0, O(n * m * rank / 64) |
+| `solve_mod2` | solves A x = b over GF(2) (XOR equations): one solution and a basis of A x = 0, O(n * m * rank / 64) |
 | `mul_mod2` | product of an n x m and an m x l matrix over GF(2), O(n * m * l / 64) |
 | `XorBasis` | XOR linear basis over values in [0, 2^BITS), BITS <= 62 |
 | `PrefixXorBasis` | XOR basis of every prefix: online max subset XOR / membership over a[l, r) |
@@ -464,8 +451,7 @@ crashes or times out, printing the transcript of the exchange.
 | --- | --- |
 | `fft` | in-place FFT (inverse FFT if invert, including the 1/n scaling) |
 | `multiply` | product of integer polynomials a and b, O((n + m) log(n + m)) |
-| `binexp` | a^b mod mod, O(log b) |
-| `NTT` | number theoretic transform, each MOD and ROOT pair is its own type |
+| `NTT` | number theoretic transform, each MOD and ROOT pair is its own type (998244353, 3 by default) |
 | `garner` | combine residues mod several primes into the value mod `mod` (0 means mod 2^64) |
 | `convolution_any_mod` | product of polynomials a and b mod any modulus below 2^31 |
 | `convolution_mod_2_64` | product of polynomials a and b mod 2^64 |
@@ -475,10 +461,7 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `binexp` | a^b mod mod, O(log b) |
-| `mod_sqrt` | a square root of a mod the prime p, -1 if none (copy of the Number Theory one) |
-| `NTT` | number theoretic transform, each MOD and ROOT pair is its own type |
-| `Poly` | polynomial operations mod MOD, using NTT above; a[i] is the coefficient of x^i |
+| `Poly` | polynomial operations mod MOD, using NTT; a[i] is the coefficient of x^i |
 | `poly_prod` | product f[0] * f[1] * ... * f[k - 1] mod MOD, divide and conquer, O(N log N log k) |
 | `poly_divide_real` | long division of real polynomials: returns {quotient, remainder} of a / b |
 | `berlekamp_massey` | shortest linear recurrence of s mod a prime (Berlekamp-Massey), O(n^2) |
@@ -517,13 +500,9 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `BigInt` | arbitrary-precision signed integer in base 1e9 limbs |
-
-### [`math/hex_big_integer.cpp`](math/hex_big_integer.cpp)
-
-| Name | Description |
-| --- | --- |
-| `HexBigInt` | arbitrary-precision signed hex integer in base 2^28 limbs (7 hex digits each) |
+| `BigIntBase` | arbitrary-precision signed integer in any radix (limbs of DIGITS digits) |
+| `BigInt` | BigIntBase<10, 9>: decimal, base 1e9 limbs |
+| `HexBigInt` | BigIntBase<16, 7>: hexadecimal, base 2^28 limbs |
 
 ### [`math/int128.cpp`](math/int128.cpp)
 
@@ -550,14 +529,14 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `Point` | 2D point / vector |
+| `PointT` | 2D point / vector over any number type: Point (long double) and PointI (ll, exact) |
 | `dot` | dot product, O(1) |
 | `cross` | cross product, O(1) |
 | `norm` | squared length, O(1) |
 | `abs` | length, O(1) |
 | `dist` | distance between a and b, O(1) |
 | `angle` | angle abc at b in radians, in [0, pi], O(1) |
-| `rotate` | rotate a counter-clockwise by d radians about pivot p, O(1) |
+| `rotate` | rotate a counter-clockwise by d radians about pivot (default the origin), O(1) |
 | `proj_line` | projection of p onto the line ab, O(1) |
 | `proj_seg` | closest point to p on the segment ab, O(1) |
 | `dist_pt_line` | distance from p to the line ax + by + c = 0, O(1) |
@@ -574,8 +553,7 @@ crashes or times out, printing the transcript of the exchange.
 | `cyclic_quad_area` | area of a cyclic quadrilateral (opposite angles sum to 180 degrees) from its side lengths (Brahmagupta), O(1) |
 | `polygon_centroid` | centroid (center of mass) of a simple polygon with nonzero area, O(n) |
 | `convex_hull` | convex hull in counter-clockwise order (monotone chain), O(n log n) |
-| `on_polygon` | true if q is on the boundary of polygon p, O(n) |
-| `in_polygon` | true if q is inside polygon p (for points on the boundary, use on_polygon), O(n) |
+| `in_polygon` | 1 if q is strictly inside polygon p, 0 if on its boundary, -1 if outside, O(n) |
 | `cut_polygon` | part of polygon p to the left of the directed line a -> b, O(n) |
 | `bary` | point with barycentric weights a, b, c in triangle ABC, O(1) |
 | `trilinear` | point with trilinear coordinates a : b : c in triangle ABC, O(1) |
@@ -588,21 +566,20 @@ crashes or times out, printing the transcript of the exchange.
 | `brocard` | first Brocard point of a triangle (CCW); swap B and C for the other one, O(1) |
 | `symmedian` | symmedian point of a triangle, O(1) |
 | `convex_polygon_inter` | intersection of two convex polygons as a convex polygon, O(nm + (n + m) log(n + m)) |
-| `lattice_boundary` | number of lattice points on the boundary of a polygon with integer vertices, O(n log C) |
-| `lattice_interior` | number of lattice points strictly inside a polygon with integer vertices (Pick's theorem), O(n log C) |
+| `lattice_boundary` | number of lattice points on the boundary of a polygon of PointI, O(n log C) |
+| `lattice_interior` | number of lattice points strictly inside a polygon of PointI (Pick's theorem), O(n log C) |
 | `min_enclosing_circle` | smallest circle containing all points, returned as {center, radius}, O(n) expected |
-| `furthest_pair` | two of the points at the largest distance (diameter, rotating calipers), n >= 1, O(n log n) |
+| `furthest_pair` | indices of two points at the largest distance (rotating calipers), n >= 2, O(n log n) |
 | `polygon_width` | smallest distance between two parallel lines containing all points between them (rotating calipers), O(n log n) |
-| `closest_pair` | two of the points at the smallest distance (line sweep), n >= 2, O(n log n) |
+| `closest_pair` | indices of two points at the smallest distance (line sweep), n >= 2, O(n log n) |
 | `any_seg_inter` | two segments that intersect, or {-1, -1} if no two do (Shamos-Hoey sweep), O(n log n) |
-| `KDTree` | 2D tree for nearest neighbor queries; the tree reorders its own copy of the points |
-| `Point3` | 3D point / vector with arithmetic, dot, cross, and length, O(1) each |
+| `KDTree` | 2D tree for nearest neighbor queries, answering with the indices of the points |
+| `Point3T` | 3D point / vector over any number type: Point3 (long double) and Point3I (ll, exact) |
 | `proj_plane` | projection of p onto the plane ax + by + cz + d = 0, O(1) |
 | `dist_pt_plane` | distance from p to the plane ax + by + cz + d = 0, O(1) |
 | `dist_line_3d` | distance between the 3D lines AB and CD, O(1) |
 | `great_circle_dist` | great-circle distance between two points given as latitude and longitude in degrees |
 | `great_circle_angle` | great-circle angle in radians between two 3D vectors, O(1) |
-| `Point3I` | 3D point with integer coordinates, for convex_hull_3d |
 | `Face` | triangular face of a 3D hull, for convex_hull_3d |
 | `convex_hull_3d` | 3D convex hull with integer coordinates, O(n^2) |
 | `in_convex` | true if q is inside or on the convex polygon h (strict hull in CCW order, at least 3 vertices), O(log n) |
@@ -611,8 +588,8 @@ crashes or times out, printing the transcript of the exchange.
 | `half_plane_intersection` | intersection of half-planes as a CCW polygon |
 | `polygon_union_area` | area of the union of simple polygons, each in CCW order |
 | `circle_union_area` | area of the union of circles {center, radius}, O(n^2 log n) |
-| `delaunay_edges` | Delaunay triangulation edges of integer points (they contain a Euclidean MST), O(n log n) |
-| `TriangleCounter` | number of points strictly inside triangles of given points, O(n^2 m) build, O(1) per query |
+| `delaunay_edges` | Delaunay triangulation edges of PointI points (they contain a Euclidean MST), O(n log n) |
+| `TriangleCounter` | number of PointI points strictly inside triangles of given points, O(n^2 m) build, O(1) per query |
 
 ## DP and Search
 
@@ -620,6 +597,7 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
+| `first_true` | first x in [lo, hi) where a monotone f is true (binary search), O(log(hi - lo)) calls |
 | `ternary_search_int` | smallest x in [lo, hi] minimizing f, O(log(hi - lo)) calls to f; f must fall, then rise |
 | `ternary_search_real` | x in [lo, hi] minimizing a real function that falls and then rises, O(iters) calls to f |
 | `parallel_binary_search` | for each query, the first step count after which check(i) holds, O(log steps) replays |
@@ -629,8 +607,8 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `LineContainer` | dynamic convex hull trick: add lines in any order, query at any x |
-| `LiChao` | Li Chao tree on integer x in [lo, hi] |
+| `LineContainer` | dynamic convex hull trick: add lines in any order, query at any x (min by default) |
+| `LiChao` | Li Chao tree on integer x in [lo, hi] (min by default) |
 | `PersistentLiChao` | persistent Li Chao tree for minimum queries on integer x in [lo, hi] |
 | `dnc_opt` | divide and conquer DP optimization |
 | `knuth_opt` | Knuth optimization, O(n^2) |
@@ -667,7 +645,7 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `SAT` | SAT solver (DPLL with watched literals); variables are 1..n, literal -x means "not x" |
+| `SAT` | SAT solver (DPLL with watched literals); variables are 0..n-1, a literal is {var, value} |
 
 ### [`misc/dlx.cpp`](misc/dlx.cpp)
 
