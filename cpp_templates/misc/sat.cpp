@@ -1,5 +1,5 @@
 // Contents
-//   SAT             SAT solver (DPLL with watched literals); variables are 1..n, literal -x means "not x"
+//   SAT             SAT solver (DPLL with watched literals); variables are 0..n-1, a literal is {var, value}
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -7,13 +7,12 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// SAT solver (DPLL with watched literals); variables are 1..n, literal -x means "not x"; exponential in the worst case
+// SAT solver (DPLL with watched literals); exponential in the worst case
+// variables are 0..n-1 and a literal {a, fa} means "a == fa", as in TwoSat (scc.cpp)
 //   var()            create a new variable and return it, O(1)
-//   clause(vars)     require at least one literal in vars to be true; call before solve, O(|vars| log |vars|)
-//   assume(x)        set literal index x and propagate, false on a conflict
-//   backtrack()      search over the remaining variables, true if satisfiable
+//   clause(lits)     require at least one of the literals {a, fa} to hold; call before solve, O(|lits| log |lits|)
 //   solve()          true if satisfiable, call at most once
-//   get_value(x)     value of variable x after a successful solve, O(1)
+//   get_value(a)     value of variable a after a successful solve, O(1)
 struct SAT {
     int n = 0;
     vector<int> cl, head, tail;
@@ -21,22 +20,20 @@ struct SAT {
     vector<pair<int, int>> trail;
     vector<vector<int>> watch, loc;
 
-    static int idx(int x) { return (abs(x) - 1) * 2 + (x > 0); }
+    int var() { return n++; }
 
-    int var() { return ++n; }
-
-    void clause(const vector<int> &vars) {
-        set<int> seen;
-        for (int v : vars) {
-            if (seen.count(idx(v) ^ 1)) return;  // always true
-            seen.insert(idx(v));
+    void clause(const vector<pair<int, bool>> &lits) {
+        set<int> seen;  // literal nodes 2 * a + fa
+        for (auto [a, fa] : lits) {
+            if (seen.count((2 * a + fa) ^ 1)) return;  // always true
+            seen.insert(2 * a + fa);
         }
         head.push_back(cl.size());
         for (int v : seen) cl.push_back(v);
         tail.push_back((int)cl.size() - 2);
     }
 
-    bool assume(int x) {
+    bool assume(int x) {  // set literal node x and propagate, false on a conflict
         if (val[x ^ 1]) return false;
         if (val[x]) return true;
         val[x] = true;
@@ -58,7 +55,7 @@ struct SAT {
         return true;
     }
 
-    bool backtrack() {
+    bool backtrack() {  // search over the remaining variables, true if satisfiable
         int v = trail.size(), x = -1;
         ll best = -1;
         for (int i = 0; i < n; i++) {
@@ -103,5 +100,5 @@ struct SAT {
         return backtrack();
     }
 
-    bool get_value(int x) const { return val[idx(x)]; }
+    bool get_value(int a) const { return val[2 * a + 1]; }
 };
