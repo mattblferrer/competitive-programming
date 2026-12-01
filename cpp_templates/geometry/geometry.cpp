@@ -1,5 +1,5 @@
 // Contents
-//   Point                    2D point / vector
+//   PointT                   2D point / vector over any number type: Point (long double) and PointI (ll, exact)
 //   dot                      dot product, O(1)
 //   cross                    cross product, O(1)
 //   norm                     squared length, O(1)
@@ -36,8 +36,8 @@
 //   brocard                  first Brocard point of a triangle (CCW); swap B and C for the other one, O(1)
 //   symmedian                symmedian point of a triangle, O(1)
 //   convex_polygon_inter     intersection of two convex polygons as a convex polygon, O(nm + (n + m) log(n + m))
-//   lattice_boundary         number of lattice points on the boundary of a polygon with integer vertices, O(n log C)
-//   lattice_interior         number of lattice points strictly inside a polygon with integer vertices (Pick's...
+//   lattice_boundary         number of lattice points on the boundary of a polygon of PointI, O(n log C)
+//   lattice_interior         number of lattice points strictly inside a polygon of PointI (Pick's theorem), O(n log C)
 //   min_enclosing_circle     smallest circle containing all points, returned as {center, radius}, O(n) expected
 //   furthest_pair            indices of two points at the largest distance (rotating calipers), n >= 2, O(n log n)
 //   polygon_width            smallest distance between two parallel lines containing all points between them...
@@ -50,7 +50,6 @@
 //   dist_line_3d             distance between the 3D lines AB and CD, O(1)
 //   great_circle_dist        great-circle distance between two points given as latitude and longitude in degrees
 //   great_circle_angle       great-circle angle in radians between two 3D vectors, O(1)
-//   Point3I                  3D point with integer coordinates, for convex_hull_3d
 //   Face                     triangular face of a 3D hull, for convex_hull_3d
 //   convex_hull_3d           3D convex hull with integer coordinates, O(n^2)
 //   in_convex                true if q is inside or on the convex polygon h (strict hull in CCW order, at least 3...
@@ -60,8 +59,9 @@
 //   half_plane_intersection  intersection of half-planes as a CCW polygon
 //   polygon_union_area       area of the union of simple polygons, each in CCW order
 //   circle_union_area        area of the union of circles {center, radius}, O(n^2 log n)
-//   delaunay_edges           Delaunay triangulation edges of integer points (they contain a Euclidean MST), O(n log n)
-//   TriangleCounter          number of points strictly inside triangles of given points, O(n^2 m) build, O(1) per query
+//   delaunay_edges           Delaunay triangulation edges of PointI points (they contain a Euclidean MST), O(n log n)
+//   TriangleCounter          number of PointI points strictly inside triangles of given points, O(n^2 m) build,
+//                            O(1) per query
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -72,37 +72,47 @@ using i128 = __int128;
 const ld PI = acosl(-1);
 const ld EPS = 1e-9;
 
-// 2D point / vector
+// 2D point / vector over T: Point (long double) for everything below, PointI (ll) for the exact integer functions
+// (lattice_*, delaunay_edges, TriangleCounter); dot, cross and norm work on both and stay exact on PointI
 //   +, -, * scalar, / scalar   vector arithmetic, O(1)
 //   ==, <                      exact comparisons (< is by x, then y), O(1)
-struct Point {
-    ld x, y;
-    Point(ld x = 0, ld y = 0): x(x), y(y) {}
-    Point operator+(const Point &o) const { return {x + o.x, y + o.y}; }
-    Point operator-(const Point &o) const { return {x - o.x, y - o.y}; }
-    Point operator*(ld k) const { return {x * k, y * k}; }
-    Point operator/(ld k) const { return {x / k, y / k}; }
-    bool operator==(const Point &o) const { return x == o.x && y == o.y; }
-    bool operator<(const Point &o) const { return x != o.x ? x < o.x : y < o.y; }
+template <class T>
+struct PointT {
+    T x, y;
+    PointT(T x = 0, T y = 0): x(x), y(y) {}
+    PointT operator+(const PointT &o) const { return {x + o.x, y + o.y}; }
+    PointT operator-(const PointT &o) const { return {x - o.x, y - o.y}; }
+    PointT operator*(T k) const { return {x * k, y * k}; }
+    PointT operator/(T k) const { return {x / k, y / k}; }
+    bool operator==(const PointT &o) const { return x == o.x && y == o.y; }
+    bool operator<(const PointT &o) const { return x != o.x ? x < o.x : y < o.y; }
 };
+using Point = PointT<ld>;
+using PointI = PointT<ll>;
 
 // dot product, O(1)
-ld dot(Point a, Point b) { return a.x * b.x + a.y * b.y; }
+template <class T>
+T dot(PointT<T> a, PointT<T> b) { return a.x * b.x + a.y * b.y; }
 
 // cross product, O(1)
-ld cross(Point a, Point b) { return a.x * b.y - a.y * b.x; }
+template <class T>
+T cross(PointT<T> a, PointT<T> b) { return a.x * b.y - a.y * b.x; }
 
 // cross product of b - a and c - a; positive if a, b, c turn counter-clockwise, O(1)
-ld cross(Point a, Point b, Point c) { return cross(b - a, c - a); }
+template <class T>
+T cross(PointT<T> a, PointT<T> b, PointT<T> c) { return cross(b - a, c - a); }
 
 // squared length, O(1)
-ld norm(Point a) { return dot(a, a); }
+template <class T>
+T norm(PointT<T> a) { return dot(a, a); }
 
 // length, O(1)
-ld abs(Point a) { return hypotl(a.x, a.y); }
+template <class T>
+ld abs(PointT<T> a) { return hypotl(a.x, a.y); }
 
 // distance between a and b, O(1)
-ld dist(Point a, Point b) { return abs(a - b); }
+template <class T>
+ld dist(PointT<T> a, PointT<T> b) { return abs(a - b); }
 
 // angle abc at b in radians, in [0, pi], O(1)
 ld angle(Point a, Point b, Point c) {
@@ -367,18 +377,16 @@ vector<Point> convex_polygon_inter(const vector<Point> &a, const vector<Point> &
 }
 
 // number of lattice points on the boundary of a polygon with integer vertices, O(n log C)
-ll lattice_boundary(const vector<pll> &p) {
+ll lattice_boundary(const vector<PointI> &p) {
     ll ans = 0;
-    for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++)
-        ans += gcd(llabs(p[i].first - p[j].first), llabs(p[i].second - p[j].second));
+    for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++) ans += gcd(llabs(p[i].x - p[j].x), llabs(p[i].y - p[j].y));
     return ans;
 }
 
 // number of lattice points strictly inside a polygon with integer vertices (Pick's theorem), O(n log C)
-ll lattice_interior(const vector<pll> &p) {
+ll lattice_interior(const vector<PointI> &p) {
     ll area2 = 0;
-    for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++)
-        area2 += p[j].first * p[i].second - p[i].first * p[j].second;
+    for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++) area2 += cross(p[j], p[i]);
     return (llabs(area2) - lattice_boundary(p) + 2) / 2;
 }
 
@@ -554,28 +562,40 @@ struct KDTree {
     }
 };
 
-// 3D point / vector with arithmetic, dot, cross, and length, O(1) each
-struct Point3 {
-    ld x, y, z;
-    Point3(ld x = 0, ld y = 0, ld z = 0): x(x), y(y), z(z) {}
-    Point3 operator+(const Point3 &o) const { return {x + o.x, y + o.y, z + o.z}; }
-    Point3 operator-(const Point3 &o) const { return {x - o.x, y - o.y, z - o.z}; }
-    Point3 operator*(ld k) const { return {x * k, y * k, z * k}; }
-    ld dot(const Point3 &o) const { return x * o.x + y * o.y + z * o.z; }
-    Point3 cross(const Point3 &o) const { return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x}; }
-    ld abs() const { return sqrtl(dot(*this)); }
+// 3D point / vector over T: Point3 (long double), and Point3I (ll) for convex_hull_3d; dot, cross and abs are free
+// functions like the 2D ones, O(1) each
+template <class T>
+struct Point3T {
+    T x, y, z;
+    Point3T(T x = 0, T y = 0, T z = 0): x(x), y(y), z(z) {}
+    Point3T operator+(const Point3T &o) const { return {x + o.x, y + o.y, z + o.z}; }
+    Point3T operator-(const Point3T &o) const { return {x - o.x, y - o.y, z - o.z}; }
+    Point3T operator*(T k) const { return {x * k, y * k, z * k}; }
 };
+using Point3 = Point3T<ld>;
+using Point3I = Point3T<ll>;
+
+template <class T>
+T dot(Point3T<T> a, Point3T<T> b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+template <class T>
+Point3T<T> cross(Point3T<T> a, Point3T<T> b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
+template <class T>
+ld abs(Point3T<T> a) { return sqrtl(dot(a, a)); }
 
 // projection of p onto the line ab, O(1)
 Point3 proj_line(Point3 p, Point3 a, Point3 b) {
     Point3 d = b - a;
-    return a + d * ((p - a).dot(d) / d.dot(d));
+    return a + d * (dot(p - a, d) / dot(d, d));
 }
 
 // projection of p onto the plane ax + by + cz + d = 0, O(1)
 Point3 proj_plane(Point3 p, ld a, ld b, ld c, ld d) {
     Point3 n(a, b, c);
-    return p - n * ((n.dot(p) + d) / n.dot(n));
+    return p - n * ((dot(n, p) + d) / dot(n, n));
 }
 
 // distance from p to the plane ax + by + cz + d = 0, O(1)
@@ -585,9 +605,9 @@ ld dist_pt_plane(Point3 p, ld a, ld b, ld c, ld d) {
 
 // distance between the 3D lines AB and CD, O(1)
 ld dist_line_3d(Point3 A, Point3 B, Point3 C, Point3 D) {
-    Point3 u = B - A, v = D - C, w = A - C, n = u.cross(v);
-    if (n.abs() < EPS) return w.cross(v).abs() / v.abs();  // parallel
-    return fabsl(w.dot(n)) / n.abs();
+    Point3 u = B - A, v = D - C, w = A - C, n = cross(u, v);
+    if (abs(n) < EPS) return abs(cross(w, v)) / abs(v);  // parallel
+    return fabsl(dot(w, n)) / abs(n);
 }
 
 // great-circle distance between two points given as latitude and longitude in degrees, O(1)
@@ -599,17 +619,11 @@ ld great_circle_dist(ld lat1, ld lon1, ld lat2, ld lon2, ld r) {
 }
 
 // great-circle angle in radians between two 3D vectors, O(1)
-ld great_circle_angle(Point3 a, Point3 b) { return atan2l(a.cross(b).abs(), a.dot(b)); }
+ld great_circle_angle(Point3 a, Point3 b) { return atan2l(abs(cross(a, b)), dot(a, b)); }
 
 // 3D convex hull with integer coordinates, O(n^2)
 // requires points[0..2] to be non-collinear and no four points to be coplanar;
 // returns triangular faces (outward normal q)
-struct Point3I {
-    ll x, y, z;
-    Point3I operator-(const Point3I &o) const { return {x - o.x, y - o.y, z - o.z}; }
-    Point3I cross(const Point3I &o) const { return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x}; }
-    ll dot(const Point3I &o) const { return x * o.x + y * o.y + z * o.z; }
-};
 struct Face { array<int, 3> p; Point3I q; };
 
 vector<Face> convex_hull_3d(const vector<Point3I> &pts) {
@@ -617,7 +631,7 @@ vector<Face> convex_hull_3d(const vector<Point3I> &pts) {
     vector<Face> faces;
     vector<vector<char>> dead(n, vector<char>(n, true));
     auto add_face = [&](int a, int b, int c) {
-        faces.push_back({{a, b, c}, (pts[b] - pts[a]).cross(pts[c] - pts[a])});
+        faces.push_back({{a, b, c}, cross(pts[b] - pts[a], pts[c] - pts[a])});
         dead[a][b] = dead[b][c] = dead[c][a] = false;
     };
     add_face(0, 1, 2);
@@ -625,7 +639,7 @@ vector<Face> convex_hull_3d(const vector<Point3I> &pts) {
     for (int i = 3; i < n; i++) {
         vector<Face> keep;
         for (Face &f : faces) {
-            if ((pts[i] - pts[f.p[0]]).dot(f.q) > 0) {
+            if (dot(pts[i] - pts[f.p[0]], f.q) > 0) {
                 for (int j = 0; j < 3; j++) dead[f.p[j]][f.p[(j + 1) % 3]] = true;
             } else {
                 keep.push_back(f);
@@ -829,12 +843,12 @@ ld circle_union_area(const vector<pair<Point, ld>> &cs) {
 // Delaunay triangulation of integer points (Guibas-Stolfi divide and conquer on quad-edges): its edges as index pairs;
 // a repeated point is joined to its first copy and collinear points to their neighbours on the line. A Euclidean MST
 // only uses these edges (pass them to kruskal with squared lengths); exact for |coordinates| up to ~5e8, O(n log n)
-vector<pair<int, int>> delaunay_edges(const vector<pll> &pts) {
+vector<pair<int, int>> delaunay_edges(const vector<PointI> &pts) {
     int n = pts.size();
     vector<int> ord(n), id;
     iota(ord.begin(), ord.end(), 0);
     sort(ord.begin(), ord.end(), [&](int a, int b) { return pts[a] < pts[b]; });
-    vector<pll> p;  // distinct points in (x, y) order, and id = their index in pts
+    vector<PointI> p;  // distinct points in (x, y) order, and id = their index in pts
     vector<pair<int, int>> res;
     for (int i : ord) {
         if (!p.empty() && pts[i] == p.back()) res.push_back({id.back(), i});
@@ -873,14 +887,13 @@ vector<pair<int, int>> delaunay_edges(const vector<pll> &pts) {
         dead[e >> 2] = 1;
     };
     auto ccw = [&](int a, int b, int c) {
-        return (__int128)(p[b].first - p[a].first) * (p[c].second - p[a].second) -
-               (__int128)(p[b].second - p[a].second) * (p[c].first - p[a].first) > 0;
+        return (i128)(p[b].x - p[a].x) * (p[c].y - p[a].y) - (i128)(p[b].y - p[a].y) * (p[c].x - p[a].x) > 0;
     };
     auto in_circle = [&](int a, int b, int c, int d) {  // d strictly inside the circle through ccw a, b, c
         __int128 m[3][3];
         int q[3] = {a, b, c};
         for (int i = 0; i < 3; i++) {
-            __int128 x = p[q[i]].first - p[d].first, y = p[q[i]].second - p[d].second;
+            i128 x = p[q[i]].x - p[d].x, y = p[q[i]].y - p[d].y;
             m[i][0] = x, m[i][1] = y, m[i][2] = x * x + y * y;
         }
         return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
@@ -953,22 +966,18 @@ vector<pair<int, int>> delaunay_edges(const vector<pll> &pts) {
 //   TriangleCounter(A, B)   precompute, O(|A|^2 |B|)
 //   count(a, b, c)          points strictly inside A[a] A[b] A[c] (0 if degenerate), O(1)
 struct TriangleCounter {
-    vector<pll> A;
+    vector<PointI> A;
     vector<vector<int>> below, on;
     vector<int> same;  // number of B points equal to A[i]
 
-    static ll cross(pll o, pll a, pll b) {
-        return (a.first - o.first) * (b.second - o.second) - (a.second - o.second) * (b.first - o.first);
-    }
-
-    TriangleCounter(const vector<pll> &A, const vector<pll> &B)
+    TriangleCounter(const vector<PointI> &A, const vector<PointI> &B)
         : A(A), below(A.size(), vector<int>(A.size())), on(below), same(A.size()) {
         int n = A.size();
         for (int i = 0; i < n; i++) {
-            for (const pll &q : B) same[i] += q == A[i];
+            for (const PointI &q : B) same[i] += q == A[i];
             for (int j = 0; j < n; j++) {
                 if (!(A[i] < A[j])) continue;
-                for (const pll &q : B) {
+                for (const PointI &q : B) {
                     if (!(A[i] < q && q < A[j])) continue;
                     ll c = cross(A[i], A[j], q);
                     if (c < 0) below[i][j]++;
