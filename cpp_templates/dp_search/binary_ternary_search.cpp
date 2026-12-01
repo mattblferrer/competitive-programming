@@ -1,4 +1,5 @@
 // Contents
+//   first_true              first x in [lo, hi) where a monotone f is true (binary search), O(log(hi - lo)) calls
 //   ternary_search_int      smallest x in [lo, hi] minimizing f, O(log(hi - lo)) calls to f; f must fall, then rise
 //   ternary_search_real     x in [lo, hi] minimizing a real function that falls and then rises, O(iters) calls to f
 //   parallel_binary_search  for each query, the first step count after which check(i) holds, O(log steps) replays
@@ -9,6 +10,19 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
+
+// first x in [lo, hi) with f(x) true, for f monotone (false, ..., false, true, ..., true); hi if f is never true,
+// O(log(hi - lo)) calls to f; the last x with f(x) false is first_true(lo, hi, f) - 1, and the largest x with g(x)
+// true for g true then false is first_true(lo, hi, [&](ll x) { return !g(x); }) - 1
+template <class F>
+ll first_true(ll lo, ll hi, F f) {
+    while (lo < hi) {
+        ll mid = lo + (hi - lo) / 2;
+        if (f(mid)) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
 
 // smallest x in [lo, hi] minimizing f, O(log(hi - lo)) calls to f;
 // f must fall, then rise, and may only be flat at its minimum
@@ -57,19 +71,6 @@ vector<int> parallel_binary_search(int q, int steps, Reset reset, Apply apply, C
     return lo;
 }
 
-// finds the first m in [0, n) where f(m) is true (f must be monotone: false...false true...true)
-// answer is right (n if f is never true), O(log n) calls to f
-int main() {
-    // replace "f(mid)" with the desired condition
-
-    ll n;
-    ll left = -1, right = n;
-    while (right - left > 1) {
-        ll mid = (left + right) / 2;
-        if ("f(mid)") right = mid;
-        else left = mid;
-    }
-}
 
 // a root of a continuous f on [a, b] where f(a) and f(b) have opposite signs (or one is 0), to within tol; Brent's
 // method: inverse quadratic interpolation or secant steps while they stay inside the bracket and shrink it fast
