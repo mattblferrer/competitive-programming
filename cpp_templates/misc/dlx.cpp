@@ -11,8 +11,6 @@ using pll = pair<ll, ll>;
 // exponential in the worst case
 //   DLX(cols)          empty matrix with columns 0..cols-1, O(cols)
 //   add_row(id, cs)    add a row covering the distinct columns cs; id is what solutions report, O(|cs|)
-//   cover(c)           remove internal column c and the rows using it
-//   uncover(c)         undo cover(c)
 //   search(f)          call f(rows) for each solution until f returns true; true if f stopped the search
 //   solve(ans)         store one solution's row ids in ans; false if there is none
 //   count()            total number of solutions
@@ -55,7 +53,7 @@ struct DLX {
         }
     }
 
-    void cover(int c) {
+    void cover(int c) {  // remove internal column c and the rows using it
         L[R[c]] = L[c];
         R[L[c]] = R[c];
         for (int i = D[c]; i != c; i = D[i]) {
@@ -67,7 +65,7 @@ struct DLX {
         }
     }
 
-    void uncover(int c) {
+    void uncover(int c) {  // undo cover(c)
         for (int i = U[c]; i != c; i = U[i]) {
             for (int j = L[i]; j != i; j = L[j]) {
                 sz[col[j]]++;
