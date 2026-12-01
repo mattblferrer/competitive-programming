@@ -327,6 +327,16 @@ crashes or times out, printing the transcript of the exchange.
 | `Trie` | trie over sequences of any comparable type, L = sequence length |
 | `PersistentXorTrie` | persistent binary trie |
 | `XorTrie` | binary trie over a multiset: insert, erase, min and max xor |
+| `SuffixArray` | suffix array and LCP array |
+| `SuffixLcp` | longest common prefix of any two suffixes in O(1), from SuffixArray and a SparseTable |
+| `longest_common_substring` | {i, j, len}: a longest common substring s.substr(i, len) == t.substr(j, len), O(n log n) |
+| `AhoCorasick` | Aho-Corasick automaton: KMP for many patterns, total and per-pattern occurrence counts |
+| `Eertree` | palindromic tree (eertree) |
+| `RollingHash` | polynomial rolling hash mod 2^61 - 1 with a random base |
+| `manacher` | Manacher's algorithm, O(n); returns {d1, d2} |
+| `SuffixAutomaton` | suffix automaton |
+| `lyndon_factorization` | Lyndon factorization (Duval): boundaries of the factors, which are nonincreasing Lyndon words, O(n) |
+| `runs` | all runs {p, l, r}: maximal s[l, r) with smallest period p and r - l >= 2p, O(n log n) |
 
 ## Math
 

@@ -18,6 +18,7 @@
 //   SuffixAutomaton       suffix automaton
 //   lyndon_factorization  Lyndon factorization (Duval): boundaries of the factors,
 //                         which are nonincreasing Lyndon words, O(n)
+//   runs                  all runs {p, l, r}: maximal s[l, r) with smallest period p and r - l >= 2p, O(n log n)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -678,5 +679,39 @@ vector<int> lyndon_factorization(const S &s) {
         }
         for (; i <= k; i += j - k) res.push_back(i + j - k);
     }
+    return res;
+}
+
+// all runs of s: {p, l, r} for every maximal s[l, r) with smallest period p and r - l >= 2p, sorted, O(n log n)
+// (Runs theorem: each run has a Lyndon root s[i, i + p) that, under < or reversed <, is the longest Lyndon word at i;
+// that root is s[i, j) for the first j > i whose suffix is smaller, then extend by the common suffix and prefix)
+// s must not contain char(0); there are fewer than n runs
+// NEEDS: SuffixArray, SuffixLcp above, SparseTable (data_structures/sparse_table.cpp)
+template <class M = LcpMin>  // a template only so that this compiles without SparseTable pasted yet
+vector<array<int, 3>> runs(const string &s) {
+    int n = s.size();
+    SuffixArray fa(s), ba(string(s.rbegin(), s.rend()));
+    SuffixLcp<M> F(fa), B(ba);
+    auto lcp = [&](int i, int j) { return j == n ? 0 : F.lcp(i, j); };      // of s[i..] and s[j..]
+    auto lcs = [&](int i, int j) { return i == 0 ? 0 : B.lcp(n - i, n - j); };  // of s[..i) and s[..j)
+    vector<array<int, 3>> res;
+    vector<int> nxt(n);
+    for (int inv = 0; inv < 2; inv++) {
+        auto smaller = [&](int i, int j) {  // s[i..] < s[j..] under this order, the end of s being smallest
+            int l = lcp(i, j);
+            return j + l < n && ((s[i + l] < s[j + l]) ^ inv);
+        };
+        for (int i = n - 1; i >= 0; i--) {
+            int j = i + 1;
+            while (j < n && smaller(i, j)) j = nxt[j];
+            nxt[i] = j;
+        }
+        for (int i = 0; i < n; i++) {
+            int j = nxt[i], p = j - i, l = i - lcs(i, j), r = j + lcp(i, j);
+            if (r - l >= 2 * p) res.push_back({p, l, r});
+        }
+    }
+    sort(res.begin(), res.end());
+    res.erase(unique(res.begin(), res.end()), res.end());
     return res;
 }
