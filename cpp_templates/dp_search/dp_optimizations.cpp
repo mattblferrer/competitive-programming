@@ -209,7 +209,7 @@ struct PersistentLiChao {
 // divide and conquer DP optimization: computes cur[j] = min over k <= j of prev[k] + cost(k, j) for j in [l, r],
 // O(n log n) cost calls
 // requires the optimal k to be non-decreasing in j (e.g. cost satisfies the quadrangle inequality)
-// call with k_lo = 0, k_hi = n - 1, l = 0, r = n - 1
+// call dnc_opt(prev, cur, cost) for a whole layer (cur must already have the size of prev); prev[k] = INF is skipped
 template <class Cost>
 void dnc_opt(const vector<ll> &prev, vector<ll> &cur, Cost cost, int k_lo, int k_hi, int l, int r) {
     if (l > r) return;
@@ -223,6 +223,11 @@ void dnc_opt(const vector<ll> &prev, vector<ll> &cur, Cost cost, int k_lo, int k
     }
     dnc_opt(prev, cur, cost, k_lo, best, l, mid - 1);
     dnc_opt(prev, cur, cost, best, k_hi, mid + 1, r);
+}
+
+template <class Cost>
+void dnc_opt(const vector<ll> &prev, vector<ll> &cur, Cost cost) {
+    dnc_opt(prev, cur, cost, 0, (int)prev.size() - 1, 0, (int)cur.size() - 1);
 }
 
 // Knuth optimization, O(n^2): dp[i][j] = min over i <= k < j of dp[i][k] + dp[k + 1][j] + cost(i, j),
