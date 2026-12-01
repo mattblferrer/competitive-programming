@@ -6,7 +6,7 @@
 //   abs                      length, O(1)
 //   dist                     distance between a and b, O(1)
 //   angle                    angle abc at b in radians, in [0, pi], O(1)
-//   rotate                   rotate a counter-clockwise by d radians about pivot p, O(1)
+//   rotate                   rotate a counter-clockwise by d radians about pivot (default the origin), O(1)
 //   proj_line                projection of p onto the line ab, O(1)
 //   proj_seg                 closest point to p on the segment ab, O(1)
 //   dist_pt_line             distance from p to the line ax + by + c = 0, O(1)
@@ -110,10 +110,10 @@ ld angle(Point a, Point b, Point c) {
     return fabsl(remainderl(atan2l((a - b).y, (a - b).x) - atan2l((c - b).y, (c - b).x), 2 * PI));
 }
 
-// rotate a counter-clockwise by d radians about pivot p, O(1)
-Point rotate(Point p, Point a, ld d) {
-    Point v = a - p;
-    return p + Point(v.x * cosl(d) - v.y * sinl(d), v.x * sinl(d) + v.y * cosl(d));
+// rotate a counter-clockwise by d radians about pivot (default the origin), O(1)
+Point rotate(Point a, ld d, Point pivot = Point()) {
+    Point v = a - pivot;
+    return pivot + Point(v.x * cosl(d) - v.y * sinl(d), v.x * sinl(d) + v.y * cosl(d));
 }
 
 // projection of p onto the line ab, O(1)
