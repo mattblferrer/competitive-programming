@@ -34,7 +34,8 @@ pair<int, int> find_cycle(T x0, F f) {
     return {mu, lam};
 }
 
-// indices of a longest strictly increasing subsequence of a, O(n log n)
+// indices of a longest strictly increasing subsequence of a, O(n log n); for non-decreasing, change a[j] < a[i]
+// below to a[j] <= a[i]
 vector<int> lis(const vector<ll> &a) {
     int n = a.size();
     // seq[k] = index of the smallest tail of an increasing subsequence of length k + 1
