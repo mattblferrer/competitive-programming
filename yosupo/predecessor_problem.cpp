@@ -24,10 +24,10 @@ mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
 //   rank(x)      number of elements < x, for x < 2^BITS, O(BITS); with nth: successor = nth(rank(x)), predecessor = nth(rank(x + 1) - 1)
 //   cnt[0][x]    number of copies of x
 template <int BITS = 20>
-struct MisofTree {
+struct BitMultiset {
     vector<vector<int>> cnt;
 
-    MisofTree(): cnt(BITS) {
+    BitMultiset(): cnt(BITS) {
         for (int i = 0; i < BITS; i++) cnt[i].assign(1 << (BITS - i), 0);
     }
 
@@ -62,7 +62,7 @@ void solve() {
     ll n, q;
     string t;
     cin >> n >> q >> t;
-    MisofTree<24> s;  // n <= 10^7 < 2^24
+    BitMultiset<24> s;  // n <= 10^7 < 2^24
     ll sz = 0;
     for (ll i = 0; i < n; i++) {
         if (t[i] == '1') {

@@ -4,7 +4,7 @@
 //   MinQueue         queue with minimum query
 //   FoldDeque        deque with the fold of a monoid over all its elements in order (two stacks)
 //   PersistentQueue  persistent queue: every push and pop makes a new version, O(1) memory per push
-//   MisofTree        multiset of integers in [0, 2^BITS)
+//   BitMultiset      multiset of integers in [0, 2^BITS)
 //   RangeMode        static range mode, online: a mode of a[l, r) and its count (sqrt decomposition),
 //                    O(sqrt n) per query
 //   IntervalMap      interval map (Chtholly tree): assign a value on [l, r) and iterate over the runs
@@ -192,10 +192,10 @@ struct PersistentQueue {
 //   cnt[0][x]    number of copies of x
 // memory: 2^(BITS + 1) - 2 ints (8 MB for BITS = 20)
 template <int BITS = 20>
-struct MisofTree {
+struct BitMultiset {
     vector<vector<int>> cnt;
 
-    MisofTree(): cnt(BITS) {
+    BitMultiset(): cnt(BITS) {
         for (int i = 0; i < BITS; i++) cnt[i].assign(1 << (BITS - i), 0);
     }
 

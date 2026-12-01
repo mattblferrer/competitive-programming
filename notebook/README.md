@@ -51,7 +51,7 @@ with `SECTIONS`); every other template file and component is left out.
 |  | [`data_structures/wavelet.cpp`](../cpp_templates/data_structures/wavelet.cpp) | `WaveletMatrix`, `MergeSortTree` |
 |  | [`data_structures/treap.cpp`](../cpp_templates/data_structures/treap.cpp) | `ImplicitTreap`, `IndexedSet` |
 |  | [`data_structures/offline.cpp`](../cpp_templates/data_structures/offline.cpp) | `hilbert_order`, `mo` |
-|  | [`data_structures/misc.cpp`](../cpp_templates/data_structures/misc.cpp) | `Compressor`, `MinStack`, `MinQueue`, `MisofTree` |
+|  | [`data_structures/misc.cpp`](../cpp_templates/data_structures/misc.cpp) | `Compressor`, `MinStack`, `MinQueue`, `BitMultiset` |
 | Graphs | [`graphs/shortest_paths.cpp`](../cpp_templates/graphs/shortest_paths.cpp) | `topo_sort`, `BellmanFord`, `FloydWarshall`, `Dijkstra`, `zero_one_bfs`, `min_mean_cycle` |
 |  | [`graphs/scc.cpp`](../cpp_templates/graphs/scc.cpp) | `SCC`, `TwoSat` |
 |  | [`graphs/biconnected.cpp`](../cpp_templates/graphs/biconnected.cpp) | `Biconnected` |

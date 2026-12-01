@@ -49,7 +49,7 @@ SECTIONS = [
             "WaveletMatrix", "MergeSortTree"]),
         ("data_structures/treap.cpp", "Treap and Ordered Set", ["ImplicitTreap", "IndexedSet"]),
         ("data_structures/offline.cpp", "Mo's Algorithm", ["hilbert_order", "mo"]),
-        ("data_structures/misc.cpp", "Other Structures", ["Compressor", "MinStack", "MinQueue", "MisofTree"]),
+        ("data_structures/misc.cpp", "Other Structures", ["Compressor", "MinStack", "MinQueue", "BitMultiset"]),
     ]),
     ("Graphs", [
         ("graphs/shortest_paths.cpp", "Topological Sort and Shortest Paths", [
