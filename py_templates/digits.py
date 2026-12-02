@@ -6,6 +6,9 @@
 #   to_base         n as a string in base 2..36 (digits 0-9 then a-z), with a minus sign if n < 0
 #   is_palindrome   whether the base-b digits of n >= 0 read the same both ways
 #   is_pandigital   whether n uses each digit lo..hi exactly once and no others (1..9 by default)
+#   digit_dp        sum of acc(state) over every x in [0, n], state = x's digits fed through step (memoized)
+
+from functools import cache
 
 _SYMBOLS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -66,3 +69,36 @@ def is_palindrome(n: int, b: int = 10) -> bool:
 def is_pandigital(n: int | str, lo: int = 1, hi: int = 9) -> bool:
     s = str(n)
     return len(s) == hi - lo + 1 and sorted(s) == [str(d) for d in range(lo, hi + 1)]
+
+
+# digit DP: sum of acc(s) over every x in [0, n], where s is the state after feeding the base-b digits of x to step,
+# most significant first, starting from init; leading zeros are not fed (x = 0 feeds nothing, so it gets acc(init));
+# step(s, d) returns the next state, or None to drop every x with this prefix; states must be hashable; acc(s) is
+# the weight of x (1 to count, or a value read off s); a range [l, r] is digit_dp(r) - digit_dp(l - 1)
+# suffixes(r, s) = the sum over all r-digit suffixes from state s is memoized, so each (length, state) is solved
+# once, O(len * b * states)
+def digit_dp(n: int, init, step, acc, b: int = 10):
+    if n < 0:
+        return 0
+    dig = digits(n, b) if n else []
+    L = len(dig)
+
+    @cache
+    def suffixes(r, s):
+        if r == 0:
+            return acc(s)
+        return sum(suffixes(r - 1, t) for d in range(b) if (t := step(s, d)) is not None)
+
+    ans = acc(init)  # x = 0
+    for l in range(1, L):  # fewer digits than n
+        ans += sum(suffixes(l - 1, t) for d in range(1, b) if (t := step(init, d)) is not None)
+    cur = init  # L digits: follow n's prefix, branching below it at each position
+    for i in range(L):
+        ans += sum(suffixes(L - 1 - i, t) for d in range(i == 0, dig[i]) if (t := step(cur, d)) is not None)
+        cur = step(cur, dig[i])
+        if cur is None:
+            break
+    else:
+        if L:
+            ans += acc(cur)  # x = n
+    return ans
