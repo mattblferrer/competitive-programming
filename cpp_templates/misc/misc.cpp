@@ -14,6 +14,10 @@
 //   grundy               Sprague-Grundy values of every position of a finite acyclic game, O(V + E)
 //   grundy_line          Grundy values g[0..n] of a game on integers whose moves go down, from the options' values
 //   Expr                 expression parser (recursive descent): + - * / % ^, unary minus and parentheses, O(|s|)
+//   KahanSum             compensated (Neumaier) summation: O(eps) error however many terms, O(1) per add
+//   adaptive_simpson     integral of a smooth f over [a, b] to absolute error ~eps (adaptive Simpson)
+//   gauss_legendre       integral of f over [a, b] by n-point Gauss-Legendre on equal pieces, O(n^2 + n pieces)
+//   f128                 __float128 (~33 digits) with sqrt_f128 and to_string_f128, no libquadmath needed
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -266,3 +270,98 @@ struct Expr {
 
     ll parse() { return i = 0, expr(); }
 };
+
+// running sum with compensation (Kahan-Babuska / Neumaier): the error stays O(eps) instead of growing with the number
+// of terms, which matters when adding millions of probabilities to 10+ digits
+//   add(x)    adds x, O(1)
+//   get()     the sum, O(1)
+struct KahanSum {
+    ld s = 0, comp = 0;
+
+    void add(ld x) {
+        ld t = s + x;
+        comp += fabsl(s) >= fabsl(x) ? (s - t) + x : (x - t) + s;
+        s = t;
+    }
+
+    ld get() const { return s + comp; }
+};
+
+// integral of f over [a, b] to absolute error about eps, by adaptive Simpson: an interval is split in half until
+// Simpson's rule on the halves agrees with the whole to 15 eps (Richardson correction added); smooth f only
+// (put the breakpoints of a piecewise f at interval ends), depth capped at 50
+template <class F>
+ld adaptive_simpson(F f, ld a, ld b, ld eps = 1e-12) {
+    auto simp = [&](ld fa, ld fm, ld fb, ld l, ld r) { return (r - l) / 6 * (fa + 4 * fm + fb); };
+    auto rec = [&](auto &self, ld l, ld r, ld fl, ld fm, ld fr, ld whole, ld e, int depth) -> ld {
+        ld m = (l + r) / 2, lm = (l + m) / 2, rm = (m + r) / 2, flm = f(lm), frm = f(rm);
+        ld left = simp(fl, flm, fm, l, m), right = simp(fm, frm, fr, m, r), d = left + right - whole;
+        if (depth <= 0 || fabsl(d) <= 15 * e) return left + right + d / 15;
+        return self(self, l, m, fl, flm, fm, left, e / 2, depth - 1) +
+               self(self, m, r, fm, frm, fr, right, e / 2, depth - 1);
+    };
+    ld fa = f(a), fb = f(b), fm = f((a + b) / 2);
+    return rec(rec, a, b, fa, fm, fb, simp(fa, fm, fb, a, b), eps, 50);
+}
+
+// integral of f over [a, b] by n-point Gauss-Legendre quadrature on each of pieces equal subintervals: exact for
+// polynomials of degree < 2n, and for smooth f the error falls very fast with n; the nodes are the roots of the
+// Legendre polynomial P_n by Newton's method from cos(pi (i - 1/4) / (n + 1/2)), O(n^2 + n pieces) calls and steps
+template <class F>
+ld gauss_legendre(F f, ld a, ld b, int n = 20, int pieces = 1) {
+    const ld PI_ = acosl(-1);
+    vector<ld> x(n), w(n);
+    for (int i = 0; i < n; i++) {
+        ld z = cosl(PI_ * (i + 0.75L) / (n + 0.5L)), dp = 0;
+        for (int it = 0; it < 100; it++) {
+            ld p0 = 1, p1 = z;  // P_0, P_1, then up to P_n by Bonnet's recursion
+            for (int k = 2; k <= n; k++) {
+                ld p2 = ((2 * k - 1) * z * p1 - (k - 1) * p0) / k;
+                p0 = p1, p1 = p2;
+            }
+            if (n == 1) p0 = 1;
+            dp = n * (z * p1 - p0) / (z * z - 1);
+            ld dz = p1 / dp;
+            z -= dz;
+            if (fabsl(dz) < 1e-19L) break;
+        }
+        x[i] = z, w[i] = 2 / ((1 - z * z) * dp * dp);
+    }
+    ld h = (b - a) / pieces, s = 0;
+    for (int k = 0; k < pieces; k++) {
+        ld lo = a + k * h, mid = lo + h / 2;
+        for (int i = 0; i < n; i++) s += w[i] * f(mid + h / 2 * x[i]);
+    }
+    return s * h / 2;
+}
+
+// __float128: about 33 significant digits (long double has about 19); + - * / and comparisons work in g++ without
+// libquadmath, and these two cover the usual gaps; |x| < 2^127 for the string
+//   sqrt_f128(x)                  square root by two Newton steps from the long double one
+//   to_string_f128(x, digits)     x rounded to digits places after the point
+using f128 = __float128;
+f128 sqrt_f128(f128 x) {
+    if (x <= 0) return 0;
+    f128 r = sqrtl((ld)x);
+    r = (r + x / r) / 2;
+    return (r + x / r) / 2;
+}
+string to_string_f128(f128 x, int digits) {
+    string s = x < 0 ? "-" : "";
+    if (x < 0) x = -x;
+    f128 half = 0.5;
+    for (int i = 0; i < digits; i++) half /= 10;
+    x += half;
+    unsigned __int128 ip = (unsigned __int128)x;
+    f128 frac = x - (f128)ip;
+    string is;
+    do is += char('0' + ip % 10), ip /= 10; while (ip);
+    s += string(is.rbegin(), is.rend());
+    if (digits > 0) s += '.';
+    for (int i = 0; i < digits; i++) {
+        frac *= 10;
+        int d = min(9, (int)frac);
+        s += char('0' + d), frac -= d;
+    }
+    return s;
+}

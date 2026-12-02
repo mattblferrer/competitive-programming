@@ -1,24 +1,25 @@
 // Contents
-//   Poly                  polynomial operations mod MOD, using NTT; a[i] is the coefficient of x^i
-//   poly_prod             product f[0] * f[1] * ... * f[k - 1] mod MOD, divide and conquer, O(N log N log k)
-//   poly_divide_real      long division of real polynomials: returns {quotient, remainder} of a / b
-//   berlekamp_massey      shortest linear recurrence of s mod a prime (Berlekamp-Massey), O(n^2)
-//   kth_term              k-th term (0-indexed) of the recurrence s[i] = c[0] * s[i - 1] + c[1] * s[i - 2] + ...
-//   kth_term_ntt          k-th term of a linear recurrence mod an NTT prime (Bostan-Mori), O(d log d log k)
-//   bernoulli_ntt         Bernoulli numbers B[0..n] mod an NTT prime, with B[1] = -1/2, O(n log n)
-//   bell_ntt              Bell numbers B[0..n] mod an NTT prime, as exp(e^x - 1), O(n log n)
-//   taylor_shift          a(x + c) mod MOD (Taylor shift), O(n log n)
-//   stirling1_ntt         signed Stirling numbers of the first kind s(n, k), k = 0..n, mod an NTT prime, O(n log n)
-//   stirling2_ntt         Stirling numbers of the second kind S(n, k), k = 0..n, mod an NTT prime, O(n log n)
-//   partition_ntt         partition numbers p(0..n) mod an NTT prime, O(n log n)
-//   subset_sum_counts     number of sub-multisets of s with each sum t = 0..T, mod an NTT prime, O(|s| + T log T)
-//   shift_samples         h(a), ..., h(a + m - 1) from h(0), ..., h(n - 1) (shift of sampling points),
-//                         O((n + m) log(n + m))
-//   FactorialMod          n! mod an NTT prime for any n < MOD, block table of (iV)!, O(V) per query
-//   lagrange              value at x of the unique polynomial through (xs[i], ys[i])
-//   lagrange_consecutive  value at x of the unique polynomial with p(i) = ys[i] for i = 0..n-1
-//   sum_exp_poly          sum of r^i i^d over 0 <= i < n, or over all i >= 0 (n = -1, r != 1),
-//                         O(d + (d / log d) log mod)
+//   Poly                      polynomial operations mod MOD, using NTT; a[i] is the coefficient of x^i
+//   poly_prod                 product f[0] * f[1] * ... * f[k - 1] mod MOD, divide and conquer, O(N log N log k)
+//   poly_divide_real          long division of real polynomials: returns {quotient, remainder} of a / b
+//   berlekamp_massey          shortest linear recurrence of s mod a prime (Berlekamp-Massey), O(n^2)
+//   kth_term                  k-th term (0-indexed) of the recurrence s[i] = c[0] * s[i - 1] + c[1] * s[i - 2] + ...
+//   kth_term_ntt              k-th term of a linear recurrence mod an NTT prime (Bostan-Mori), O(d log d log k)
+//   bernoulli_ntt             Bernoulli numbers B[0..n] mod an NTT prime, with B[1] = -1/2, O(n log n)
+//   bell_ntt                  Bell numbers B[0..n] mod an NTT prime, as exp(e^x - 1), O(n log n)
+//   taylor_shift              a(x + c) mod MOD (Taylor shift), O(n log n)
+//   stirling1_ntt             signed Stirling numbers of the first kind s(n, k), k = 0..n, mod an NTT prime, O(n log n)
+//   stirling2_ntt             Stirling numbers of the second kind S(n, k), k = 0..n, mod an NTT prime, O(n log n)
+//   partition_ntt             partition numbers p(0..n) mod an NTT prime, O(n log n)
+//   subset_sum_counts         number of sub-multisets of s with each sum t = 0..T, mod an NTT prime, O(|s| + T log T)
+//   shift_samples             h(a), ..., h(a + m - 1) from h(0), ..., h(n - 1) (shift of sampling points),
+//                             O((n + m) log(n + m))
+//   FactorialMod              n! mod an NTT prime for any n < MOD, block table of (iV)!, O(V) per query
+//   lagrange                  value at x of the unique polynomial through (xs[i], ys[i])
+//   lagrange_consecutive      value at x of the unique polynomial with p(i) = ys[i] for i = 0..n-1
+//   sum_exp_poly              sum of r^i i^d over 0 <= i < n, or over all i >= 0 (n = -1, r != 1),
+//                             O(d + (d / log d) log mod)
+//   guess_integer_recurrence  shortest integer-coefficient recurrence of exact terms (BM mod 3 primes + CRT), O(n^2)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -591,4 +592,39 @@ ll sum_exp_poly(ll r, ll d, ll n, ll mod) {
     f.pop_back();  // g(0..d)
     for (ll i = 0, pw = 1; i <= d; i++, pw = pw * ri % mod) f[i] = (f[i] - c + mod) % mod * pw % mod;
     return (c + binexp(r, n, mod) * lagrange_consecutive(f, n, mod)) % mod;
+}
+
+// shortest recurrence s[i] = c[0] s[i - 1] + ... + c[L - 1] s[i - L] with integer coefficients that fits the exact
+// terms s (|s[i]| < 2^63), from berlekamp_massey mod three primes near 1e9, each coefficient rebuilt by CRT into
+// (-P / 2, P / 2] (P ~ 1e27); nullopt if the primes disagree on the length, a coefficient does not fit in ll, or the
+// recurrence fails mod a fourth prime; then kth_term(c mod m, s, k, m) gives terms mod any m (composite too)
+// give 2L terms or more, plus a few to guard against a false fit; uses berlekamp_massey, binexp, O(n^2)
+optional<vector<ll>> guess_integer_recurrence(const vector<ll> &s) {
+    const ll P[3] = {998'244'353, 1'000'000'007, 1'000'000'009};
+    vector<ll> c[3];
+    for (int t = 0; t < 3; t++) {
+        c[t] = berlekamp_massey(s, P[t]);
+        if (c[t].size() != c[0].size()) return nullopt;
+    }
+    int L = c[0].size();
+    i128 M = (i128)P[0] * P[1] * P[2];
+    vector<ll> res(L);
+    for (int j = 0; j < L; j++) {
+        i128 x = c[0][j], mod = P[0];  // x mod mod, extended one prime at a time
+        for (int t = 1; t < 3; t++) {
+            ll r = (ll)(x % P[t]), k = (c[t][j] - r + P[t]) % P[t] * binexp((ll)(mod % P[t]), P[t] - 2, P[t]) % P[t];
+            x += mod * k, mod *= P[t];
+        }
+        if (x > M / 2) x -= M;
+        if (x > LLONG_MAX || x < LLONG_MIN) return nullopt;
+        res[j] = (ll)x;
+    }
+    const ll Q = (1LL << 61) - 1;
+    auto md = [&](i128 v) { return (ll)((v % Q + Q) % Q); };
+    for (int i = L; i < (int)s.size(); i++) {
+        i128 v = 0;
+        for (int j = 0; j < L; j++) v = (v + (i128)md(res[j]) * md(s[i - 1 - j])) % Q;
+        if (md(v) != md(s[i])) return nullopt;
+    }
+    return res;
 }

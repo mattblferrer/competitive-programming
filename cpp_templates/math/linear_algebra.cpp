@@ -20,6 +20,7 @@
 //   mul_mod2                       product of an n x m and an m x l matrix over GF(2), O(n * m * l / 64)
 //   XorBasis                       XOR linear basis over values in [0, 2^BITS), BITS <= 62
 //   PrefixXorBasis                 XOR basis of every prefix: online max subset XOR / membership over a[l, r)
+//   markov_solve                   expected steps / costs / absorption probabilities of a Markov chain, O(n^3)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -441,3 +442,25 @@ struct PrefixXorBasis {
         return true;
     }
 };
+
+// values x on the states of a Markov chain with x[i] = fixed[i] where that is set, and x[i] = c[i] + sum over j of
+// P[i][j] x[j] elsewhere: with c = 1 and 0 fixed on the absorbing states, x is the expected number of steps until
+// absorption (c = cost per step for an expected cost); with c = 0, 1 fixed on a target and 0 on the other absorbing
+// states, x is the probability of being absorbed at the target; empty if the system is singular (a free state that
+// never reaches a fixed one); uses solve_linear, O(n^3)
+vector<ld> markov_solve(const vector<vector<ld>> &P, const vector<ld> &c, const vector<optional<ld>> &fixed) {
+    int n = P.size();
+    vector<vector<ld>> a(n, vector<ld>(n, 0));
+    vector<ld> b(n), x;
+    for (int i = 0; i < n; i++) {
+        a[i][i] = 1;
+        if (fixed[i]) {
+            b[i] = *fixed[i];
+            continue;
+        }
+        b[i] = c[i];
+        for (int j = 0; j < n; j++) a[i][j] -= P[i][j];
+    }
+    if (!solve_linear(a, b, x)) return {};
+    return x;
+}

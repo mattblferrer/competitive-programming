@@ -1,16 +1,17 @@
 // Contents
-//   C_exact             exact nCk without a modulus, O(min(k, n - k)); C(n, k) * k must fit in ll
-//   Comb                factorial tables mod a prime: C(n, k), P(n, k), n!, 1 / n!, 1 / n in O(1) after O(n)
-//   C_small_k           nCk mod a prime p > k without tables, O(k), for huge n and small k
-//   factorial           exact n! without a modulus (overflows for n > 20), O(n)
-//   lucas               nCk mod a prime p (Lucas), O(p) once per p, then O(log_p n) per call
-//   CombAny             nCk mod any m (Granville + CRT), O(m) tables, then O(log n) per query per prime power
-//   OrderTree           helper for permutations: which of 0..n-1 are still available
-//   perm_to_factoradic  factoradic digits of a permutation of 0..n-1
-//   factoradic_to_perm  inverse of perm_to_factoradic, O(n log n)
-//   kth_permutation     k-th permutation of 0..n-1 in lexicographic order (0-indexed); k is taken mod n!
-//   derangements        derangements (Montmort numbers) d[0..n] mod any mod, O(n)
+//   C_exact                exact nCk without a modulus, O(min(k, n - k)); C(n, k) * k must fit in ll
+//   Comb                   factorial tables mod a prime: C(n, k), P(n, k), n!, 1 / n!, 1 / n in O(1) after O(n)
+//   C_small_k              nCk mod a prime p > k without tables, O(k), for huge n and small k
+//   factorial              exact n! without a modulus (overflows for n > 20), O(n)
+//   lucas                  nCk mod a prime p (Lucas), O(p) once per p, then O(log_p n) per call
+//   CombAny                nCk mod any m (Granville + CRT), O(m) tables, then O(log n) per query per prime power
+//   OrderTree              helper for permutations: which of 0..n-1 are still available
+//   perm_to_factoradic     factoradic digits of a permutation of 0..n-1
+//   factoradic_to_perm     inverse of perm_to_factoradic, O(n log n)
+//   kth_permutation        k-th permutation of 0..n-1 in lexicographic order (0-indexed); k is taken mod n!
+//   derangements           derangements (Montmort numbers) d[0..n] mod any mod, O(n)
 //   distinct_subsequences  number of distinct non-empty subsequences of a sequence mod mod, O(n log n)
+//   multinomial            exact multinomial coefficient (k[0] + k[1] + ...)! / (k[0]! k[1]! ...), O(sum of k)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -226,4 +227,12 @@ ll distinct_subsequences(const S &a, ll mod) {
         f = g;
     }
     return (f - 1 + mod) % mod;
+}
+
+// multinomial coefficient (k[0] + k[1] + ...)! / (k[0]! k[1]! ...) without a modulus, as a product of C_exact
+// (every partial product divides the answer); the answer times the largest k must fit in ll, O(sum of k)
+ll multinomial(const vector<ll> &k) {
+    ll res = 1, s = 0;
+    for (ll x : k) s += x, res *= C_exact(s, x);
+    return res;
 }

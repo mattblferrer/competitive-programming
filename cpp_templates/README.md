@@ -7,7 +7,7 @@ Each folder is one chapter of the notebook; the contest template `new_file.cpp` 
 - [Data Structures](#data-structures): [`dsu.cpp`](data_structures/dsu.cpp), [`fenwick.cpp`](data_structures/fenwick.cpp), [`sparse_table.cpp`](data_structures/sparse_table.cpp), [`segment_tree.cpp`](data_structures/segment_tree.cpp), [`wavelet.cpp`](data_structures/wavelet.cpp), [`treap.cpp`](data_structures/treap.cpp), [`offline.cpp`](data_structures/offline.cpp), [`misc.cpp`](data_structures/misc.cpp), [`monoids.cpp`](data_structures/monoids.cpp), [`persistent_segment_tree.cpp`](data_structures/persistent_segment_tree.cpp)
 - [Graphs](#graphs): [`shortest_paths.cpp`](graphs/shortest_paths.cpp), [`scc.cpp`](graphs/scc.cpp), [`biconnected.cpp`](graphs/biconnected.cpp), [`euler.cpp`](graphs/euler.cpp), [`spanning_trees.cpp`](graphs/spanning_trees.cpp), [`dominator_tree.cpp`](graphs/dominator_tree.cpp), [`np_hard.cpp`](graphs/np_hard.cpp), [`k_shortest_paths.cpp`](graphs/k_shortest_paths.cpp), [`flows.cpp`](graphs/flows.cpp), [`min_cost_flow.cpp`](graphs/min_cost_flow.cpp), [`matching.cpp`](graphs/matching.cpp), [`trees.cpp`](graphs/trees.cpp), [`rerooting.cpp`](graphs/rerooting.cpp), [`link_cut_tree.cpp`](graphs/link_cut_tree.cpp), [`euler_tour_tree.cpp`](graphs/euler_tour_tree.cpp), [`cycles.cpp`](graphs/cycles.cpp), [`triangles.cpp`](graphs/triangles.cpp)
 - [Strings](#strings): [`strings.cpp`](strings/strings.cpp)
-- [Math](#math): [`modint.cpp`](math/modint.cpp), [`number_theory.cpp`](math/number_theory.cpp), [`combinatorics.cpp`](math/combinatorics.cpp), [`matrix.cpp`](math/matrix.cpp), [`linear_algebra.cpp`](math/linear_algebra.cpp), [`fft.cpp`](math/fft.cpp), [`polynomial.cpp`](math/polynomial.cpp), [`bitmask.cpp`](math/bitmask.cpp), [`big_integer.cpp`](math/big_integer.cpp), [`int128.cpp`](math/int128.cpp), [`simplex.cpp`](math/simplex.cpp)
+- [Math](#math): [`modint.cpp`](math/modint.cpp), [`number_theory.cpp`](math/number_theory.cpp), [`number_theory_advanced.cpp`](math/number_theory_advanced.cpp), [`combinatorics.cpp`](math/combinatorics.cpp), [`combinatorics_advanced.cpp`](math/combinatorics_advanced.cpp), [`matrix.cpp`](math/matrix.cpp), [`linear_algebra.cpp`](math/linear_algebra.cpp), [`fft.cpp`](math/fft.cpp), [`polynomial.cpp`](math/polynomial.cpp), [`bitmask.cpp`](math/bitmask.cpp), [`big_integer.cpp`](math/big_integer.cpp), [`int128.cpp`](math/int128.cpp), [`simplex.cpp`](math/simplex.cpp)
 - [Geometry](#geometry): [`geometry.cpp`](geometry/geometry.cpp)
 - [DP and Search](#dp-and-search): [`binary_ternary_search.cpp`](dp_search/binary_ternary_search.cpp), [`dp_optimizations.cpp`](dp_search/dp_optimizations.cpp), [`digit_dp.cpp`](dp_search/digit_dp.cpp), [`knapsack.cpp`](dp_search/knapsack.cpp), [`profile_dp.cpp`](dp_search/profile_dp.cpp)
 - [Miscellaneous](#miscellaneous): [`sat.cpp`](misc/sat.cpp), [`dlx.cpp`](misc/dlx.cpp), [`misc.cpp`](misc/misc.cpp)
@@ -384,32 +384,49 @@ crashes or times out, printing the transcript of the exchange.
 | `bernoulli` | Bernoulli numbers B[0..n] mod a prime p > n + 1, with B[1] = -1/2, O(n^2) |
 | `tetration` | a^^b = a^(a^(...^a)) (b copies of a) mod m, with a^^0 = 1 and 0^0 = 1 |
 | `count_squarefree` | number of squarefree integers in [1, n], n up to 1e18, O(n^(2/5)) |
-| `count_primes` | number of primes <= n (Lucy_Hedgehog), n up to about 1e11, O(n^(3/4)) |
+| `carmichael` | Carmichael function lambda(n), the largest multiplicative order mod n; uses factorize |
+| `mult_order` | multiplicative order of a mod n, -1 if gcd(a, n) != 1; uses carmichael, factorize |
+| `segmented_sieve` | calls f(p) for every prime p in [L, R], R up to ~1e12, O((R - L) log log R + sqrt(R)) |
+| `smooth_numbers` | all B-smooth numbers in [1, n], sorted |
+| `multiplicative_sieve` | f(0..n) of any multiplicative f from f(p^k) (linear sieve), O(n) |
+| `segmented_factorize` | calls f(x, factorization) for every x in [L, R], R up to ~1e12, O((R - L) log log R) |
+| `jacobi` | Jacobi symbol (a / n) for odd n (Legendre symbol for prime n), O(log) |
+| `factorial_valuation` | exponent of the prime p in n! (Legendre's formula), O(log n) |
+
+### [`math/number_theory_advanced.cpp`](math/number_theory_advanced.cpp)
+
+| Name | Description |
+| --- | --- |
+| `floor_blocks` | calls f(q, l, r) for each block [l, r] of i with floor(n / i) = q, O(sqrt(n)) |
+| `count_primes` | number of primes <= n (Lucy_Hedgehog), n up to ~1e13 (1e12 in ~1 s), O(n^(3/4)) |
+| `PrimeSums` | sum of p^d over the primes p <= v for d <= 3 and every v = n / i (Lucy), O(n^(3/4)) |
+| `PrimeResidueSums` | count or sum of the primes p <= v with p = a (mod m), every a and every v = n / i, O(m n^(3/4)) |
 | `totient_sum` | sum of phi(i) for i in [1, n] mod mod, n up to about 1e11, O(n^(2/3)) |
+| `DuSieve` | Du's sieve: prefix sums of f at every n / i from easy prefix sums of g and f * g, O(n^(2/3)) |
+| `mertens` | Mertens function M(x) at every x = n / i, n up to ~1e11, as a DuSieve, O(n^(2/3)) |
+| `multiplicative_sum` | sum of a multiplicative f over [1, n] mod any mod below ~3e9 (Min_25 sieve), f(p) a polynomial, n up to ~1e12 |
+| `powerful_sum` | sum of a multiplicative f over [1, n] by the powerful number trick, O(sqrt(n)) calls of G |
+| `divisor_summatory` | sum of floor(n / i) for i in [1, n] (= sum of d(k), k <= n), n up to ~1e18, O(n^(1/3) log n) |
 | `gaussian_gcd` | a gcd of two Gaussian integers {re, im} (unique up to units), O(log) |
 | `two_square_sum` | all pairs (a, b) of integers >= 0 with a^2 + b^2 = n, n up to ~1e18; uses factorize, gaussian_gcd |
+| `r2` | number of ways to write n as x^2 + y^2 over the integers; uses factorize |
+| `lattice_circle` | number of integer points with x^2 + y^2 <= n, O(sqrt(n)) |
+| `hensel_roots` | all roots of a polynomial mod p^k (Hensel lifting, singular roots included) |
+| `cornacchia` | all (x, y) >= 0 with x^2 + d y^2 = m (Cornacchia over every root of -d); uses factorize |
+| `r_eisenstein` | number of (x, y) in Z^2 with x^2 + xy + y^2 = n; uses factorize |
+| `pythagorean_triples` | calls f(a, b, c) for every (or every primitive) Pythagorean triple with c <= n (Euclid) |
+| `sqrt_cf` | continued fraction of sqrt(D): {a0, period}, O(period) |
+| `pell` | fundamental solution of x^2 - D y^2 = 1 (or -1) from the continued fraction of sqrt(D), O(period) |
+| `pell_general` | all solutions of x^2 - D y^2 = N with 0 <= x <= limit (Lagrange-Matthews-Mollin); uses pell |
 | `sb_path` | Stern-Brocot path from 1/1 to a/b as runs {'L' or 'R', length}, O(log) |
 | `sb_bounds` | bounds {p, q, r, s} of the Stern-Brocot node reached by a path: its descendants lie strictly between p/q and r/s |
 | `sb_lca` | lowest common ancestor of a/b and c/d in the Stern-Brocot tree, O(log) |
 | `sb_ancestor` | ancestor of a/b at depth k in the Stern-Brocot tree (1/1 has depth 0), {-1, -1} if none, O(log) |
 | `rational_approx` | closest fractions <= x/y and >= x/y with numerator and denominator in [1, n], O(log) |
-| `multiplicative_sum` | sum of a multiplicative f over [1, n] mod any mod below ~3e9 (Min_25 sieve), f(p) a polynomial, n up to ~1e12 |
-| `sqrt_cf` | continued fraction of sqrt(D): {a0, period}, O(period) |
-| `pell` | fundamental solution of x^2 - D y^2 = 1 (or -1) from the continued fraction of sqrt(D), O(period) |
-| `pell_general` | all solutions of x^2 - D y^2 = N with 0 <= x <= limit (Lagrange-Matthews-Mollin); uses pell |
-| `carmichael` | Carmichael function lambda(n), the largest multiplicative order mod n; uses factorize |
-| `mult_order` | multiplicative order of a mod n, -1 if gcd(a, n) != 1; uses carmichael, factorize |
-| `segmented_sieve` | calls f(p) for every prime p in [L, R], R up to ~1e12, O((R - L) log log R + sqrt(R)) |
-| `floor_blocks` | calls f(q, l, r) for each block [l, r] of i with floor(n / i) = q, O(sqrt(n)) |
-| `DuSieve` | Du's sieve: prefix sums of f at every n / i from easy prefix sums of g and f * g, O(n^(2/3)) |
-| `mertens` | Mertens function M(x) at every x = n / i, n up to ~1e11, as a DuSieve, O(n^(2/3)) |
-| `powerful_sum` | sum of a multiplicative f over [1, n] by the powerful number trick, O(sqrt(n)) calls of G |
-| `smooth_numbers` | all B-smooth numbers in [1, n], sorted |
-| `multiplicative_sieve` | f(0..n) of any multiplicative f from f(p^k) (linear sieve), O(n) |
-| `pythagorean_triples` | calls f(a, b, c) for every (or every primitive) Pythagorean triple with c <= n (Euclid) |
-| `hensel_roots` | all roots of a polynomial mod p^k (Hensel lifting, singular roots included) |
-| `lattice_circle` | number of integer points with x^2 + y^2 <= n, O(sqrt(n)) |
-| `r2` | number of ways to write n as x^2 + y^2 over the integers; uses factorize |
+| `fib` | {F(n), F(n + 1)} mod m by fast doubling, O(log n) |
+| `lucas_uv` | Lucas sequences {U(n), V(n)} mod m for X(k) = P X(k - 1) - Q X(k - 2), O(log n) |
+| `pisano` | Pisano period: the period of the Fibonacci numbers mod m; uses factorize, fib |
+| `zeckendorf` | Zeckendorf representation: nonconsecutive Fibonacci numbers summing to n, O(log n) |
 
 ### [`math/combinatorics.cpp`](math/combinatorics.cpp)
 
@@ -427,6 +444,22 @@ crashes or times out, printing the transcript of the exchange.
 | `kth_permutation` | k-th permutation of 0..n-1 in lexicographic order (0-indexed); k is taken mod n! |
 | `derangements` | derangements (Montmort numbers) d[0..n] mod any mod, O(n) |
 | `distinct_subsequences` | number of distinct non-empty subsequences of a sequence mod mod, O(n log n) |
+| `multinomial` | exact multinomial coefficient (k[0] + k[1] + ...)! / (k[0]! k[1]! ...), O(sum of k) |
+
+### [`math/combinatorics_advanced.cpp`](math/combinatorics_advanced.cpp)
+
+| Name | Description |
+| --- | --- |
+| `for_each_partition` | calls f(parts) for every partition of n (parts nonincreasing, optionally <= max_part) |
+| `partition_numbers` | partition numbers p(0..n), exact or modular (Euler's pentagonal theorem), O(n sqrt(n)) |
+| `cycle_type_count` | number of permutations with the given cycle lengths (for Polya's cycle index of S_n), O(n) |
+| `necklaces` | strings of length n in k colors up to rotation (Burnside); uses totient |
+| `bracelets` | strings of length n in k colors up to rotation and reflection (Burnside) |
+| `perm_closure` | all elements of the permutation group generated by gens (BFS) |
+| `cycle_lengths` | cycle type of a permutation, sorted decreasingly, O(n log n) |
+| `burnside` | colorings in k colors up to a permutation group G (Burnside), O(\|G\| n log n) |
+| `factorial_unit` | n! with every factor p removed, mod p^e, O(p^e + log n) |
+| `last_nonzero_digits` | last k nonzero digits of n!, O(5^k + log n) |
 
 ### [`math/matrix.cpp`](math/matrix.cpp)
 
@@ -454,6 +487,7 @@ crashes or times out, printing the transcript of the exchange.
 | `mul_mod2` | product of an n x m and an m x l matrix over GF(2), O(n * m * l / 64) |
 | `XorBasis` | XOR linear basis over values in [0, 2^BITS), BITS <= 62 |
 | `PrefixXorBasis` | XOR basis of every prefix: online max subset XOR / membership over a[l, r) |
+| `markov_solve` | expected steps / costs / absorption probabilities of a Markov chain, O(n^3) |
 
 ### [`math/fft.cpp`](math/fft.cpp)
 
@@ -489,6 +523,7 @@ crashes or times out, printing the transcript of the exchange.
 | `lagrange` | value at x of the unique polynomial through (xs[i], ys[i]) |
 | `lagrange_consecutive` | value at x of the unique polynomial with p(i) = ys[i] for i = 0..n-1 |
 | `sum_exp_poly` | sum of r^i i^d over 0 <= i < n, or over all i >= 0 (n = -1, r != 1), O(d + (d / log d) log mod) |
+| `guess_integer_recurrence` | shortest integer-coefficient recurrence of exact terms (BM mod 3 primes + CRT), O(n^2) |
 
 ### [`math/bitmask.cpp`](math/bitmask.cpp)
 
@@ -682,3 +717,7 @@ crashes or times out, printing the transcript of the exchange.
 | `grundy` | Sprague-Grundy values of every position of a finite acyclic game, O(V + E) |
 | `grundy_line` | Grundy values g[0..n] of a game on integers whose moves go down, from the options' values |
 | `Expr` | expression parser (recursive descent): + - * / % ^, unary minus and parentheses on integers, O(\|s\|) |
+| `KahanSum` | compensated (Neumaier) summation: O(eps) error however many terms, O(1) per add |
+| `adaptive_simpson` | integral of a smooth f over [a, b] to absolute error ~eps (adaptive Simpson) |
+| `gauss_legendre` | integral of f over [a, b] by n-point Gauss-Legendre on equal pieces, O(n^2 + n pieces) |
+| `f128` | __float128 (~33 digits) with sqrt_f128 and to_string_f128, no libquadmath needed |
