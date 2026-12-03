@@ -49,5 +49,6 @@
 | 106262 | 2025 ICPC Asia Manila Regional                                                               | 2/13        |
 | 106353 | 2025-2026 ICPC Northwestern European Regional Programming Contest (NWERC 2025)               | 8/12        |
 | 106796 | 2025-2026 ICPC North America Championship (NAC 2026)                                         | 7/13        |
+| 106839 | The 2026 ICPC Belarus Qualification                                                          | 3/14        |
 | 654383 | 2025 PseudoCodeOver                                                                          | 2/10        |
 | 655318 | Abakoda Christmas Extravaganza                                                               | 10/70       |
