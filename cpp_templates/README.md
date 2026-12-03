@@ -466,6 +466,7 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `Matrix` | dense matrix over any ring T (ModInt, ll, double, a (min, +) semiring, ...): +, *, pow, matrix * vector |
+| `MinPlus` | (min, +) semiring for Matrix: pow(k) gives the cheapest walks with exactly k edges |
 
 ### [`math/linear_algebra.cpp`](math/linear_algebra.cpp)
 

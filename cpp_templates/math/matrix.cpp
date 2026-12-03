@@ -1,16 +1,16 @@
 // Contents
-//   Matrix  dense matrix over any ring T (ModInt, ll, double, a (min, +) semiring, ...): +, *, pow, matrix * vector
+//   Matrix   dense matrix over any ring T (ModInt, ll, double, a (min, +) semiring, ...): +, *, pow, matrix * vector
+//   MinPlus  (min, +) semiring for Matrix: pow(k) gives the cheapest walks with exactly k edges
 
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
+const ll INF = 2e18;
 
 // dense matrix over T, which needs +, * and ==: Matrix<mint> (ModInt from modint.cpp) for a modulus, Matrix<ll> or
-// Matrix<double> otherwise. zero and one are T(0) and T(1); for a (min, +) matrix (e.g. shortest walks with exactly k
-// edges via pow), make T a struct whose + is min and * is +, and set Matrix<T>::zero = INF, Matrix<T>::one = 0 first
-// ((max, +): + is max and zero = -INF)
+// Matrix<double> otherwise. zero and one are T(0) and T(1); for a (min, +) matrix use MinPlus below
 //   Matrix(n, m, identity)   n x m zero matrix (identity if requested), O(nm)
 //   Matrix(vals)             from a 2D vector, O(nm)
 //   a[i]                     row access, O(1)
@@ -22,7 +22,7 @@ using pll = pair<ll, ll>;
 // memory: n m T, plus 24 bytes per row
 template <class T>
 struct Matrix {
-    static inline T zero = T(0), one = T(1);
+    static T zero, one;
     int n, m;  // n rows, m cols
     vector<vector<T>> a;
 
@@ -76,3 +76,19 @@ struct Matrix {
             for (int j = 0; j < m; j++) cout << a[i][j] << " \n"[j == m - 1];
     }
 };
+template <class T> T Matrix<T>::zero = T(0);
+template <class T> T Matrix<T>::one = T(1);
+
+// (min, +) semiring for Matrix, which sets its zero = INF and one = 0: entry [i][j] is the cheapest walk i -> j, INF
+// if there is none (a default MinPlus), so fill the adjacency matrix with min(adj[u][v].x, w); weights may be negative.
+// a * b joins walks, so pow(k) gives the cheapest walks with exactly k edges. (max, +): swap min for max, INF for -INF
+struct MinPlus {
+    ll x;
+    MinPlus(ll x = INF): x(x) {}
+    MinPlus operator+(const MinPlus &o) const { return min(x, o.x); }
+    MinPlus operator*(const MinPlus &o) const { return x == INF || o.x == INF ? INF : x + o.x; }
+    bool operator==(const MinPlus &o) const { return x == o.x; }
+    friend ostream &operator<<(ostream &os, const MinPlus &v) { return os << v.x; }
+};
+template <> MinPlus Matrix<MinPlus>::zero = INF;
+template <> MinPlus Matrix<MinPlus>::one = 0;
