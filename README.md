@@ -4,22 +4,22 @@
 
 | Online Judge           | Link                                            | Solve Count |
 | ---------------------- | ----------------------------------------------- | ----------- |
-| Advent of Code         | <https://adventofcode.com/>                     | 2           |
+| Advent of Code         | <https://adventofcode.com/>                     | 3           |
 | Atcoder                | <https://atcoder.jp/users/mattferrer>           | 339         |
 | Baekjoon Online Judge  | <https://www.acmicpc.net/user/mattferrer>       | 4           |
-| Codeforces             | <https://codeforces.com/profile/mattferrer>     | 1565        |
+| Codeforces             | <https://codeforces.com/profile/mattferrer>     | 1570        |
 | CSES                   | <https://cses.fi/user/283245>                   | 100         |
 | Hackerrank             | <https://www.hackerrank.com/profile/mattferrer> | 114         |
 | Kattis                 | <https://open.kattis.com/users/matt-ferrer>     | 40          |
 | Leetcode               | <https://leetcode.com/u/mattblferrer/>          | 962         |
-| Project Euler          | <https://projecteuler.net/archives>             | 229         |
+| Project Euler          | <https://projecteuler.net/archives>             | 230         |
 | Sphere                 | <https://www.spoj.com/>                         | 1           |
 | TLX                    | <https://tlx.toki.id/>                          | 12          |
 | VNOI                   | <https://oj.vnoi.info/>                         | 6           |
 | Yosupo Library Checker | <https://judge.yosupo.jp/>                      | 177         |
-| **Total**              |                                                 | 3551        |
+| **Total**              |                                                 | 3558        |
 
-Solve counts updated as of December 2, 2026
+Solve counts updated as of December 3, 2026
 
 ## Team Notebook
 
