@@ -1,6 +1,6 @@
 // Contents
 //   BinaryLift            binary lifting on a rooted tree, 0-indexed
-//   LCA                   lowest common ancestor and distance with O(1) queries (sparse table over DFS order)
+//   LCA                   lowest common ancestor, distance and on-path test in O(1) (sparse table over DFS order)
 //   HLD                   heavy-light decomposition, 0-indexed
 //   CentroidDecomp        centroid decomposition, 0-indexed: centroid tree parents and centroid ancestors
 //   NearestPainted        CentroidDecomp example: distance to the nearest painted vertex, online
@@ -73,6 +73,7 @@ struct BinaryLift {
 //   LCA(adj, root)   preprocess the tree, O(n log n)
 //   lca(u, v)        lowest common ancestor, O(1)
 //   dist(u, v)       number of edges on the path u - v, O(1)
+//   on_path(a, b, c) true if c lies on the path a - b (endpoints included), O(1)
 //   dep[u]           depth of u (the root has depth 0)
 // memory: about n (floor(log2 n) + 1) ints of sparse table, plus 3n ints
 struct LCA {
@@ -111,6 +112,8 @@ struct LCA {
     }
 
     int dist(int u, int v) const { return dep[u] + dep[v] - 2 * dep[lca(u, v)]; }
+
+    bool on_path(int a, int b, int c) const { return dist(a, c) + dist(c, b) == dist(a, b); }
 };
 
 // heavy-light decomposition, 0-indexed; maps paths and subtrees to ranges of pos[] for a segment tree on [l, r)
