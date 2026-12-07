@@ -1,5 +1,5 @@
 // Contents
-//   ImplicitTreap   implicit treap over a lazy spec: insert/erase anywhere, range update, reverse and fold
+//   ImplicitTreap   implicit treap over a lazy spec: insert/erase/move anywhere, range update, reverse and fold
 //   IndexedSet      set with order statistics: s.find_by_order(k) (0-indexed iterator)
 
 #include <bits/stdc++.h>
@@ -15,10 +15,10 @@ using pll = pair<ll, ll>;
 // (0-indexed); ImplicitTreap<S> takes a lazy spec S shaped like LazySegTree's (ready-made ones in monoids.cpp,
 // and NoUpdate<M> there turns any monoid M into one); insert S::leaf(x) when apply needs the length
 // each node keeps its subtree's fold in both directions, so reverse also works when op is not commutative
-// split and merge work on treap roots (node ids, 0 = empty): cut out a[l..r) and paste it elsewhere with
-// split(root, r, a, c); split(a, l, a, b); then merge the pieces in the new order and store it in root
+// split and merge work on treap roots (node ids, 0 = empty) for other rearrangements; store the result in root
 //   insert(p, v)      insert v so that it becomes a[p], O(log n) expected
 //   erase(p)          remove a[p], O(log n) expected
+//   move(l, r, p)     cut out a[l..r) and paste it back so it starts at index p of what remains, O(log n) expected
 //   get(p)            a[p], O(log n) expected
 //   query(l, r)       op over a[l..r), O(log n) expected
 //   update(l, r, f)   apply f to every element of a[l..r), O(log n) expected
@@ -120,6 +120,14 @@ struct ImplicitTreap {
         split(root, p + 1, a, c);
         split(a, p, a, b);
         root = merge(a, c);
+    }
+
+    void move(int l, int r, int p) {
+        int a, b, c;
+        split(root, r, a, c);
+        split(a, l, a, b);
+        split(merge(a, c), p, a, c);
+        root = merge(merge(a, b), c);
     }
 
     T get(int p) {
