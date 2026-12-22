@@ -11,6 +11,7 @@
 //   mo_rollback           Mo's algorithm without remove: only add and undo, for DSU, max, ...; queries are {l, r} over
 //                         [l, r)
 //   mo_tree               Mo's algorithm on tree paths; queries are {u, v}, over the vertices of the path u - v
+//   range_mex             smallest non-negative integer missing from each a[l, r) (sweep over r), O((n + q) log n)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -294,6 +295,28 @@ auto mo_tree(const vector<vector<int>> &adj, const vector<pair<int, int>> &queri
         if (extra[i] >= 0) add(extra[i]);
         ans[i] = get();
         if (extra[i] >= 0) remove(extra[i]);
+    }
+    return ans;
+}
+
+// smallest non-negative integer missing from each a[l, r), queries are {l, r}; the values can be any integers
+// sweeps r keeping the last position of every value in a min segment tree: the mex is the first value last seen
+// before l, O((n + q) log n)
+vector<int> range_mex(const vector<ll> &a, const vector<pair<int, int>> &queries) {
+    int n = a.size(), q = queries.size(), sz = 1;
+    while (sz <= n) sz *= 2;
+    vector<int> t(2 * sz, 0), ans(q);  // leaves: 1 + last position of the value, 0 if not seen yet
+    vector<vector<int>> at(n + 1);
+    for (int i = 0; i < q; i++) at[queries[i].second].push_back(i);
+    for (int r = 0; r <= n; r++) {
+        for (int i : at[r]) {
+            int v = 1;
+            while (v < sz) v = 2 * v + (t[2 * v] > queries[i].first);
+            ans[i] = v - sz;
+        }
+        if (r == n || a[r] < 0 || a[r] >= n) continue;
+        int v = a[r] + sz;
+        for (t[v] = r + 1; v /= 2;) t[v] = min(t[2 * v], t[2 * v + 1]);
     }
     return ans;
 }

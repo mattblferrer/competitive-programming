@@ -77,6 +77,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `RollbackDSU` | DSU with undo (no path compression); also the example structure for OfflineDynamic below |
 | `SumDSU` | RollbackDSU with component sums and point adds, for OfflineDynamic |
 | `OfflineDynamic` | segment tree over time: apply each operation only while it is active, answer offline |
+| `QueueUndo` | undo the oldest operation instead of the newest, online, for a structure with rollback |
 
 ### [`data_structures/fenwick.cpp`](data_structures/fenwick.cpp)
 
@@ -138,6 +139,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `mo_updates` | Mo's algorithm with point updates; queries are {l, r, t} over [l, r) after t updates, O(n^(5/3)) |
 | `mo_rollback` | Mo's algorithm without remove: only add and undo, for DSU, max, ...; queries are {l, r} over [l, r) |
 | `mo_tree` | Mo's algorithm on tree paths; queries are {u, v}, over the vertices of the path u - v |
+| `range_mex` | smallest non-negative integer missing from each a[l, r) (sweep over r), O((n + q) log n) |
 
 ### [`data_structures/misc.cpp`](data_structures/misc.cpp)
 
@@ -190,6 +192,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `PersistentLazySegTree` | persistent lazy segment tree, range update and query on [l, r) |
 | `LeqCounter` | counts and sums the values <= x in any subarray, online; values can be any integers |
 | `UniqueCounter` | counts distinct values in any subarray, online; uses LeqCounter above |
+| `PathKth` | k-th smallest value on a tree path, and how many are <= x, online |
 
 ## Graphs
 

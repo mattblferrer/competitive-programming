@@ -3,6 +3,7 @@
 //   PersistentLazySegTree  persistent lazy segment tree, range update and query on [l, r)
 //   LeqCounter             counts and sums the values <= x in any subarray, online; values can be any integers
 //   UniqueCounter          counts distinct values in any subarray, online; uses LeqCounter above
+//   PathKth                k-th smallest value on a tree path, and how many are <= x, online
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -244,4 +245,60 @@ struct UniqueCounter {
     UniqueCounter(const vector<ll> &a): counter(previous(a)) {}
 
     int count(int l, int r) const { return counter.count(l, r, l); }  // a[i] is new if its previous copy is before l
+};
+
+// k-th smallest vertex value on a tree path, online; uses PersistentSegTree above, with one version per vertex that
+// counts the values on its path from the root, so a path u - v is the versions u + v - lca - parent of lca
+//   PathKth(adj, a)     a[v] = value of vertex v (any integers), O(n log n)
+//   kth(u, v, k)        k-th smallest value on the path u - v (0-indexed), 0 <= k <= dist(u, v), O(log n)
+//   count(u, v, x)      number of vertices on the path u - v with value <= x, O(log n)
+// memory: about n (log2 n + 2) nodes of 12 bytes, an LCA, and n ll
+// NEEDS: LCA (graphs/trees.cpp)
+struct LCA;
+template <class L = LCA>  // a template only so that this compiles without LCA pasted yet
+struct PathKth {
+    struct Count {
+        using T = int;
+        static T id() { return 0; }
+        static T op(T a, T b) { return a + b; }
+    };
+    L lca;
+    vector<ll> vals;  // sorted distinct values
+    PersistentSegTree<Count> t;
+    vector<int> ver;
+
+    PathKth(const vector<vector<int>> &adj, const vector<ll> &a): lca(adj), vals(a), ver(a.size()) {
+        sort(vals.begin(), vals.end());
+        vals.erase(unique(vals.begin(), vals.end()), vals.end());
+        t = PersistentSegTree<Count>((int)vals.size());
+        for (int i = 0; i < (int)a.size(); i++) {  // parents come first in DFS order
+            int u = lca.order[i], p = lca.order[lca.st[0][i]];
+            ver[u] = t.update(i ? ver[p] : 0, lower_bound(vals.begin(), vals.end(), a[u]) - vals.begin(), 1);
+        }
+    }
+
+    array<int, 4> versions(int u, int v) const {  // the path is the first two minus the last two
+        int w = lca.lca(u, v), i = lca.tin[w];
+        return {ver[u], ver[v], ver[w], i ? ver[lca.order[lca.st[0][i]]] : 0};
+    }
+
+    ll kth(int u, int v, int k) const {
+        array<int, 4> x = versions(u, v);
+        for (int &y : x) y = t.roots[y];
+        int lo = 0, hi = vals.size();
+        while (hi - lo > 1) {
+            auto left = [&](int i) { return t.t[t.t[x[i]].l].val; };
+            int mid = (lo + hi) / 2, c = left(0) + left(1) - left(2) - left(3);
+            for (int &y : x) y = k < c ? t.t[y].l : t.t[y].r;
+            if (k < c) hi = mid;
+            else k -= c, lo = mid;
+        }
+        return vals[lo];
+    }
+
+    int count(int u, int v, ll x) const {
+        int r = upper_bound(vals.begin(), vals.end(), x) - vals.begin();
+        array<int, 4> y = versions(u, v);
+        return t.query(y[0], 0, r) + t.query(y[1], 0, r) - t.query(y[2], 0, r) - t.query(y[3], 0, r);
+    }
 };

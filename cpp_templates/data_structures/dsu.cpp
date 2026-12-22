@@ -6,6 +6,7 @@
 //   RollbackDSU      DSU with undo (no path compression); also the example structure for OfflineDynamic below
 //   SumDSU           RollbackDSU with component sums and point adds, for OfflineDynamic
 //   OfflineDynamic   segment tree over time: apply each operation only while it is active, answer offline
+//   QueueUndo        undo the oldest operation instead of the newest, online, for a structure with rollback
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -330,4 +331,58 @@ struct OfflineDynamic {
         }
         ds.rollback(s);
     }
+};
+
+// first-in first-out undo, online, on top of a structure that can only undo its newest operation; D needs Op,
+// snapshot(), apply(op) and rollback(s) like RollbackDSU, and the order in which operations are applied must not
+// matter; e.g. connectivity of a sliding window of edges is D = RollbackDSU
+// each pop moves the older operations toward the top of the stack, so k operations cost O(k log k) calls to D
+//   QueueUndo(ds)   no operations; use ds itself for queries
+//   push(op)        apply op, one call to D::apply
+//   pop()           undo the oldest operation still applied, O(log k) calls to D amortized
+//   size()          number of operations applied
+// memory: one Op, one snapshot and a flag per operation applied
+template <class D>
+struct QueueUndo {
+    using Op = typename D::Op;
+    struct Item { Op op; decltype(declval<D &>().snapshot()) before; bool old; };
+    D &ds;
+    vector<Item> st;  // the old items have their oldest on top; the others were pushed after all of the old ones
+    int olds = 0;
+
+    QueueUndo(D &ds): ds(ds) {}
+
+    void put(const Op &op, bool old) {
+        st.push_back({op, ds.snapshot(), old});
+        ds.apply(op);
+        olds += old;
+    }
+
+    Item take() {
+        Item x = st.back();
+        st.pop_back();
+        ds.rollback(x.before);
+        olds -= x.old;
+        return x;
+    }
+
+    void push(const Op &op) { put(op, false); }
+
+    void pop() {
+        if (!olds) {  // reverse the whole stack, so the oldest ends up on top
+            vector<Item> all;
+            while (!st.empty()) all.push_back(take());
+            for (Item &x : all) put(x.op, true);
+        } else if (!st.back().old) {  // bring up as many old items as there are newer ones above them, if possible
+            vector<Item> part[2];
+            do {
+                Item x = take();
+                part[x.old].push_back(x);
+            } while (part[0].size() != part[1].size() && olds);
+            for (int k : {0, 1}) for (int i = (int)part[k].size() - 1; i >= 0; i--) put(part[k][i].op, k);
+        }
+        take();
+    }
+
+    int size() const { return st.size(); }
 };
