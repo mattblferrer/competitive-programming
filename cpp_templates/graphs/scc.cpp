@@ -148,40 +148,58 @@ vector<vector<int>> complement_components(const vector<vector<int>> &adj) {
 }
 
 // edges are added one by one: res[i] = the smallest t such that the ends of edge i are strongly connected using only
-// the first t edges, m + 1 if they never are; uses SCC above, O(n + m log m)
+// the first t edges, m + 1 if they never are, O(n + m log m)
 // to follow the components, unite the ends of every edge with res[i] = t in a DSU at time t
 // divide and conquer on t: the edges inside a component of the first mid edges go left, the others go right with the
-// components contracted
+// components contracted; the SCCs (Tarjan, as in SCC above) share flat arrays instead of building an SCC each time
 vector<int> incremental_scc(int n, const vector<pair<int, int>> &edges) {
     int m = edges.size();
-    vector<int> res(m), id(n, -1);
-    vector<array<int, 3>> all(m);  // {u, v, index}
-    for (int i = 0; i < m; i++) all[i] = {edges[i].first, edges[i].second, i};
-    auto go = [&](auto &self, int lo, int hi, vector<array<int, 3>> &es) -> void {  // the answers are in [lo, hi]
-        if (es.empty()) return;
+    vector<int> res(m), id(n, -1), old(n), start(n + 1), ptr(n), to(m), num(n), low(n), comp(n), st, call;
+    vector<array<int, 3>> es(m);  // {u, v, index}
+    for (int i = 0; i < m; i++) es[i] = {edges[i].first, edges[i].second, i};
+    auto go = [&](auto &self, int lo, int hi, int l, int r) -> void {  // the answers of es[l, r) are in [lo, hi]
+        if (l == r) return;
         if (lo == hi) {
-            for (auto &e : es) res[e[2]] = lo;
+            for (int i = l; i < r; i++) res[es[i][2]] = lo;
             return;
         }
-        int mid = (lo + hi) / 2, k = 0;
-        vector<int> vs;  // renumber the vertices in use as 0..k-1
-        for (auto &e : es) for (int j : {0, 1}) {
-            if (id[e[j]] == -1) id[e[j]] = k++, vs.push_back(e[j]);
-            e[j] = id[e[j]];
+        int mid = hi > m ? m : (lo + hi) / 2, k = 0;  // first split off the edges that are never in a component
+        for (int i = l; i < r; i++) for (int j : {0, 1}) {  // renumber the vertices in use as 0..k-1
+            int &v = es[i][j];
+            if (id[v] == -1) old[k] = v, id[v] = k++;
+            v = id[v];
         }
-        for (int v : vs) id[v] = -1;
-        SCC g(k);
-        for (auto &[u, v, i] : es) if (i < mid) g.add_edge(u, v);
-        g.run();
-        vector<array<int, 3>> left, right;
-        for (auto &[u, v, i] : es) {
-            if (i < mid && g.comp[u] == g.comp[v]) left.push_back({u, v, i});
-            else right.push_back({g.comp[u], g.comp[v], i});
+        for (int u = 0; u < k; u++) id[old[u]] = -1, num[u] = 0, comp[u] = -1;
+        fill(start.begin(), start.begin() + k + 1, 0);  // the edges u -> to[start[u]..start[u + 1])
+        for (int i = l; i < r; i++) if (es[i][2] < mid) start[es[i][0]]++;
+        for (int u = 0; u < k; u++) start[u + 1] += start[u];
+        for (int i = l; i < r; i++) if (es[i][2] < mid) to[--start[es[i][0]]] = es[i][1];
+        int timer = 0, count = 0;
+        auto enter = [&](int u) { num[u] = low[u] = ++timer, ptr[u] = start[u], st.push_back(u), call.push_back(u); };
+        for (int s = 0; s < k; s++) {
+            if (!num[s]) enter(s);
+            while (!call.empty()) {
+                int u = call.back();
+                if (ptr[u] < start[u + 1]) {
+                    int v = to[ptr[u]++];
+                    if (!num[v]) enter(v);
+                    else if (comp[v] == -1) low[u] = min(low[u], num[v]);
+                    continue;
+                }
+                call.pop_back();
+                if (!call.empty()) low[call.back()] = min(low[call.back()], low[u]);
+                if (low[u] < num[u]) continue;
+                while (comp[u] == -1) comp[st.back()] = count, st.pop_back();
+                count++;
+            }
         }
-        vector<array<int, 3>>().swap(es);
-        self(self, lo, mid, left);
-        self(self, mid + 1, hi, right);
+        int cut = partition(es.begin() + l, es.begin() + r, [&](const array<int, 3> &e) {
+            return e[2] < mid && comp[e[0]] == comp[e[1]];
+        }) - es.begin();
+        for (int i = cut; i < r; i++) es[i][0] = comp[es[i][0]], es[i][1] = comp[es[i][1]];
+        self(self, lo, mid, l, cut);
+        self(self, mid + 1, hi, cut, r);
     };
-    go(go, 1, m + 1, all);
+    go(go, 1, m + 1, 0, m);
     return res;
 }
