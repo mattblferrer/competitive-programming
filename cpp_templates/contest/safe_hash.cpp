@@ -2,6 +2,7 @@
 //   SafeHash  hash for unordered_map / unordered_set that resists anti-hash tests
 //   SafeMap   unordered_map using SafeHash
 //   SafeSet   unordered_set using SafeHash
+//   FastMap   open-addressing hash map using SafeHash, several times faster than SafeMap
 //   Zobrist   random 64-bit label per key: XOR / sum of labels hash sets / multisets, with prefix hashes
 
 #include <bits/stdc++.h>
@@ -72,3 +73,12 @@ struct Zobrist {
         return h;
     }
 };
+
+// open-addressing hash map using SafeHash (gp_hash_table from pb_ds), several times faster than SafeMap
+// m[k], m.find(k) != m.end(), m.erase(k), m.size() and loops work as in unordered_map, but there is no count() or
+// reserve(), and inserting can move the elements, so don't keep references or iterators
+// memory: 2-4 slots of about sizeof(pair<K, V>) + 8 bytes per element (48-96 bytes for ll to ll, SafeMap takes 48),
+//         up to 8 slots after many erases
+#include <ext/pb_ds/assoc_container.hpp>
+template <class K, class V>
+using FastMap = __gnu_pbds::gp_hash_table<K, V, SafeHash>;

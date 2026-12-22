@@ -36,6 +36,7 @@ Contest starting template: includes, type aliases, constants, `dbg` macro and a 
 | `SafeHash` | hash for unordered_map / unordered_set that resists anti-hash tests |
 | `SafeMap` | unordered_map using SafeHash |
 | `SafeSet` | unordered_set using SafeHash |
+| `FastMap` | open-addressing hash map using SafeHash, several times faster than SafeMap |
 | `Zobrist` | random 64-bit label per key: XOR / sum of labels hash sets / multisets, with prefix hashes |
 
 ### [`contest/interactor.cpp`](contest/interactor.cpp)
@@ -93,6 +94,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | --- | --- |
 | `SparseTable` | static range query for idempotent ops (min, max, gcd), O(1) |
 | `SparseTable2D` | static rectangle query for idempotent ops |
+| `DisjointSparseTable` | static range query for any monoid (sums, products, matrices, ...), O(1) |
 
 ### [`data_structures/segment_tree.cpp`](data_structures/segment_tree.cpp)
 
@@ -152,6 +154,9 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `FastSet` | set of integers in [0, n) with successor and predecessor (64-ary bitset tree) |
 | `RangeMode` | static range mode, online: a mode of a[l, r) and its count (sqrt decomposition), O(sqrt n) per query |
 | `IntervalMap` | interval map (Chtholly tree): assign a value on [l, r) and iterate over the runs, O(log runs) amortized |
+| `IntervalSet` | set of integers kept as disjoint intervals: add or remove [l, r), next uncovered integer |
+| `PrefixSum2D` | static rectangle sums of a grid, O(1) |
+| `Difference2D` | offline rectangle adds on a grid, O(1) each, then the resulting grid |
 
 ### [`data_structures/monoids.cpp`](data_structures/monoids.cpp)
 

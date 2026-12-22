@@ -1,6 +1,7 @@
 // Contents
-//   SparseTable     static range query for idempotent ops (min, max, gcd), O(1)
-//   SparseTable2D   static rectangle query for idempotent ops
+//   SparseTable          static range query for idempotent ops (min, max, gcd), O(1)
+//   SparseTable2D        static rectangle query for idempotent ops
+//   DisjointSparseTable  static range query for any monoid (sums, products, matrices, ...), O(1)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -62,5 +63,33 @@ struct SparseTable2D {
         int a = __lg(r2 - r1), b = __lg(c2 - c1);
         return S::op(S::op(t[a][b][r1][c1], t[a][b][r1][c2 - (1 << b)]),
                      S::op(t[a][b][r2 - (1 << a)][c1], t[a][b][r2 - (1 << a)][c2 - (1 << b)]));
+    }
+};
+
+// DisjointSparseTable<M>: static range query for any associative op, not just idempotent ones; M is a monoid from
+// monoids.cpp, or a struct with just T and op (which need not commute)
+//   DisjointSparseTable(a)   build from a, O(n log n)
+//   query(l, r)              op over [l, r); requires l < r, one op, O(1)
+// memory: at most n (ceil(log2 n) + 1) T
+template <class M>
+struct DisjointSparseTable {
+    using T = typename M::T;
+    vector<vector<T>> t;  // t[j][i] = op between i and the middle m of its block of 2^(j + 1): [i, m) or [m, i]
+
+    DisjointSparseTable(const vector<T> &a = {}): t(1, a) {
+        int n = a.size();
+        for (int j = 1; (1 << j) < n; j++) {
+            t.push_back(a);
+            for (int m = 1 << j; m < n; m += 2 << j) {
+                for (int i = m - 2; i >= m - (1 << j); i--) t[j][i] = M::op(a[i], t[j][i + 1]);
+                for (int i = m + 1; i < min(n, m + (1 << j)); i++) t[j][i] = M::op(t[j][i - 1], a[i]);
+            }
+        }
+    }
+
+    T query(int l, int r) const {
+        if (--r == l) return t[0][l];
+        int j = __lg(l ^ r);  // the largest block whose middle separates l and r
+        return M::op(t[j][l], t[j][r]);
     }
 };

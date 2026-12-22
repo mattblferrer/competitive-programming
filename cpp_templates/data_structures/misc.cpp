@@ -11,6 +11,9 @@
 //   RangeMode        static range mode, online: a mode of a[l, r) and its count (sqrt decomposition),
 //                    O(sqrt n) per query
 //   IntervalMap      interval map (Chtholly tree): assign a value on [l, r) and iterate over the runs
+//   IntervalSet      set of integers kept as disjoint intervals: add or remove [l, r), next uncovered integer
+//   PrefixSum2D      static rectangle sums of a grid, O(1)
+//   Difference2D     offline rectangle adds on a grid, O(1) each, then the resulting grid
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -412,4 +415,94 @@ struct IntervalMap {
     }
 
     T get(ll x) const { return prev(m.upper_bound(x))->second; }
+};
+
+// set of integers kept as disjoint intervals [a, b), merged when they touch
+//   add(l, r)         insert every integer of [l, r), O(log n) amortized
+//   remove(l, r)      erase every integer of [l, r), O(log n) amortized
+//   covers(l, r)      true if all of [l, r) is in the set, O(log n)
+//   next_free(x)      smallest y >= x that is not in the set, O(log n)
+//   len               number of integers in the set
+//   m                 the intervals, as a map from a to b
+// memory: one map node (about 48 bytes) per interval
+struct IntervalSet {
+    map<ll, ll> m;
+    ll len = 0;
+
+    void add(ll l, ll r) {
+        if (l >= r) return;
+        auto it = m.upper_bound(l);
+        if (it != m.begin() && prev(it)->second >= l) it--;
+        for (; it != m.end() && it->first <= r; it = m.erase(it)) {
+            len -= it->second - it->first;
+            l = min(l, it->first), r = max(r, it->second);
+        }
+        m[l] = r;
+        len += r - l;
+    }
+
+    void remove(ll l, ll r) {
+        if (l >= r) return;
+        auto it = m.upper_bound(l);
+        if (it != m.begin() && prev(it)->second > l) it--;
+        while (it != m.end() && it->first < r) {
+            auto [a, b] = *it;
+            it = m.erase(it);
+            len -= min(b, r) - max(a, l);
+            if (a < l) m[a] = l;
+            if (b > r) m[r] = b;
+        }
+    }
+
+    ll next_free(ll x) const {
+        auto it = m.upper_bound(x);
+        return it != m.begin() && prev(it)->second > x ? prev(it)->second : x;
+    }
+
+    bool covers(ll l, ll r) const { return l >= r || next_free(l) >= r; }
+};
+
+// static rectangle sums of an n x m grid over any T with + and -
+//   PrefixSum2D(a)           build from the grid a, O(nm)
+//   sum(r1, c1, r2, c2)      sum over [r1, r2) x [c1, c2), O(1)
+// memory: (n + 1) (m + 1) T
+template <class T = ll>
+struct PrefixSum2D {
+    vector<vector<T>> s;  // s[i][j] = sum over [0, i) x [0, j)
+
+    PrefixSum2D(const vector<vector<T>> &a): s(a.size() + 1, vector<T>(a.empty() ? 1 : a[0].size() + 1)) {
+        for (int i = 0; i + 1 < (int)s.size(); i++) {
+            for (int j = 0; j + 1 < (int)s[0].size(); j++)
+                s[i + 1][j + 1] = a[i][j] + s[i][j + 1] + s[i + 1][j] - s[i][j];
+        }
+    }
+
+    T sum(int r1, int c1, int r2, int c2) const { return s[r2][c2] - s[r1][c2] - s[r2][c1] + s[r1][c1]; }
+};
+
+// rectangle adds on an n x m grid of zeros, all before reading it, over any T with + and -
+//   Difference2D(n, m)           zeros, O(nm)
+//   add(r1, c1, r2, c2, v)       add v to every cell of [r1, r2) x [c1, c2), O(1)
+//   grid()                       the n x m grid after all the adds, O(nm)
+// memory: (n + 1) (m + 1) T
+template <class T = ll>
+struct Difference2D {
+    vector<vector<T>> d;
+
+    Difference2D(int n, int m): d(n + 1, vector<T>(m + 1)) {}
+
+    void add(int r1, int c1, int r2, int c2, T v) {
+        d[r1][c1] += v, d[r2][c2] += v;
+        d[r1][c2] -= v, d[r2][c1] -= v;
+    }
+
+    vector<vector<T>> grid() const {
+        int n = d.size() - 1, m = d[0].size() - 1;
+        vector<vector<T>> a(n, vector<T>(m));
+        for (int i = 0; i < n; i++) {
+            T row = T();  // sum of d[i][0..j]
+            for (int j = 0; j < m; j++) row += d[i][j], a[i][j] = i ? a[i - 1][j] + row : row;
+        }
+        return a;
+    }
 };
