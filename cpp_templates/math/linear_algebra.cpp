@@ -1,12 +1,11 @@
 // Contents
 //   gauss_jordan                   reduces a to reduced row echelon form using its first cols columns, returns the rank
-//   solve_linear                   solves A x = b; free variables are set to 0; returns false if there is no solution
+//   solve_linear                   solves A x = b; free variables are set to 0; nullopt if there is no solution
 //   gauss_jordan_mod               reduces a to reduced row echelon form mod a prime p < 2^31
 //                                  using its first cols columns
-//   solve_linear_mod               solves A x = b mod a prime p < 2^31; free variables are set to 0;
-//                                  also a basis of A x = 0
+//   solve_linear_mod               solves A x = b mod a prime p < 2^31: {x, basis of A x = 0}, nullopt if no solution
 //   inverse_mod                    inverse of a square matrix mod a prime p < 2^31;
-//                                  returns false if it is singular, O(n^3)
+//                                  nullopt if it is singular, O(n^3)
 //   det_mod                        determinant of a square matrix mod a prime below ~3e9, O(n^3)
 //   count_spanning_trees           number of spanning trees of a multigraph mod a prime (Kirchhoff), O(n^3)
 //   count_spanning_trees_directed  number of spanning arborescences rooted at r of a directed multigraph mod a prime,
@@ -14,9 +13,9 @@
 //   charpoly_mod                   characteristic polynomial det(xI - A) mod a prime (Hessenberg form), O(n^3)
 //   BitMatrix                      n x m matrix over GF(2) with rows packed into 64-bit words; gauss gives the RREF
 //   det_mod2                       determinant of a square matrix over GF(2), O(n^3 / 64)
-//   inverse_mod2                   inverse of a square matrix over GF(2); false if it is singular, O(n^3 / 64)
-//   solve_mod2                     solves A x = b over GF(2) (XOR equations): one solution and a basis of A x = 0,
-//                                  O(n * m * rank / 64)
+//   inverse_mod2                   inverse of a square matrix over GF(2); nullopt if it is singular, O(n^3 / 64)
+//   solve_mod2                     solves A x = b over GF(2) (XOR equations): {x, basis of A x = 0},
+//                                  nullopt if no solution, O(n * m * rank / 64)
 //   mul_mod2                       product of an n x m and an m x l matrix over GF(2), O(n * m * l / 64)
 //   XorBasis                       XOR linear basis over values in [0, 2^BITS), BITS <= 62
 //   PrefixXorBasis                 XOR basis of every prefix: online max subset XOR / membership over a[l, r)
@@ -63,20 +62,20 @@ int gauss_jordan(vector<vector<ld>> &a, int cols, ld &det) {
     return rank;
 }
 
-// solves A x = b; free variables are set to 0; returns false if there is no solution, O(n * m * min(n, m))
-bool solve_linear(vector<vector<ld>> a, const vector<ld> &b, vector<ld> &x) {
+// solves A x = b; free variables are set to 0; nullopt if there is no solution, O(n * m * min(n, m))
+optional<vector<ld>> solve_linear(vector<vector<ld>> a, const vector<ld> &b) {
     int n = a.size(), m = n ? a[0].size() : 0;
     for (int i = 0; i < n; i++) a[i].push_back(b[i]);
     ld det;
     int rank = gauss_jordan(a, m, det);
-    for (int i = rank; i < n; i++) if (fabsl(a[i][m]) > EPS) return false;
-    x.assign(m, 0);
+    for (int i = rank; i < n; i++) if (fabsl(a[i][m]) > EPS) return nullopt;
+    vector<ld> x(m, 0);
     for (int i = 0; i < rank; i++) {
         int c = 0;
         while (fabsl(a[i][c]) < EPS) c++;
         x[c] = a[i][m];
     }
-    return true;
+    return x;
 }
 
 // reduces a to reduced row echelon form mod a prime p < 2^31 using its first cols columns, returns the rank,
@@ -107,24 +106,23 @@ int gauss_jordan_mod(vector<vector<ll>> &a, int cols, ll p, ll &det) {
     return rank;
 }
 
-// solves A x = b mod a prime p < 2^31; free variables are set to 0
-// returns -1 if there is no solution, else the number of free variables (there are p^that solutions),
-// O(n * m * min(n, m))
-// basis gets one solution of A x = 0 per free variable: every solution is x plus a combination of them
-int solve_linear_mod(vector<vector<ll>> a, const vector<ll> &b, ll p, vector<ll> &x, vector<vector<ll>> &basis) {
+// solves A x = b mod a prime p < 2^31: {x, basis}, nullopt if there is no solution, O(n * m * min(n, m))
+// x has its free variables set to 0, and basis has one solution of A x = 0 per free variable: every solution is x plus
+// a combination of them, so there are p^|basis| solutions
+optional<pair<vector<ll>, vector<vector<ll>>>> solve_linear_mod(vector<vector<ll>> a, const vector<ll> &b, ll p) {
     int n = a.size(), m = n ? a[0].size() : 0;
     for (int i = 0; i < n; i++) a[i].push_back(b[i]);
     ll det;
     int rank = gauss_jordan_mod(a, m, p, det);
-    for (int i = rank; i < n; i++) if (a[i][m]) return -1;
-    x.assign(m, 0);
+    for (int i = rank; i < n; i++) if (a[i][m]) return nullopt;
+    vector<ll> x(m, 0);
+    vector<vector<ll>> basis;
     vector<int> row(m, -1);  // row[c] = the row whose pivot is in column c
     for (int i = 0, c = 0; i < rank; i++, c++) {
         while (a[i][c] == 0) c++;
         x[c] = a[i][m];
         row[c] = i;
     }
-    basis.clear();
     for (int f = 0; f < m; f++) {  // free variable f = 1, the other free ones 0, then solve for the pivots
         if (row[f] != -1) continue;
         vector<ll> d(m, 0);
@@ -132,21 +130,20 @@ int solve_linear_mod(vector<vector<ll>> a, const vector<ll> &b, ll p, vector<ll>
         for (int c = 0; c < m; c++) if (row[c] != -1) d[c] = (p - a[row[c]][f]) % p;
         basis.push_back(d);
     }
-    return m - rank;
+    return {{x, basis}};
 }
 
-// inverse of a square matrix mod a prime p < 2^31; returns false if it is singular, O(n^3)
-bool inverse_mod(vector<vector<ll>> a, ll p, vector<vector<ll>> &inv) {
+// inverse of a square matrix mod a prime p < 2^31; nullopt if it is singular, O(n^3)
+optional<vector<vector<ll>>> inverse_mod(vector<vector<ll>> a, ll p) {
     int n = a.size();
     for (int i = 0; i < n; i++) {
         a[i].resize(2 * n, 0);
         a[i][n + i] = 1;
     }
     ll det;
-    if (gauss_jordan_mod(a, n, p, det) < n) return false;
-    inv.assign(n, {});
-    for (int i = 0; i < n; i++) inv[i].assign(a[i].begin() + n, a[i].end());
-    return true;
+    if (gauss_jordan_mod(a, n, p, det) < n) return nullopt;
+    for (auto &row : a) row.erase(row.begin(), row.begin() + n);
+    return a;
 }
 
 // determinant of a square matrix mod a prime p below ~3e9 (products of two entries must fit in ll), O(n^3)
@@ -282,24 +279,24 @@ struct BitMatrix {
 // determinant of a square matrix over GF(2), using BitMatrix above, O(n^3 / 64)
 bool det_mod2(BitMatrix a) { return (int)a.gauss(a.n).size() == a.n; }
 
-// inverse of a square matrix over GF(2), using BitMatrix above; false if it is singular, O(n^3 / 64)
-bool inverse_mod2(const BitMatrix &a, BitMatrix &inv) {
+// inverse of a square matrix over GF(2), using BitMatrix above; nullopt if it is singular, O(n^3 / 64)
+optional<BitMatrix> inverse_mod2(const BitMatrix &a) {
     int n = a.n;
     BitMatrix aug(n, 2 * n);  // [A | I]
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n; j++) if (a.get(i, j)) aug.flip(i, j);
         aug.flip(i, n + i);
     }
-    if ((int)aug.gauss(n).size() < n) return false;
-    inv = BitMatrix(n, n);
+    if ((int)aug.gauss(n).size() < n) return nullopt;
+    BitMatrix inv(n, n);
     for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) if (aug.get(i, n + j)) inv.flip(i, j);
-    return true;
+    return inv;
 }
 
-// solves A x = b over GF(2), using BitMatrix above: false if there is no solution, else x is one solution (free
-// variables 0) and the rows of kernel are a basis of A x = 0 (all solutions are x + any sum of them),
+// solves A x = b over GF(2), using BitMatrix above: {x, kernel}, nullopt if there is no solution, where x is one
+// solution (free variables 0) and the rows of kernel are a basis of A x = 0 (all solutions are x + any sum of them),
 // O(n * m * rank / 64)
-bool solve_mod2(const BitMatrix &a, const vector<int> &b, vector<int> &x, BitMatrix &kernel) {
+optional<pair<vector<int>, BitMatrix>> solve_mod2(const BitMatrix &a, const vector<int> &b) {
     int n = a.n, m = a.m;
     BitMatrix aug(n, m + 1);  // [A | b]
     for (int i = 0; i < n; i++) {
@@ -308,18 +305,18 @@ bool solve_mod2(const BitMatrix &a, const vector<int> &b, vector<int> &x, BitMat
     }
     vector<int> piv = aug.gauss(m);
     int r = piv.size();
-    for (int i = r; i < n; i++) if (aug.get(i, m)) return false;
-    x.assign(m, 0);
+    for (int i = r; i < n; i++) if (aug.get(i, m)) return nullopt;
+    vector<int> x(m, 0);
     vector<char> is_piv(m);
     for (int i = 0; i < r; i++) x[piv[i]] = aug.get(i, m), is_piv[piv[i]] = 1;
-    kernel = BitMatrix(m - r, m);
+    BitMatrix kernel(m - r, m);
     for (int f = 0, k = 0; f < m; f++) {  // free variable f = 1, the other free variables 0
         if (is_piv[f]) continue;
         kernel.flip(k, f);
         for (int i = 0; i < r; i++) if (aug.get(i, f)) kernel.flip(k, piv[i]);
         k++;
     }
-    return true;
+    return {{x, kernel}};
 }
 
 // product of an n x m and an m x l matrix over GF(2), using BitMatrix above: row i of a b is the XOR of the rows k of b
@@ -451,7 +448,7 @@ struct PrefixXorBasis {
 vector<ld> markov_solve(const vector<vector<ld>> &P, const vector<ld> &c, const vector<optional<ld>> &fixed) {
     int n = P.size();
     vector<vector<ld>> a(n, vector<ld>(n, 0));
-    vector<ld> b(n), x;
+    vector<ld> b(n);
     for (int i = 0; i < n; i++) {
         a[i][i] = 1;
         if (fixed[i]) {
@@ -461,6 +458,5 @@ vector<ld> markov_solve(const vector<vector<ld>> &P, const vector<ld> &c, const 
         b[i] = c[i];
         for (int j = 0; j < n; j++) a[i][j] -= P[i][j];
     }
-    if (!solve_linear(a, b, x)) return {};
-    return x;
+    return solve_linear(a, b).value_or(vector<ld>{});
 }

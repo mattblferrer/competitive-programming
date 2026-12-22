@@ -528,14 +528,14 @@ pll min_mod_linear(ll n, ll m, ll a, ll b) {
 
 // smallest i >= 0 with l <= (a * i + b) mod m <= r, -1 if none; m > 0, 0 <= l <= r < m, a and b can be negative,
 // O(log m); some multiple of a lands in [l, r] before wrapping, or the wraps y must put m * y mod a in a range again
-ll first_mod_range(ll a, ll b, ll m, ll l, ll r) {
+ll first_mod_range(ll m, ll a, ll b, ll l, ll r) {
     a = (a % m + m) % m, b = (b % m + m) % m;
     l = l >= b ? l - b : l - b + m, r = r >= b ? r - b : r - b + m;
     if (l == 0 || l > r) return 0;  // the shifted range contains 0
     if (a == 0) return -1;
     ll i = (l - 1) / a + 1;
     if (i <= r / a) return i;
-    ll y = first_mod_range(m, 0, a, (a - r % a) % a, (a - l % a) % a);
+    ll y = first_mod_range(a, m, 0, (a - r % a) % a, (a - l % a) % a);
     return y == -1 ? -1 : (ll)(((i128)m * y + l - 1) / a + 1);
 }
 

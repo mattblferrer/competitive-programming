@@ -5,8 +5,8 @@
 //   operator>>    read __int128 with cin or any istream
 //   gcd128        gcd of two __int128 (std::gcd needs gnu++ mode for __int128)
 //   Frac          exact fraction with __int128 numerator and denominator, always reduced
-//   mulmod        a * b mod m for m up to ~7.2e18 without __int128 (long double quotient), O(1)
-//   powmod        a^e mod m for m up to ~7.2e18, using mulmod, O(log e)
+//   mul_mod_ld    a * b mod m for m up to ~7.2e18 without __int128 (long double quotient), O(1)
+//   pow_mod_ld    a^e mod m for m up to ~7.2e18, using mul_mod_ld, O(log e)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -97,23 +97,21 @@ struct Frac {
     i128 ceil() const { return p / q + (p % q > 0); }
 
     friend ostream &operator<<(ostream &os, const Frac &f) {
-        os << f.p;
-        if (f.q != 1) os << '/' << f.q;
-        return os;
+        return os << to_string128(f.p) << (f.q == 1 ? "" : "/" + to_string128(f.q));
     }
 };
 
 // a * b mod m for 0 <= a, b < m <= 7.2e18 (about 2^62.6) without __int128: the quotient comes from a long double,
 // and its error of one is fixed in 64-bit wraparound arithmetic; needs an 80-bit long double (g++ on x86, not MSVC)
 // (u128)a * b % m (mul_mod in number_theory.cpp) is the portable, slower alternative, O(1)
-ull mulmod(ull a, ull b, ull m) {
+ull mul_mod_ld(ull a, ull b, ull m) {
     ll r = a * b - m * ull(1.L / m * a * b);
     return r + m * (r < 0) - m * (r >= (ll)m);
 }
 
-// a^e mod m for m up to ~7.2e18, using mulmod, O(log e)
-ull powmod(ull a, ull e, ull m) {
+// a^e mod m for m up to ~7.2e18, using mul_mod_ld above, O(log e)
+ull pow_mod_ld(ull a, ull e, ull m) {
     ull r = 1 % m;
-    for (a %= m; e; e >>= 1, a = mulmod(a, a, m)) if (e & 1) r = mulmod(r, a, m);
+    for (a %= m; e; e >>= 1, a = mul_mod_ld(a, a, m)) if (e & 1) r = mul_mod_ld(r, a, m);
     return r;
 }

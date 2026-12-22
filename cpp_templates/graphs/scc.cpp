@@ -13,6 +13,7 @@ using pll = pair<ll, ll>;
 // strongly connected components (Tarjan, iterative so deep graphs can't overflow the stack), 0-indexed
 // component ids are in reverse topological order: an edge u -> v between components has comp[u] > comp[v]
 //   SCC(n)         empty graph on n vertices, O(n)
+//   SCC(adj)       the graph with these adjacency lists, already run, O(V + E)
 //   add_edge(u, v) add the directed edge u -> v, O(1)
 //   run()          compute comp[] and returns the number of components, O(V + E)
 // memory: 4 bytes per edge and about 40 per vertex (plus the stacks during run)
@@ -22,6 +23,8 @@ struct SCC {
     vector<int> id, low, comp, st;
 
     SCC(int n = 0): n(n), adj(n), id(n, -1), low(n), comp(n, -1) {}
+
+    SCC(const vector<vector<int>> &g): SCC((int)g.size()) { adj = g, run(); }
 
     void add_edge(int u, int v) { adj[u].push_back(v); }
 

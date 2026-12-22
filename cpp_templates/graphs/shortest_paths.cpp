@@ -115,7 +115,7 @@ vector<vector<ll>> floyd_warshall(int n, const vector<array<ll, 3>> &edges) {
 
 // shortest paths from s when every edge weight is 0 or 1 (0-1 BFS), INF if unreachable, O(V + E)
 // adj[u] = {v, w}
-vector<ll> zero_one_bfs(const vector<vector<pair<int, int>>> &adj, int s) {
+vector<ll> zero_one_bfs(const vector<vector<pair<int, ll>>> &adj, int s) {
     vector<ll> dist(adj.size(), INF);
     deque<int> q;
     dist[s] = 0;

@@ -2,7 +2,7 @@
 //   find_cycle           Floyd's cycle finding on x0, f(x0), f(f(x0)), ...
 //   lis                  indices of a longest strictly increasing subsequence of a, O(n log n)
 //   date_to_int          day number (Julian day) of a Gregorian date, O(1)
-//   int_to_date          Gregorian date of a day number, O(1)
+//   int_to_date          Gregorian date {y, m, d} of a day number, O(1)
 //   int_to_day           day of the week of a day number, 0 = Monday, O(1)
 //   cur_time             current CPU time in seconds, O(1)
 //   simulated_annealing  simulated annealing example
@@ -64,18 +64,17 @@ int date_to_int(int y, int m, int d) {
          - 3 * ((y + 4900 + (m - 14) / 12) / 100) / 4 + d - 32075;
 }
 
-// Gregorian date of a day number, O(1)
-void int_to_date(int jd, int &y, int &m, int &d) {
+// Gregorian date {y, m, d} of a day number, O(1)
+array<int, 3> int_to_date(int jd) {
     int x = jd + 68569;
     int n = 4 * x / 146097;
     x -= (146097 * n + 3) / 4;
     int i = (4000 * (x + 1)) / 1461001;
     x -= 1461 * i / 4 - 31;
     int j = 80 * x / 2447;
-    d = x - 2447 * j / 80;
+    int d = x - 2447 * j / 80;
     x = j / 11;
-    m = j + 2 - 12 * x;
-    y = 100 * (n - 49) + i + x;
+    return {100 * (n - 49) + i + x, j + 2 - 12 * x, d};
 }
 
 // day of the week of a day number, 0 = Monday, O(1)

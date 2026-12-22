@@ -1,6 +1,7 @@
 // Contents
 //   BinaryLift            binary lifting on a rooted tree, 0-indexed
-//   LCA                   lowest common ancestor, distance and on-path test in O(1) (sparse table over DFS order)
+//   LCA                   lowest common ancestor, (weighted) distance and on-path test in O(1)
+//                         (sparse table over DFS order)
 //   HLD                   heavy-light decomposition, 0-indexed
 //   CentroidDecomp        centroid decomposition, 0-indexed: centroid tree parents and centroid ancestors
 //   NearestPainted        CentroidDecomp example: distance to the nearest painted vertex, online
@@ -23,6 +24,7 @@ using pll = pair<ll, ll>;
 //   kth_ancestor(u, k)      k-th ancestor of u, -1 if it doesn't exist, O(log n)
 //   is_ancestor(a, u)       true if a is an ancestor of u (or a == u), O(log n)
 //   lca(u, v)               lowest common ancestor, O(log n)
+//   jump(u, v, k)           k-th vertex on the path u - v (u itself for k = 0), -1 if the path is shorter, O(log n)
 // memory: (lg + 1) n ints, lg = ceil(log2 n) (at least 1)
 struct BinaryLift {
     int n, lg;
@@ -67,21 +69,30 @@ struct BinaryLift {
         }
         return up[0][u];
     }
+
+    int jump(int u, int v, int k) const {
+        int l = lca(u, v), a = dep[u] - dep[l], len = a + dep[v] - dep[l];
+        if (k > len) return -1;
+        return k <= a ? kth_ancestor(u, k) : kth_ancestor(v, len - k);
+    }
 };
 
 // lowest common ancestor with O(1) queries (sparse table over DFS order), 0-indexed
-//   LCA(adj, root)   preprocess the tree, O(n log n)
+//   LCA(adj, root)   preprocess the tree, O(n log n); adj[u] lists neighbours v, or {v, w} for edges of weight w
 //   lca(u, v)        lowest common ancestor, O(1)
 //   dist(u, v)       number of edges on the path u - v, O(1)
+//   wdist(u, v)      sum of the weights on the path u - v (same as dist if adj has no weights), O(1)
 //   on_path(a, b, c) true if c lies on the path a - b (endpoints included), O(1)
 //   dep[u]           depth of u (the root has depth 0)
-// memory: about n (floor(log2 n) + 1) ints of sparse table, plus 3n ints
+// memory: about n (floor(log2 n) + 1) ints of sparse table, plus 3n ints and n ll
 struct LCA {
     int n;
     vector<int> tin, order, dep;
+    vector<ll> wdep;  // weighted depth
     vector<vector<int>> st;  // st[0][i] = tin of the parent of the vertex with tin i
 
-    LCA(const vector<vector<int>> &adj, int root = 0): n(adj.size()), tin(n), order(n), dep(n) {
+    template <class E>
+    LCA(const vector<vector<E>> &adj, int root = 0): n(adj.size()), tin(n), order(n), dep(n), wdep(n) {
         st.assign(1, vector<int>(n, 0));
         vector<pair<int, int>> stk{{root, root}};
         int t = 0;
@@ -92,7 +103,15 @@ struct LCA {
             st[0][t] = tin[p];
             dep[u] = u == root ? 0 : dep[p] + 1;
             tin[u] = t++;
-            for (int v : adj[u]) if (v != p) stk.push_back({v, u});
+            for (const E &e : adj[u]) {
+                int v;
+                ll w = 1;
+                if constexpr (is_same_v<E, int>) v = e;
+                else tie(v, w) = e;
+                if (v == p) continue;
+                wdep[v] = wdep[u] + w;
+                stk.push_back({v, u});
+            }
         }
         for (int j = 1; (1 << j) <= n; j++) {
             st.emplace_back(n - (1 << j) + 1);
@@ -112,6 +131,7 @@ struct LCA {
     }
 
     int dist(int u, int v) const { return dep[u] + dep[v] - 2 * dep[lca(u, v)]; }
+    ll wdist(int u, int v) const { return wdep[u] + wdep[v] - 2 * wdep[lca(u, v)]; }
 
     bool on_path(int a, int b, int c) const { return dist(a, c) + dist(c, b) == dist(a, b); }
 };

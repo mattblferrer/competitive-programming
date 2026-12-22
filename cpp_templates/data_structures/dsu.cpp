@@ -19,13 +19,14 @@ using pll = pair<ll, ll>;
 //   unite(a, b)   merge the sets of a and b; false if already in the same set, O(alpha(n))
 //   same(a, b)    whether a and b are in the same set, O(alpha(n))
 //   size(a)       number of elements in a's set, O(alpha(n))
+//   groups()      the elements of every set, O(n alpha(n))
 //   comps         current number of sets
 // memory: 2n ints (8n bytes)
 struct DSU {
     vector<int> parent, sz;
     int comps;
 
-    DSU(int n): parent(n), sz(n, 1), comps(n) {
+    DSU(int n = 0): parent(n), sz(n, 1), comps(n) {
         iota(parent.begin(), parent.end(), 0);
     }
 
@@ -47,6 +48,13 @@ struct DSU {
 
     bool same(int a, int b) { return find(a) == find(b); }
     int size(int a) { return sz[find(a)]; }
+
+    vector<vector<int>> groups() {
+        vector<vector<int>> at(parent.size()), res;
+        for (int a = 0; a < (int)parent.size(); a++) at[find(a)].push_back(a);
+        for (auto &g : at) if (!g.empty()) res.push_back(move(g));
+        return res;
+    }
 };
 
 // DSU with potentials: keeps value(u) - value(v) for u, v in the same set, under constraints value(u) - value(v) = x

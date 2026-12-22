@@ -109,7 +109,7 @@ crashes or times out, printing the transcript of the exchange.
 
 | Name | Description |
 | --- | --- |
-| `ImplicitTreap` | implicit treap over a lazy spec: insert/erase anywhere, range update, reverse and fold |
+| `ImplicitTreap` | implicit treap over a lazy spec: insert/erase/move anywhere, range update, reverse and fold |
 | `IndexedSet` | set with order statistics: s.find_by_order(k) (0-indexed iterator) |
 
 ### [`data_structures/offline.cpp`](data_structures/offline.cpp)
@@ -277,7 +277,7 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `BinaryLift` | binary lifting on a rooted tree, 0-indexed |
-| `LCA` | lowest common ancestor and distance with O(1) queries (sparse table over DFS order) |
+| `LCA` | lowest common ancestor, (weighted) distance and on-path test in O(1) (sparse table over DFS order) |
 | `HLD` | heavy-light decomposition, 0-indexed |
 | `CentroidDecomp` | centroid decomposition, 0-indexed: centroid tree parents and centroid ancestors |
 | `NearestPainted` | CentroidDecomp example: distance to the nearest painted vertex, online |
@@ -491,18 +491,18 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `gauss_jordan` | reduces a to reduced row echelon form using its first cols columns, returns the rank |
-| `solve_linear` | solves A x = b; free variables are set to 0; returns false if there is no solution |
+| `solve_linear` | solves A x = b; free variables are set to 0; nullopt if there is no solution |
 | `gauss_jordan_mod` | reduces a to reduced row echelon form mod a prime p < 2^31 using its first cols columns |
-| `solve_linear_mod` | solves A x = b mod a prime p < 2^31; free variables are set to 0; also a basis of A x = 0 |
-| `inverse_mod` | inverse of a square matrix mod a prime p < 2^31; returns false if it is singular, O(n^3) |
+| `solve_linear_mod` | solves A x = b mod a prime p < 2^31: {x, basis of A x = 0}, nullopt if no solution |
+| `inverse_mod` | inverse of a square matrix mod a prime p < 2^31; nullopt if it is singular, O(n^3) |
 | `det_mod` | determinant of a square matrix mod a prime below ~3e9, O(n^3) |
 | `count_spanning_trees` | number of spanning trees of a multigraph mod a prime (Kirchhoff), O(n^3) |
 | `count_spanning_trees_directed` | number of spanning arborescences rooted at r of a directed multigraph mod a prime, O(n^3) |
 | `charpoly_mod` | characteristic polynomial det(xI - A) mod a prime (Hessenberg form), O(n^3) |
 | `BitMatrix` | n x m matrix over GF(2) with rows packed into 64-bit words; gauss gives the RREF |
 | `det_mod2` | determinant of a square matrix over GF(2), O(n^3 / 64) |
-| `inverse_mod2` | inverse of a square matrix over GF(2); false if it is singular, O(n^3 / 64) |
-| `solve_mod2` | solves A x = b over GF(2) (XOR equations): one solution and a basis of A x = 0, O(n * m * rank / 64) |
+| `inverse_mod2` | inverse of a square matrix over GF(2); nullopt if it is singular, O(n^3 / 64) |
+| `solve_mod2` | solves A x = b over GF(2) (XOR equations): {x, basis of A x = 0}, nullopt if no solution, O(n * m * rank / 64) |
 | `mul_mod2` | product of an n x m and an m x l matrix over GF(2), O(n * m * l / 64) |
 | `XorBasis` | XOR linear basis over values in [0, 2^BITS), BITS <= 62 |
 | `PrefixXorBasis` | XOR basis of every prefix: online max subset XOR / membership over a[l, r) |
@@ -578,8 +578,8 @@ crashes or times out, printing the transcript of the exchange.
 | `operator>>` | read __int128 with cin or any istream |
 | `gcd128` | gcd of two __int128 (std::gcd needs gnu++ mode for __int128) |
 | `Frac` | exact fraction with __int128 numerator and denominator, always reduced |
-| `mulmod` | a * b mod m for m up to ~7.2e18 without __int128 (long double quotient), O(1) |
-| `powmod` | a^e mod m for m up to ~7.2e18, using mulmod, O(log e) |
+| `mul_mod_ld` | a * b mod m for m up to ~7.2e18 without __int128 (long double quotient), O(1) |
+| `pow_mod_ld` | a^e mod m for m up to ~7.2e18, using mul_mod_ld, O(log e) |
 
 ### [`math/simplex.cpp`](math/simplex.cpp)
 
@@ -727,7 +727,7 @@ crashes or times out, printing the transcript of the exchange.
 | `find_cycle` | Floyd's cycle finding on x0, f(x0), f(f(x0)), ...: returns {mu, lambda} (tail length, cycle length), O(mu + lambda) |
 | `lis` | indices of a longest strictly increasing subsequence of a, O(n log n) |
 | `date_to_int` | day number (Julian day) of a Gregorian date, O(1) |
-| `int_to_date` | Gregorian date of a day number, O(1) |
+| `int_to_date` | Gregorian date {y, m, d} of a day number, O(1) |
 | `int_to_day` | day of the week of a day number, 0 = Monday, O(1) |
 | `cur_time` | current CPU time in seconds, O(1) |
 | `simulated_annealing` | simulated annealing example |
