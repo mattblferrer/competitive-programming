@@ -12,6 +12,9 @@
 //   cartesian_tree        parent of each index in the Cartesian tree of a (minimum at the root), -1 for the root
 //   tree_distance_counts  cnt[d] = number of unordered pairs of vertices at distance d, O(n log^2 n);
 //                         uses multiply (FFT)
+//   ContourQuery          sums over the vertices at distance [l, r) from u with vertex updates, or the reverse
+//   IndependentSet        DynamicTreeDP example: heaviest set of vertices with no two adjacent
+//   DynamicTreeDP         tree DP under vertex updates, using HLD above, O(log^2 n) per update
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -529,3 +532,156 @@ vector<ll> tree_distance_counts(const vector<vector<int>> &adj) {
     if (n) cnt[0] = 0;
     return cnt;
 }
+
+// queries on the vertices at distance [l, r) from a vertex u, using CentroidDecomp above; T needs + and -
+// at each centroid c above u, the vertices of its component are counted by their distance from c, and those in the
+// same child component as u are taken back out. Use only one of the two pairs of calls on an object:
+//   ContourQuery(adj)          all values 0, O(n log n)
+//   add(u, x)                  value of u += x, O(log^2 n)
+//   sum(u, l, r)               sum of the values at distance [l, r) from u, O(log^2 n)
+//   add_range(u, l, r, x)      value += x for every vertex at distance [l, r) from u, O(log^2 n)
+//   get(u)                     value of u, O(log^2 n)
+// memory: a CentroidDecomp, plus 2 Fenwick trees per vertex, at most 2 n (log2 n + 1) T in total
+// NEEDS: Fenwick (data_structures/fenwick.cpp)
+template <class T> struct Fenwick;
+template <class T = ll>
+struct ContourQuery {
+    CentroidDecomp cd;
+    vector<Fenwick<T>> t;  // over the component of c, by distance: t[2c] from c, t[2c + 1] from cpar[c]
+
+    ContourQuery(const vector<vector<int>> &adj): cd(adj) {
+        int n = adj.size();
+        vector<int> a(n, 0), b(n, 0);
+        for (auto &anc : cd.anc) {
+            for (int i = 0; i < (int)anc.size(); i++) {
+                int c = anc[i].first;
+                a[c] = max(a[c], anc[i].second + 1);
+                if (i) b[c] = max(b[c], anc[i - 1].second + 1);
+            }
+        }
+        for (int c = 0; c < n; c++) t.emplace_back(a[c]), t.emplace_back(b[c]);
+    }
+
+    template <class F>
+    void visit(int u, F f) const {  // f(k, distance from u to where t[k] measures from) for every tree holding u
+        auto &anc = cd.anc[u];
+        for (int i = 0; i < (int)anc.size(); i++) {
+            f(2 * anc[i].first, anc[i].second);
+            if (i) f(2 * anc[i].first + 1, anc[i - 1].second);
+        }
+    }
+
+    void add(int u, T x) {
+        visit(u, [&](int k, int d) { t[k].add(d, x); });
+    }
+
+    T sum(int u, int l, int r) const {
+        T res = T();
+        visit(u, [&](int k, int d) {
+            T s = t[k].sum(clamp(l - d, 0, t[k].n), clamp(r - d, 0, t[k].n));
+            if (k % 2) res -= s;
+            else res += s;
+        });
+        return res;
+    }
+
+    void add_range(int u, int l, int r, T x) {
+        visit(u, [&](int k, int d) {  // on the differences; adding at the end of a tree does nothing
+            t[k].add(clamp(l - d, 0, t[k].n), x), t[k].add(clamp(r - d, 0, t[k].n), T() - x);
+        });
+    }
+
+    T get(int u) const {
+        T res = T();
+        visit(u, [&](int k, int d) {
+            if (k % 2) res -= t[k].sum(d + 1);
+            else res += t[k].sum(d + 1);
+        });
+        return res;
+    }
+};
+
+// example for DynamicTreeDP below: heaviest set of vertices with no two adjacent
+// a heavy path is a (max, +) matrix p[i][j]: the best total when its top is taken (i = 1) or not, given whether the
+// vertex under its bottom is taken (j)
+struct IndependentSet {
+    static constexpr ll NONE = -1e18;
+    using V = ll;  // weight of a vertex
+    struct Light {  // over the light children: {sum of the best totals, sum of the best without the child}
+        using T = pll;
+        static T id() { return {0, 0}; }
+        static T op(const T &a, const T &b) { return {a.first + b.first, a.second + b.second}; }
+    };
+    struct Path {
+        using T = array<array<ll, 2>, 2>;
+        static T id() { return {{{0, NONE}, {NONE, 0}}}; }
+        static T op(const T &a, const T &b) {  // a above b
+            T c;
+            for (int i : {0, 1}) for (int j : {0, 1}) c[i][j] = max({NONE, a[i][0] + b[0][j], a[i][1] + b[1][j]});
+            return c;
+        }
+    };
+    static Path::T vertex(ll w, const Light::T &l) { return {{{l.first, l.first}, {w + l.second, NONE}}}; }
+    static Light::T light(const Path::T &p) { return {best(p), p[0][0]}; }
+    static ll best(const Path::T &p) { return max(p[0][0], p[1][0]); }
+};
+
+// tree DP under vertex updates, using HLD above: every heavy path is a product of monoid elements, one per vertex,
+// built from the vertex's value and its light children, so an update rebuilds O(log n) paths
+// DynamicTreeDP<S>: works with any S shaped like IndependentSet above: V = vertex value, Light and Path are monoids
+// (id and op; Path::op takes the upper part first, Light's children come in adj order), vertex(v, l) is the path of
+// one vertex with light children l, and light(p) turns a finished path into its parent's light child
+//   DynamicTreeDP(adj, a, root)   vertex values a, O(n)
+//   set(u, x)                     value of u = x, O(log^2 n)
+//   all()                         the Path of the whole tree, e.g. IndependentSet::best(dp.all()), O(log n)
+//   subtree(u)                    the Path of the subtree of u, O(log n)
+// memory: an HLD, 2 ints and a V per vertex, and two SegTrees of n Path::T and n Light::T
+// NEEDS: SegTree (data_structures/segment_tree.cpp)
+template <class M> struct SegTree;
+template <class S>
+struct DynamicTreeDP {
+    using P = typename S::Path;
+    using L = typename S::Light;
+    HLD h;
+    int root;
+    vector<typename S::V> a;
+    vector<int> first, slot;  // the light children of u are the leaves first[u]..first[u + 1]-1 of lights
+    vector<int> tail;  // tail[head] = end of the range of pos[] of that heavy path
+    SegTree<P> paths;
+    SegTree<L> lights;
+
+    DynamicTreeDP(const vector<vector<int>> &adj, const vector<typename S::V> &a, int root = 0)
+        : h(adj, root), root(root), a(a), first(h.n + 1), slot(h.n, -1), tail(h.n) {
+        int n = h.n;
+        vector<int> at(n);
+        for (int u = 0; u < n; u++) {
+            at[h.pos[u]] = u;
+            first[u + 1] = first[u];
+            for (int v : adj[u]) if (v != h.par[u] && v != h.heavy[u]) slot[v] = first[u + 1]++;
+        }
+        vector<typename P::T> p(n), below(n, P::id());  // below[u] = the rest of the path from u down
+        vector<typename L::T> l(n, L::id());
+        for (int i = n - 1; i >= 0; i--) {  // children before parents
+            int u = at[i], c = h.heavy[u];
+            typename L::T kids = L::id();
+            for (int j = first[u]; j < first[u + 1]; j++) kids = L::op(kids, l[j]);
+            p[i] = S::vertex(a[u], kids);
+            below[u] = c == -1 ? p[i] : P::op(p[i], below[c]);
+            tail[h.head[u]] = max(tail[h.head[u]], i + 1);
+            if (slot[u] != -1) l[slot[u]] = S::light(below[u]);
+        }
+        paths = SegTree<P>(p), lights = SegTree<L>(l);
+    }
+
+    typename P::T subtree(int u) const { return paths.query(h.pos[u], tail[h.head[u]]); }
+    typename P::T all() const { return subtree(root); }
+
+    void set(int u, const typename S::V &x) {
+        a[u] = x;
+        for (; u != -1; u = h.par[h.head[u]]) {
+            paths.set(h.pos[u], S::vertex(a[u], lights.query(first[u], first[u + 1])));
+            int t = h.head[u];
+            if (slot[t] != -1) lights.set(slot[t], S::light(subtree(t)));
+        }
+    }
+};

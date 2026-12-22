@@ -308,6 +308,9 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `virtual_tree` | virtual tree of the vertices vs, using LCA above; returns {nodes, par} |
 | `cartesian_tree` | parent of each index in the Cartesian tree of a (minimum at the root), -1 for the root |
 | `tree_distance_counts` | cnt[d] = number of unordered pairs of vertices at distance d, O(n log^2 n); uses multiply (FFT) |
+| `ContourQuery` | sums over the vertices at distance [l, r) from u with vertex updates, or the reverse |
+| `IndependentSet` | DynamicTreeDP example: heaviest set of vertices with no two adjacent |
+| `DynamicTreeDP` | tree DP under vertex updates, using HLD above, O(log^2 n) per update |
 
 ### [`graphs/rerooting.cpp`](graphs/rerooting.cpp)
 
