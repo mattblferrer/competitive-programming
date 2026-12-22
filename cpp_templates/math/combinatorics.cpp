@@ -12,6 +12,9 @@
 //   derangements           derangements (Montmort numbers) d[0..n] mod any mod, O(n)
 //   distinct_subsequences  number of distinct non-empty subsequences of a sequence mod mod, O(n log n)
 //   multinomial            exact multinomial coefficient (k[0] + k[1] + ...)! / (k[0]! k[1]! ...), O(sum of k)
+//   catalan                n-th Catalan number mod a prime, using Comb above, O(1)
+//   ballot_paths           monotone lattice paths that stay on or below a diagonal, using Comb above, O(1)
+//   strip_paths            monotone lattice paths that stay between two diagonals, using Comb above
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -235,4 +238,26 @@ ll multinomial(const vector<ll> &k) {
     ll res = 1, s = 0;
     for (ll x : k) s += x, res *= C_exact(s, x);
     return res;
+}
+
+// n-th Catalan number (balanced strings of n bracket pairs, binary trees with n nodes, ...), using Comb above with
+// tables for 0..2n, O(1)
+ll catalan(const Comb &C, ll n) { return (C.C(2 * n, n) - C.C(2 * n, n + 1) + C.mod) % C.mod; }
+
+// paths from (0, 0) to (x, y) with steps (1, 0) and (0, 1) that keep y - x <= k all the way (k >= 0), using Comb above
+// with tables for 0..x+y; e.g. bracket strings with x opening and y closing brackets that never go below depth -k.
+// By reflection, the paths that reach y - x = k + 1 match all paths to (y - k - 1, x + k + 1), O(1)
+ll ballot_paths(const Comb &C, ll x, ll y, ll k = 0) {
+    if (k < 0 || y - x > k) return 0;
+    return (C.C(x + y, y) - C.C(x + y, y - k - 1) + C.mod) % C.mod;
+}
+
+// paths from (0, 0) to (x, y) with steps (1, 0) and (0, 1) that keep lo <= y - x <= hi all the way (lo <= 0 <= hi),
+// using Comb above with tables for 0..x+y; reflects across both lines in turn, O((x + y) / (hi - lo + 2))
+ll strip_paths(const Comb &C, ll x, ll y, ll lo, ll hi) {
+    if (lo > 0 || hi < 0 || y - x < lo || y - x > hi) return 0;
+    ll n = x + y, w = hi - lo + 2, res = 0;
+    for (ll i = y % w; i <= n; i += w) res += C.C(n, i);
+    for (ll i = (x + hi + 1) % w; i <= n; i += w) res -= C.C(n, i);
+    return (res % C.mod + C.mod) % C.mod;
 }

@@ -1,5 +1,6 @@
 // Contents
 //   Poly                      polynomial operations mod MOD, using NTT; a[i] is the coefficient of x^i
+//   OnlineConvolution         c = a * b with a[i], b[i] given one at a time, when they depend on c[0..i), O(n log^2 n)
 //   poly_prod                 product f[0] * f[1] * ... * f[k - 1] mod MOD, divide and conquer, O(N log N log k)
 //   poly_divide_real          long division of real polynomials: returns {quotient, remainder} of a / b
 //   berlekamp_massey          shortest linear recurrence of s mod a prime (Berlekamp-Massey), O(n^2)
@@ -51,6 +52,7 @@ template <ll MOD, ll ROOT> struct NTT;
 //   pow(a, k, n)         a^k mod x^n for any k >= 0, O(n log n)
 //   eval(f, x)           f(x), O(n)
 //   multi_eval(f, xs)    f(x) for every x in xs, O(N log^2 N)
+//   interpolate(xs, ys)  the f of degree < |xs| with f(xs[i]) = ys[i]; xs distinct mod MOD, O(n log^2 n)
 // memory: none (stateless); each call allocates vectors of O(N) ll
 template <ll MOD = 998'244'353, ll ROOT = 3>
 struct Poly {
@@ -219,6 +221,62 @@ struct Poly {
         };
         go(1, 0, n, divmod(f, tree[1]).second);
         return ans;
+    }
+
+    static V interpolate(const V &xs, const V &ys) {
+        int n = xs.size();
+        if (n == 0) return {};
+        vector<V> tree(4 * n);  // tree[k] = product of the (x - xs[i]) in its range
+        auto build = [&](auto &self, int k, int l, int r) -> void {
+            if (r - l == 1) {
+                tree[k] = {(MOD - xs[l] % MOD) % MOD, 1};
+                return;
+            }
+            int m = (l + r) / 2;
+            self(self, 2 * k, l, m), self(self, 2 * k + 1, m, r);
+            tree[k] = mul(tree[2 * k], tree[2 * k + 1]);
+        };
+        build(build, 1, 0, n);
+        V d = multi_eval(deriv(tree[1]), xs);  // d[i] = product of xs[i] - xs[j] over j != i
+        auto go = [&](auto &self, int k, int l, int r) -> V {  // sum of ys[i] / d[i] * tree[k] / (x - xs[i])
+            if (r - l == 1) return {ys[l] % MOD * binexp(d[l], MOD - 2, MOD) % MOD};
+            int m = (l + r) / 2;
+            return add(mul(self(self, 2 * k, l, m), tree[2 * k + 1]), mul(self(self, 2 * k + 1, m, r), tree[2 * k]));
+        };
+        return go(go, 1, 0, n);
+    }
+};
+
+// online (relaxed) convolution c = a * b mod MOD, using NTT: c[i] is returned as soon as a[i] and b[i] are known, so
+// they may depend on c[0..i); e.g. for f = 1 + x f^2 (Catalan numbers), f[0] = 1 and f[i + 1] = push(f[i], f[i])
+//   push(x, y)   append a[i] = x and b[i] = y, both in [0, MOD), and return c[i], O(log^2 n) amortized
+// memory: about 4n ll
+template <ll MOD = 998'244'353, ll ROOT = 3>
+struct OnlineConvolution {
+    vector<ll> a, b, c;
+
+    void block(const vector<ll> &u, const vector<ll> &v, int p, int i) {  // c += u[p - 1, 2p - 1) * v[i + 1 - p, i + 1)
+        if (p <= 32) {
+            for (int j = 0; j < p; j++) {
+                for (int k = 0; k < p; k++) c[i + j + k] = (c[i + j + k] + u[p - 1 + j] * v[i + 1 - p + k]) % MOD;
+            }
+            return;
+        }
+        auto r = NTT<MOD, ROOT>::multiply(vector<ll>(u.begin() + p - 1, u.begin() + 2 * p - 1),
+                                          vector<ll>(v.begin() + i + 1 - p, v.begin() + i + 1));
+        for (int j = 0; j < (int)r.size(); j++) c[i + j] = (c[i + j] + r[j]) % MOD;
+    }
+
+    ll push(ll x, ll y) {
+        int i = a.size();
+        a.push_back(x), b.push_back(y);
+        c.resize(2 * i + 2);
+        for (int p = 1; (i + 2) % p == 0; p *= 2) {  // squares of side p that can be filled in now
+            block(a, b, p, i);
+            if (i + 2 == 2 * p) break;  // on the diagonal: it is its own mirror image
+            block(b, a, p, i);
+        }
+        return c[i];
     }
 };
 

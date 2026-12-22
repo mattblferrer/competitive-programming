@@ -4,6 +4,7 @@
 //   ternary_search_real     x in [lo, hi] minimizing a real function that falls and then rises, O(iters) calls to f
 //   parallel_binary_search  for each query, the first step count after which check(i) holds, O(log steps) replays
 //   brent                   a root of f in [a, b] with f(a), f(b) of opposite signs (Brent's method)
+//   dinkelbach              largest ratio N(x) / D(x), given a solver for max N(x) - r D(x)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -106,4 +107,18 @@ ld brent(F f, ld a, ld b, ld tol = 1e-15) {
         fb = f(b);
     }
     return b;
+}
+
+// largest ratio N(x) / D(x) over the choices x, with every D(x) > 0 (Dinkelbach): best(r) must return {N(x), D(x)} for
+// an x maximizing N(x) - r D(x); e.g. for the k pairs (n_i, d_i) with the best sum of n / sum of d, it takes the k
+// largest n_i - r d_i. Converges superlinearly, usually in under 10 calls; for the smallest ratio, negate N and the
+// result
+template <class F>
+ld dinkelbach(F best) {
+    for (ld r = -HUGE_VALL, guess = 0;; guess = r) {
+        auto [n, d] = best(guess);
+        ld next = (ld)n / d;
+        if (next <= r) return r;
+        r = next;
+    }
 }

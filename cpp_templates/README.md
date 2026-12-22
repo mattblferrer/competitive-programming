@@ -488,6 +488,9 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `derangements` | derangements (Montmort numbers) d[0..n] mod any mod, O(n) |
 | `distinct_subsequences` | number of distinct non-empty subsequences of a sequence mod mod, O(n log n) |
 | `multinomial` | exact multinomial coefficient (k[0] + k[1] + ...)! / (k[0]! k[1]! ...), O(sum of k) |
+| `catalan` | n-th Catalan number mod a prime, using Comb above, O(1) |
+| `ballot_paths` | monotone lattice paths that stay on or below a diagonal, using Comb above, O(1) |
+| `strip_paths` | monotone lattice paths that stay between two diagonals, using Comb above |
 
 ### [`math/combinatorics_advanced.cpp`](math/combinatorics_advanced.cpp)
 
@@ -550,6 +553,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | Name | Description |
 | --- | --- |
 | `Poly` | polynomial operations mod MOD, using NTT; a[i] is the coefficient of x^i |
+| `OnlineConvolution` | c = a * b with a[i], b[i] given one at a time, when they depend on c[0..i), O(n log^2 n) |
 | `poly_prod` | product f[0] * f[1] * ... * f[k - 1] mod MOD, divide and conquer, O(N log N log k) |
 | `poly_divide_real` | long division of real polynomials: returns {quotient, remainder} of a / b |
 | `berlekamp_massey` | shortest linear recurrence of s mod a prime (Berlekamp-Massey), O(n^2) |
@@ -691,6 +695,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `ternary_search_real` | x in [lo, hi] minimizing a real function that falls and then rises, O(iters) calls to f |
 | `parallel_binary_search` | for each query, the first step count after which check(i) holds, O(log steps) replays |
 | `brent` | a root of f in [a, b] with f(a), f(b) of opposite signs (Brent's method) |
+| `dinkelbach` | largest ratio N(x) / D(x), given a solver for max N(x) - r D(x) |
 
 ### [`dp_search/dp_optimizations.cpp`](dp_search/dp_optimizations.cpp)
 
