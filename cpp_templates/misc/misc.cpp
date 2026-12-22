@@ -13,6 +13,8 @@
 //   mex                  mex of a list of non-negative integers, O(k)
 //   grundy               Sprague-Grundy values of every position of a finite acyclic game, O(V + E)
 //   grundy_line          Grundy values g[0..n] of a game on integers whose moves go down, from the options' values
+//   nim_mul              product of two nimbers below 2^64 (Grundy value of a product of games), about 100 table
+//                        lookups
 //   Expr                 expression parser (recursive descent): + - * / % ^, unary minus and parentheses, O(|s|)
 //   KahanSum             compensated (Neumaier) summation: O(eps) error however many terms, O(1) per add
 //   adaptive_simpson     integral of a smooth f over [a, b] to absolute error ~eps (adaptive Simpson)
@@ -202,6 +204,21 @@ vector<int> grundy_line(int n, F opts) {
     vector<int> g(n + 1);
     for (int x = 0; x <= n; x++) g[x] = mex(opts(x, g));
     return g;
+}
+
+// product of two nimbers below 2^64: in a product of two games (Tartan theorem), a position (x, y) has Grundy value
+// nim_mul(g1(x), g2(y)); xor is the addition, and together they form a field, so a^(2^64 - 2) is the inverse of a
+// splits a and b into halves of k bits (Karatsuba) with F = 2^k: F * F = F ^ (F / 2); the products of 8-bit numbers are
+// kept in a table (64 KB, filled on demand)
+ull nim_mul(ull a, ull b, int k = 32) {
+    if (a <= 1 || b <= 1) return a * b;
+    static unsigned char memo[256][256];
+    if (k == 4 && memo[a][b]) return memo[a][b];
+    ull mask = (1ULL << k) - 1, a1 = a >> k, a0 = a & mask, b1 = b >> k, b0 = b & mask;
+    ull lo = nim_mul(a0, b0, k / 2), hi = nim_mul(a1, b1, k / 2), mid = nim_mul(a0 ^ a1, b0 ^ b1, k / 2);
+    ull res = (mid ^ lo) << k | (lo ^ nim_mul(hi, 1ULL << (k - 1), k / 2));
+    if (k == 4) memo[a][b] = res;
+    return res;
 }
 
 // expression parser (recursive descent): evaluates integers with + - * / % ^, unary minus and parentheses, spaces

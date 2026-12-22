@@ -1,5 +1,9 @@
 // Contents
 //   HopcroftKarp          maximum bipartite matching (Hopcroft-Karp); left vertices 0..n-1, right vertices 0..m-1
+//   min_path_cover        fewest vertex-disjoint paths covering all vertices of a DAG, using HopcroftKarp above
+//   dag_closure           adjacency lists of everything reachable from each vertex, O(V (V + E))
+//   max_antichain         largest set of DAG vertices with no path between any two (Dilworth), using dag_closure above
+//   edge_coloring         proper edge coloring of a bipartite multigraph with max degree colors, O(E sqrt V log D)
 //   hungarian             minimum cost assignment (Hungarian) of every row to a distinct column
 //   Blossom               maximum matching in a general graph (Edmonds' blossom)
 //   WeightedBlossom       maximum weight matching in a general graph (Edmonds' blossom with dual variables), O(n^3)
@@ -111,6 +115,121 @@ struct HopcroftKarp {
         return {left, right};
     }
 };
+
+// fewest vertex-disjoint paths covering all vertices of a DAG, using HopcroftKarp above, O(E sqrt V)
+// each path is a list of vertices in order; the number of paths is n minus the size of a matching that gives each
+// vertex at most one successor and one predecessor. If paths may share vertices, use min_path_cover(dag_closure(adj))
+// (below), where consecutive vertices are joined by a path instead of an edge
+vector<vector<int>> min_path_cover(const vector<vector<int>> &adj) {
+    int n = adj.size();
+    HopcroftKarp hk(n, n);
+    hk.adj = adj;
+    hk.max_matching();
+    vector<vector<int>> paths;
+    for (int s = 0; s < n; s++) {
+        if (hk.r[s] != -1) continue;  // not the start of a path
+        paths.push_back({});
+        for (int u = s; u != -1; u = hk.l[u]) paths.back().push_back(u);
+    }
+    return paths;
+}
+
+// adjacency lists of everything reachable from each vertex by at least one edge, O(V (V + E))
+vector<vector<int>> dag_closure(const vector<vector<int>> &adj) {
+    int n = adj.size();
+    vector<vector<int>> res(n);
+    vector<int> seen(n, -1);
+    for (int s = 0; s < n; s++) {
+        auto visit = [&](int u) {
+            for (int v : adj[u]) if (seen[v] != s) seen[v] = s, res[s].push_back(v);
+        };
+        visit(s);
+        for (int i = 0; i < (int)res[s].size(); i++) visit(res[s][i]);
+    }
+    return res;
+}
+
+// largest set of vertices of a DAG with no path between any two of them, using HopcroftKarp and dag_closure above; by
+// Dilworth's theorem its size is that of min_path_cover(dag_closure(adj)), O(V (V + E) + V^2 sqrt V)
+// it consists of the vertices with neither copy in a minimum vertex cover of the matching graph
+vector<int> max_antichain(const vector<vector<int>> &adj) {
+    int n = adj.size();
+    HopcroftKarp hk(n, n);
+    hk.adj = dag_closure(adj);
+    hk.max_matching();
+    auto [left, right] = hk.min_vertex_cover();
+    vector<char> covered(n);
+    for (int u : left) covered[u] = true;
+    for (int v : right) covered[v] = true;
+    vector<int> ans;
+    for (int u = 0; u < n; u++) if (!covered[u]) ans.push_back(u);
+    return ans;
+}
+
+// proper edge coloring of a bipartite multigraph (edges {left, right}, n left and m right vertices) with D = max degree
+// colors, the fewest possible (Konig), using HopcroftKarp above: returns {D, color of each edge}, O(E sqrt V log D)
+// vertices of small degree are merged and dummy edges added until every degree is D; then an odd D gives one color to a
+// perfect matching, and an even D splits the edges into two graphs of degree D / 2 by walking along closed trails
+pair<int, vector<int>> edge_coloring(int n, int m, const vector<pair<int, int>> &edges) {
+    int E = edges.size(), D = 0, k = 0, colors = 0;
+    vector<int> deg[2] = {vector<int>(n), vector<int>(m)}, id[2], load[2];
+    for (auto [u, v] : edges) D = max({D, ++deg[0][u], ++deg[1][v]});
+    if (!D) return {0, {}};
+    for (int s : {0, 1}) {  // id = merged vertex, load = its degree; two neighbouring loads add up to more than D
+        for (int d : deg[s]) {
+            if (load[s].empty() || load[s].back() + d > D) load[s].push_back(0);
+            load[s].back() += d;
+            id[s].push_back(load[s].size() - 1);
+        }
+        k = max(k, (int)load[s].size());
+    }
+    vector<array<int, 2>> e;
+    for (auto [u, v] : edges) e.push_back({id[0][u], id[1][v]});
+    for (int s : {0, 1}) load[s].resize(k);
+    for (int u = 0, v = 0; u < k; u++) {
+        for (; load[0][u] < D; load[0][u]++) {
+            while (load[1][v] == D) v++;
+            e.push_back({u, v}), load[1][v]++;
+        }
+    }
+    vector<int> color(e.size()), all(e.size());
+    iota(all.begin(), all.end(), 0);
+    vector<char> used(e.size());
+    auto solve = [&](auto &self, vector<int> ids, int d) -> void {  // ids = edges of a d-regular graph
+        if (d % 2) {
+            HopcroftKarp hk(k, k);
+            for (int i : ids) hk.add_edge(e[i][0], e[i][1]);
+            hk.max_matching();
+            vector<int> rest;
+            for (int i : ids) {
+                int &v = hk.l[e[i][0]];
+                if (v == e[i][1]) color[i] = colors, v = -1;  // only one of several parallel edges
+                else rest.push_back(i);
+            }
+            colors++, d--;
+            swap(ids, rest);
+        }
+        if (!d) return;
+        vector<vector<int>> adj(2 * k);
+        for (int i : ids) adj[e[i][0]].push_back(i), adj[k + e[i][1]].push_back(i);
+        vector<int> half[2];  // edges walked left to right, and right to left
+        for (int i : ids) used[i] = false;
+        for (int s = 0; s < k; s++) {
+            for (int u = s; !adj[u].empty();) {  // all degrees are even, so the walk can only get stuck back at s
+                int i = adj[u].back(), right = u >= k;
+                adj[u].pop_back();
+                if (used[i]) continue;
+                used[i] = true;
+                half[right].push_back(i);
+                u = right ? e[i][0] : k + e[i][1];
+            }
+        }
+        for (auto &h : half) self(self, h, d / 2);
+    };
+    solve(solve, all, D);
+    color.resize(E);
+    return {D, color};
+}
 
 // minimum cost assignment (Hungarian) of every row to a distinct column; cost is n x m and needs n <= m (transpose
 // it otherwise), O(n^2 m); for the MAXIMUM cost assignment, negate the costs and the result

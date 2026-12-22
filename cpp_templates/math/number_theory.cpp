@@ -28,6 +28,10 @@
 //   factorize             prime factorization of any n >= 1 fitting in ll as {prime, exponent} pairs (Pollard's rho)
 //   primitive_root        smallest primitive root mod prime m, any m fitting in ll; uses factorize above
 //   floor_sum             sum of floor((a * i + b) / m) for i in [0, n); m > 0, a and b can be negative, O(log m)
+//   floor_sum_moments     sums of f(i), i * f(i) and f(i)^2 for f(i) = floor((a * i + b) / m), mod an odd modulus,
+//                         O(log m)
+//   min_mod_linear        minimum of (a * i + b) mod m for i in [0, n) and the first i reaching it, O(log m)
+//   first_mod_range       smallest i >= 0 with l <= (a * i + b) mod m <= r, -1 if none, O(log m)
 //   mod_sqrt              a square root of a mod the prime p (Tonelli-Shanks), the smaller of the two
 //   kth_root_floor        floor(a^(1/k)) for any a < 2^64 and k >= 1, O(k)
 //   kth_root_mod          some x with x^k = a (mod p) for a prime p, -1 if none (Adleman-Manders-Miller)
@@ -468,6 +472,71 @@ ll floor_sum(ll n, ll m, ll a, ll b) {
         swap(m, a);
     }
     return ans;
+}
+
+// {sum of f(i), sum of i * f(i), sum of f(i)^2} for i in [0, n), where f(i) = floor((a * i + b) / m), mod an odd
+// modulus mod below ~3e9; m > 0, a and b can be negative, any values fitting in ll with |a| * n + |b| < 2^126, O(log m)
+// a or b outside [0, m) splits off the linear part of f; otherwise count the lattice points under the line by rows
+array<ll, 3> floor_sum_moments(ll n, ll m, ll a, ll b, ll mod) {
+    if (n <= 0) return {0, 0, 0};
+    ll qa = a / m - (a % m < 0), qb = b / m - (b % m < 0);
+    a -= qa * m, b -= qb * m;
+    ll f = 0, g = 0, h = 0, N = n % mod, last = (n - 1) % mod, half = (mod + 1) / 2;
+    ll s1 = (i128)n * (n - 1) / 2 % mod;  // sum of i
+    i128 x = (i128)n * (n - 1) / 2, y = 2 * (i128)n - 1;
+    (x % 3 == 0 ? x : y) /= 3;
+    ll s2 = (ll)(x % mod) * (ll)(y % mod) % mod;  // sum of i^2
+    ll rows = ((i128)a * (n - 1) + b) / m, R = rows % mod;  // f(n - 1), the largest value
+    if (rows) {
+        auto [f2, g2, h2] = floor_sum_moments(rows, a, m, m - b - 1, mod);  // f2 sums the i with f(i) <= row, less 1
+        f = (last * R - f2 + mod) % mod;
+        g = (R * s1 % mod * 2 - h2 - f2 + 2 * mod) % mod * half % mod;
+        h = (last * R % mod * (R + 1) - 2 * g2 - 2 * f2 - f + 5 * mod) % mod;
+    }
+    qa = (qa % mod + mod) % mod, qb = (qb % mod + mod) % mod;
+    ll F = (f + qa * s1 + qb * N % mod) % mod;
+    ll G = (g + qa * s2 % mod + qb * s1 % mod) % mod;
+    ll cross = (qa * g + qb * f % mod + qa * qb % mod * s1 % mod) % mod;
+    ll H = (h + qa * qa % mod * s2 % mod + qb * qb % mod * N % mod + 2 * cross) % mod;
+    return {F, G, H};
+}
+
+// {minimum of (a * i + b) mod m for i in [0, n), the first i reaching it}; n, m > 0, a and b can be negative, O(log m)
+// for the maximum, take {x, i} = min_mod_linear(n, m, -a, -b - 1): it is m - 1 - x, reached at i
+// the smaller values after x are reached by the shortest jump that goes down by at most x; those jumps are found by
+// Euclid's algorithm on the shortest jumps down and up
+pll min_mod_linear(ll n, ll m, ll a, ll b) {
+    ll up = (a % m + m) % m, x = (b % m + m) % m, i = 0;
+    ll down = m - up, i_up = 1, i_down = 1;  // moving i_down steps lowers x by down, moving i_up steps raises it by up
+    if (!up) return {x, 0};
+    while (true) {
+        if (x < down) {  // shorten the jump down to at most x, using jumps up
+            if (!up) return {x, i};
+            ll t = min((down - x + up - 1) / up, (down - 1) / up);
+            down -= t * up, i_down += t * i_up;
+            if (x < down) {
+                ll s = up / down;
+                up -= s * down, i_up += s * i_down;
+                continue;
+            }
+        }
+        ll t = min(x / down, (n - 1 - i) / i_down);
+        x -= t * down, i += t * i_down;
+        if (x >= down || i_down > n - 1 - i) return {x, i};
+    }
+}
+
+// smallest i >= 0 with l <= (a * i + b) mod m <= r, -1 if none; m > 0, 0 <= l <= r < m, a and b can be negative,
+// O(log m); some multiple of a lands in [l, r] before wrapping, or the wraps y must put m * y mod a in a range again
+ll first_mod_range(ll a, ll b, ll m, ll l, ll r) {
+    a = (a % m + m) % m, b = (b % m + m) % m;
+    l = l >= b ? l - b : l - b + m, r = r >= b ? r - b : r - b + m;
+    if (l == 0 || l > r) return 0;  // the shifted range contains 0
+    if (a == 0) return -1;
+    ll i = (l - 1) / a + 1;
+    if (i <= r / a) return i;
+    ll y = first_mod_range(m, 0, a, (a - r % a) % a, (a - l % a) % a);
+    return y == -1 ? -1 : (ll)(((i128)m * y + l - 1) / a + 1);
 }
 
 // a square root of a mod the prime p (Tonelli-Shanks), the smaller of the two; -1 if none exists;

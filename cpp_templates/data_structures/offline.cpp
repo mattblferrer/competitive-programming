@@ -8,6 +8,8 @@
 //   cdq_dominance         offline 2D dominance sums with point updates (CDQ divide and conquer), O(n log^2 n)
 //   mo_updates            Mo's algorithm with point updates; queries are {l, r, t} over [l, r) after t updates,
 //                         O(n^(5/3))
+//   mo_rollback           Mo's algorithm without remove: only add and undo, for DSU, max, ...; queries are {l, r} over
+//                         [l, r)
 //   mo_tree               Mo's algorithm on tree paths; queries are {u, v}, over the vertices of the path u - v
 
 #include <bits/stdc++.h>
@@ -198,6 +200,38 @@ auto mo_updates(int n, const vector<array<int, 3>> &queries, Add add, Remove rem
         while (t > qt) toggle(--t, l, r);
         ans[i] = get();
     }
+    return ans;
+}
+
+// Mo's algorithm for structures that can add but not remove (DSU, max, ...); queries are {l, r} over [l, r)
+// add(i) puts a[i] into the window (or add(i, left) as in mo above), snapshot() returns a token for the current state,
+// rollback(s) undoes every add since snapshot s, get() returns the answer; RollbackDSU in dsu.cpp has that interface
+// queries are grouped by the block of l and sorted by r: the right end only grows, and the part left of the block's end
+// is added for each query and then undone, O((n + q) sqrt q) add calls
+template <class Add, class Snapshot, class Rollback, class Get>
+auto mo_rollback(int n, const vector<pair<int, int>> &queries, Add add, Snapshot snapshot, Rollback rollback, Get get) {
+    int q = queries.size(), B = max(1, (int)(n / sqrt(max(q, 1))));
+    vector<int> order(q);
+    iota(order.begin(), order.end(), 0);
+    sort(order.begin(), order.end(), [&](int a, int b) {
+        auto [la, ra] = queries[a];
+        auto [lb, rb] = queries[b];
+        return la / B != lb / B ? la < lb : ra < rb;
+    });
+    vector<decltype(get())> ans(q);
+    auto empty = snapshot();
+    int block = -1, r = 0;
+    for (int i : order) {
+        auto [ql, qr] = queries[i];
+        int end = (ql / B + 1) * B;  // the window kept between queries is [end, r)
+        if (ql / B != block) rollback(empty), block = ql / B, r = end;
+        while (r < qr) mo_call(add, r++, false);
+        auto s = snapshot();
+        for (int l = min(end, qr); l > ql;) mo_call(add, --l, true);
+        ans[i] = get();
+        rollback(s);
+    }
+    rollback(empty);
     return ans;
 }
 

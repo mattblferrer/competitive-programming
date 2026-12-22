@@ -123,6 +123,7 @@ crashes or times out, printing the transcript of the exchange.
 | `CDQOp` | an update or query for cdq_dominance |
 | `cdq_dominance` | offline 2D dominance sums with point updates (CDQ divide and conquer), O(n log^2 n) |
 | `mo_updates` | Mo's algorithm with point updates; queries are {l, r, t} over [l, r) after t updates, O(n^(5/3)) |
+| `mo_rollback` | Mo's algorithm without remove: only add and undo, for DSU, max, ...; queries are {l, r} over [l, r) |
 | `mo_tree` | Mo's algorithm on tree paths; queries are {u, v}, over the vertices of the path u - v |
 
 ### [`data_structures/misc.cpp`](data_structures/misc.cpp)
@@ -133,8 +134,11 @@ crashes or times out, printing the transcript of the exchange.
 | `MinStack` | stack with minimum query |
 | `MinQueue` | queue with minimum query |
 | `FoldDeque` | deque with the fold of a monoid over all its elements in order (two stacks) |
+| `nearest_smaller` | nearest smaller element on each side of every index (monotone stack), O(n) |
+| `max_rectangle` | area of the largest rectangle in a histogram, using nearest_smaller above, O(n) |
 | `PersistentQueue` | persistent queue: every push and pop makes a new version, O(1) memory per push |
 | `BitMultiset` | multiset of integers in [0, 2^BITS) |
+| `FastSet` | set of integers in [0, n) with successor and predecessor (64-ary bitset tree) |
 | `RangeMode` | static range mode, online: a mode of a[l, r) and its count (sqrt decomposition), O(sqrt n) per query |
 | `IntervalMap` | interval map (Chtholly tree): assign a value on [l, r) and iterate over the runs, O(log runs) amortized |
 
@@ -183,6 +187,7 @@ crashes or times out, printing the transcript of the exchange.
 | `bellman_ford` | single-source shortest paths with negative weights; -INF where a negative cycle leads, O(VE) |
 | `floyd_warshall` | all-pairs shortest paths from {u, v, w} edges; -INF through a negative cycle, O(n^3) |
 | `zero_one_bfs` | shortest paths from s when every edge weight is 0 or 1 (0-1 BFS), INF if unreachable |
+| `RangeEdgeGraph` | graph with edges from / to whole ranges of vertices, O(log n) edges each; run dijkstra on its adj |
 | `min_mean_cycle` | smallest average edge weight over all directed cycles (Karp) |
 
 ### [`graphs/scc.cpp`](graphs/scc.cpp)
@@ -211,6 +216,7 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `kruskal` | minimum spanning forest (Kruskal), edges are {u, v, w} |
+| `KruskalTree` | Kruskal reconstruction tree: minimax paths, and components under a weight limit as ranges |
 | `Arborescence` | minimum spanning arborescence (Chu-Liu/Edmonds) |
 | `manhattan_mst_edges` | at most 4n candidate edges {i, j, w} containing a Manhattan MST; pass them to kruskal |
 
@@ -240,6 +246,7 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `Flow` | Dinic's algorithm, O(V^2 E) |
+| `BoundedFlow` | flow where each edge has a lower and an upper bound: circulation, max flow, min flow; uses Flow above |
 | `GomoryHu` | all-pairs max flow on an undirected graph (Gomory-Hu tree), uses Flow above |
 
 ### [`graphs/min_cost_flow.cpp`](graphs/min_cost_flow.cpp)
@@ -253,6 +260,10 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `HopcroftKarp` | maximum bipartite matching (Hopcroft-Karp); left vertices 0..n-1, right vertices 0..m-1 |
+| `min_path_cover` | fewest vertex-disjoint paths covering all vertices of a DAG, using HopcroftKarp above |
+| `dag_closure` | adjacency lists of everything reachable from each vertex, O(V (V + E)) |
+| `max_antichain` | largest set of DAG vertices with no path between any two (Dilworth), using dag_closure above |
+| `edge_coloring` | proper edge coloring of a bipartite multigraph with max degree colors, O(E sqrt V log D) |
 | `hungarian` | minimum cost assignment (Hungarian) of every row to a distinct column |
 | `Blossom` | maximum matching in a general graph (Edmonds' blossom) |
 | `WeightedBlossom` | maximum weight matching in a general graph (Edmonds' blossom with dual variables), O(n^3) |
@@ -330,9 +341,13 @@ crashes or times out, printing the transcript of the exchange.
 | `SuffixArray` | suffix array and LCP array |
 | `SuffixLcp` | longest common prefix of any two suffixes in O(1), from SuffixArray and a SparseTable |
 | `longest_common_substring` | {i, j, len}: a longest common substring s.substr(i, len) == t.substr(j, len), O(n log n) |
+| `lcs` | longest common subsequence of two sequences, as pairs of matched indices, O(nm) |
+| `lcs_length` | length of the longest common subsequence with bitsets, O(nm / 64) |
+| `SubseqAutomaton` | next occurrence table: subsequence tests, number of distinct subsequences and the k-th one |
 | `AhoCorasick` | Aho-Corasick automaton: KMP for many patterns, total and per-pattern occurrence counts |
 | `Eertree` | palindromic tree (eertree) |
 | `RollingHash` | polynomial rolling hash mod 2^61 - 1 with a random base |
+| `RollingHash2D` | hash of any subrectangle of a grid, uses RollingHash above |
 | `manacher` | Manacher's algorithm, O(n); returns {d1, d2} |
 | `SuffixAutomaton` | suffix automaton |
 | `lyndon_factorization` | Lyndon factorization (Duval): boundaries of the factors, which are nonincreasing Lyndon words, O(n) |
@@ -378,6 +393,9 @@ crashes or times out, printing the transcript of the exchange.
 | `factorize` | prime factorization of any n >= 1 fitting in ll as {prime, exponent} pairs (Pollard's rho) |
 | `primitive_root` | smallest primitive root mod prime m, any m fitting in ll; uses factorize above |
 | `floor_sum` | sum of floor((a * i + b) / m) for i in [0, n); m > 0, a and b can be negative, O(log m) |
+| `floor_sum_moments` | sums of f(i), i * f(i) and f(i)^2 for f(i) = floor((a * i + b) / m), mod an odd modulus, O(log m) |
+| `min_mod_linear` | minimum of (a * i + b) mod m for i in [0, n) and the first i reaching it, O(log m) |
+| `first_mod_range` | smallest i >= 0 with l <= (a * i + b) mod m <= r, -1 if none, O(log m) |
 | `mod_sqrt` | a square root of a mod the prime p (Tonelli-Shanks), the smaller of the two |
 | `kth_root_floor` | floor(a^(1/k)) for any a < 2^64 and k >= 1, O(k) |
 | `kth_root_mod` | some x with x^k = a (mod p) for a prime p, -1 if none (Adleman-Manders-Miller) |
@@ -657,6 +675,7 @@ crashes or times out, printing the transcript of the exchange.
 | `LiChao` | Li Chao tree on integer x in [lo, hi] (min by default) |
 | `PersistentLiChao` | persistent Li Chao tree for minimum queries on integer x in [lo, hi] |
 | `dnc_opt` | divide and conquer DP optimization |
+| `monge_dp` | dp[j] = min over i < j of dp[i] + cost(i, j) for a Monge cost, one layer that feeds itself, O(n log n) |
 | `knuth_opt` | Knuth optimization, O(n^2) |
 | `min_plus_convex_convex` | c[k] = min of a[i] + b[j] over i + j = k for convex a and b (merge of slopes), O(n + m) |
 | `min_plus_convex_arbitrary` | c[k] = min of a[i] + b[j] over i + j = k for convex a and any b (monotone minima), O((n + m) log(n + m)) |
@@ -677,6 +696,8 @@ crashes or times out, printing the transcript of the exchange.
 | Name | Description |
 | --- | --- |
 | `subset_sums` | bitset of the sums [0, N) reachable by subsets of w (bitset knapsack), O(N sqrt(N) / 64) |
+| `k_subset_sums` | the k smallest subset sums of a, with multiplicity, O(n log n + k log k) |
+| `k_pair_sums` | the k smallest sums a[i] + b[j], with multiplicity, O(n log n + m log m + k log n) |
 | `bounded_knapsack` | best value with weight at most j for every j <= W, item i used up to c[i] times, O(n W) |
 
 ### [`dp_search/profile_dp.cpp`](dp_search/profile_dp.cpp)
@@ -717,6 +738,7 @@ crashes or times out, printing the transcript of the exchange.
 | `mex` | mex of a list of non-negative integers, O(k) |
 | `grundy` | Sprague-Grundy values of every position of a finite acyclic game, O(V + E) |
 | `grundy_line` | Grundy values g[0..n] of a game on integers whose moves go down, from the options' values |
+| `nim_mul` | product of two nimbers below 2^64 (Grundy value of a product of games), about 100 table lookups |
 | `Expr` | expression parser (recursive descent): + - * / % ^, unary minus and parentheses on integers, O(\|s\|) |
 | `KahanSum` | compensated (Neumaier) summation: O(eps) error however many terms, O(1) per add |
 | `adaptive_simpson` | integral of a smooth f over [a, b] to absolute error ~eps (adaptive Simpson) |

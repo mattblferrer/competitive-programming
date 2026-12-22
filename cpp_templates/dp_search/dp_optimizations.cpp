@@ -3,6 +3,8 @@
 //   LiChao                      Li Chao tree on integer x in [lo, hi] (min by default)
 //   PersistentLiChao            persistent Li Chao tree for minimum queries on integer x in [lo, hi]
 //   dnc_opt                     divide and conquer DP optimization
+//   monge_dp                    dp[j] = min over i < j of dp[i] + cost(i, j) for a Monge cost, one layer that feeds
+//                               itself, O(n log n)
 //   knuth_opt                   Knuth optimization, O(n^2)
 //   min_plus_convex_convex      c[k] = min of a[i] + b[j] over i + j = k for convex a and b (merge of slopes), O(n + m)
 //   min_plus_convex_arbitrary   c[k] = min of a[i] + b[j] over i + j = k for convex a and any b (monotone minima),
@@ -232,6 +234,35 @@ void dnc_opt(const vector<ll> &prev, vector<ll> &cur, Cost cost, int k_lo, int k
 template <class Cost>
 void dnc_opt(const vector<ll> &prev, vector<ll> &cur, Cost cost) {
     dnc_opt(prev, cur, cost, 0, (int)prev.size() - 1, 0, (int)cur.size() - 1);
+}
+
+// 1D/1D DP optimization: dp[0] = 0 and dp[j] = min over i < j of dp[i] + cost(i, j) for j in [1, n], so unlike in
+// dnc_opt, dp[j] uses earlier values of the same layer; returns {dp, par}, par[j] = the i chosen (par[0] = -1), and
+// following par from n gives the pieces; O(n log n) cost calls
+// requires cost to be Monge: cost(a, c) + cost(b, d) <= cost(a, d) + cost(b, c) for a <= b < c <= d, e.g. a convex
+// function of c - a or of a sum of nonnegative terms over [a, c); once a later i beats an earlier one, it stays better,
+// so each i is best on one interval of j, and the list of these intervals is kept
+template <class Cost>
+pair<vector<ll>, vector<int>> monge_dp(int n, Cost cost) {
+    vector<ll> dp(n + 1);
+    vector<int> par(n + 1, -1);
+    vector<pair<int, int>> best{{0, 1}};  // {i, first j it is best for}, both increasing
+    auto val = [&](int i, int j) { return dp[i] + cost(i, j); };
+    for (int j = 1, head = 0; j <= n; j++) {
+        while (head + 1 < (int)best.size() && best[head + 1].second <= j) head++;
+        par[j] = best[head].first;
+        dp[j] = val(par[j], j);
+        while ((int)best.size() > head + 1 && val(j, best.back().second) < val(best.back().first, best.back().second))
+            best.pop_back();
+        int i = best.back().first, lo = max(j, best.back().second) + 1, hi = n + 1;
+        while (lo < hi) {  // first position where j beats i
+            int mid = (lo + hi) / 2;
+            if (val(j, mid) < val(i, mid)) hi = mid;
+            else lo = mid + 1;
+        }
+        if (lo <= n) best.push_back({j, lo});
+    }
+    return {dp, par};
 }
 
 // Knuth optimization, O(n^2): dp[i][j] = min over i <= k < j of dp[i][k] + dp[k + 1][j] + cost(i, j),

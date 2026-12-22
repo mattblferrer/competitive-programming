@@ -6,14 +6,19 @@
 //   Trie                  trie over sequences of any comparable type, L = sequence length
 //   PersistentXorTrie     persistent binary trie
 //   XorTrie               binary trie over a multiset: insert, erase, min and max xor
-// the automata (AhoCorasick, Eertree, SuffixAutomaton) take the alphabet as template arguments <ALPHA, BASE>, the
-// characters BASE, BASE + 1, ..., BASE + ALPHA - 1: lowercase letters <26, 'a'> by default, e.g. <2, '0'> for bits
+// the automata (SubseqAutomaton, AhoCorasick, Eertree, SuffixAutomaton) take the alphabet as template arguments
+// <ALPHA, BASE>, the characters BASE, BASE + 1, ..., BASE + ALPHA - 1: lowercase letters <26, 'a'> by default, e.g.
+// <2, '0'> for bits
 //   SuffixArray           suffix array and LCP array
 //   SuffixLcp             longest common prefix of any two suffixes in O(1), from SuffixArray and a SparseTable
 //   longest_common_substring  {i, j, len}: a longest common substring s.substr(i, len) == t.substr(j, len), O(n log n)
+//   lcs                   longest common subsequence of two sequences, as pairs of matched indices, O(nm)
+//   lcs_length            length of the longest common subsequence with bitsets, O(nm / 64)
+//   SubseqAutomaton       next occurrence table: subsequence tests, number of distinct subsequences and the k-th one
 //   AhoCorasick           Aho-Corasick automaton: KMP for many patterns, total and per-pattern occurrence counts
 //   Eertree               palindromic tree (eertree)
 //   RollingHash           polynomial rolling hash mod 2^61 - 1 with a random base
+//   RollingHash2D         hash of any subrectangle of a grid, uses RollingHash above
 //   manacher              Manacher's algorithm, O(n); returns {d1, d2}
 //   SuffixAutomaton       suffix automaton
 //   lyndon_factorization  Lyndon factorization (Duval): boundaries of the factors,
@@ -27,6 +32,7 @@ using ld = long double;
 using pll = pair<ll, ll>;
 using ull = unsigned long long;
 using u128 = unsigned __int128;
+const ll INF = 2e18;
 
 // prefix function, O(n): pi[i] = length of the longest proper prefix of s[0..i] that is also a suffix
 vector<int> prefix_function(const string &s) {
@@ -335,6 +341,110 @@ array<int, 3> longest_common_substring(const string &s, const string &t) {
     return best;
 }
 
+// longest common subsequence of two sequences (strings, vectors, ...): the matched index pairs {i, j} with
+// s[i] == t[j], increasing in both, O(nm) time and memory
+template <class S>
+vector<pair<int, int>> lcs(const S &s, const S &t) {
+    int n = s.size(), m = t.size();
+    vector<vector<int>> dp(n + 1, vector<int>(m + 1));  // dp[i][j] = answer for the suffixes s[i..] and t[j..]
+    for (int i = n - 1; i >= 0; i--) {
+        for (int j = m - 1; j >= 0; j--) {
+            dp[i][j] = s[i] == t[j] ? dp[i + 1][j + 1] + 1 : max(dp[i + 1][j], dp[i][j + 1]);
+        }
+    }
+    vector<pair<int, int>> ans;
+    for (int i = 0, j = 0; i < n && j < m;) {
+        if (s[i] == t[j]) ans.push_back({i++, j++});
+        else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+        else j++;
+    }
+    return ans;
+}
+
+// length of the longest common subsequence of two sequences with bitsets, O(nm / 64 + (n + m) log alphabet) time and
+// O(n * alphabet / 64) memory, so for a large alphabet (over ~1e4 values) prefer lis over the lists of positions
+// bit i of v is 0 where the dp row (over prefixes of s) goes up from i to i + 1, so the zeros count the answer
+template <class S>
+int lcs_length(const S &s, const S &t) {
+    int n = s.size(), W = (n + 63) / 64, ans = 0;
+    map<typename S::value_type, vector<ull>> pos;  // pos[c] = bitset of the positions of c in s
+    for (int i = 0; i < n; i++) {
+        auto &p = pos[s[i]];
+        p.resize(W);
+        p[i >> 6] |= 1ULL << (i & 63);
+    }
+    vector<ull> v(W, ~0ULL);
+    for (auto &c : t) {
+        auto it = pos.find(c);
+        if (it == pos.end()) continue;
+        ull carry = 0;
+        for (int w = 0; w < W; w++) {  // v = (v + (v & p)) | (v & ~p)
+            ull x = v[w] & it->second[w];
+            u128 sum = (u128)v[w] + x + carry;
+            carry = sum >> 64;
+            v[w] = (ull)sum | (v[w] ^ x);
+        }
+    }
+    for (int i = 0; i < n; i++) ans += !(v[i >> 6] >> (i & 63) & 1);
+    return ans;
+}
+
+// next occurrence table (subsequence automaton) of s; state i means that s[0..i) is used up, and matching greedily
+// from state 0 reaches a different state path for each distinct subsequence; the alphabet is as in AhoCorasick
+//   SubseqAutomaton(s)   build from s, O(n * ALPHA)
+//   next(i, c)           state after matching c from state i: 1 + the first j >= i with s[j] == c, -1 if none, O(1)
+//   match(t, i)          state after matching all of t from state i (default 0), -1 if t is not a subsequence of
+//                        s[i..], O(|t|)
+//   count()              number of distinct subsequences including the empty one, capped at INF, O(1)
+//   kth(k)               k-th distinct subsequence in lexicographic order (0-indexed, the empty one is first), needs
+//                        k < count() and k < INF, O(ALPHA * its length)
+// memory: 4 ALPHA + 8 bytes per character
+template <int ALPHA = 26, char BASE = 'a'>
+struct SubseqAutomaton {
+    vector<array<int, ALPHA>> nxt;
+    vector<ll> cnt;  // cnt[i] = number of distinct subsequences of s[i..]
+
+    SubseqAutomaton(const string &s): nxt(s.size() + 1), cnt(s.size() + 1, 1) {
+        int n = s.size();
+        nxt[n].fill(-1);
+        for (int i = n - 1; i >= 0; i--) {
+            nxt[i] = nxt[i + 1];
+            nxt[i][s[i] - BASE] = i + 1;
+            for (int j : nxt[i]) if (j != -1) cnt[i] = min(INF, cnt[i] + cnt[j]);
+        }
+    }
+
+    int next(int i, char c) const { return nxt[i][c - BASE]; }
+
+    int match(const string &t, int i = 0) const {
+        for (char c : t) {
+            i = next(i, c);
+            if (i == -1) return -1;
+        }
+        return i;
+    }
+
+    ll count() const { return cnt[0]; }
+
+    string kth(ll k) const {
+        string res;
+        for (int i = 0; k > 0;) {
+            k--;  // skip the subsequence that stops here
+            for (int c = 0; c < ALPHA; c++) {
+                int j = nxt[i][c];
+                if (j == -1) continue;
+                if (k < cnt[j]) {
+                    res += (char)(BASE + c);
+                    i = j;
+                    break;
+                }
+                k -= cnt[j];
+            }
+        }
+        return res;
+    }
+};
+
 // Aho-Corasick automaton: KMP for many patterns over the alphabet [BASE, BASE + ALPHA)
 //   add(s)           add pattern s, returns its node (equal patterns share a node), O(|s|)
 //   build()          compute the fail links; call exactly once, after all adds, O(nodes * ALPHA)
@@ -516,6 +626,43 @@ struct RollingHash {
     ull get(int l, int r) const {
         ull x = h[r] + MOD - mul(h[l], pw[r - l]);
         return x >= MOD ? x - MOD : x;
+    }
+};
+
+// polynomial hash of any subrectangle of a grid of characters, uses RollingHash above; hashes are comparable between
+// objects for rectangles of the same height and width, and a one-row rectangle hashes like the string in RollingHash
+//   RollingHash2D(g)       prefix hashes of the grid g (rows of equal length), O(nm)
+//   get(r1, c1, r2, c2)    hash of the rows [r1, r2) and columns [c1, c2), O(1)
+// memory: (n + 1)(m + 1) + n + m + 2 ull (about 8nm bytes)
+struct RollingHash2D {
+    static constexpr ull MOD = RollingHash::MOD;
+    static inline ull base =  // for the rows; the columns use RollingHash::base
+        mt19937_64(chrono::steady_clock::now().time_since_epoch().count() ^ 0x9e3779b97f4a7c15)() % (MOD - 1000) + 500;
+    vector<vector<ull>> h;
+    vector<ull> pr, pc;
+
+    static ull mul(ull a, ull b) { return RollingHash::mul(a, b); }
+    static ull add(ull a, ull b) { return a + b >= MOD ? a + b - MOD : a + b; }
+
+    RollingHash2D(const vector<string> &g) {
+        int n = g.size(), m = n ? g[0].size() : 0;
+        h.assign(n + 1, vector<ull>(m + 1));
+        pr.assign(n + 1, 1), pc.assign(m + 1, 1);
+        for (int i = 0; i < n; i++) pr[i + 1] = mul(pr[i], base);
+        for (int j = 0; j < m; j++) pc[j + 1] = mul(pc[j], RollingHash::base);
+        for (int i = 0; i < n; i++) {
+            ull row = 0;  // hash of g[i][0..j]
+            for (int j = 0; j < m; j++) {
+                row = add(mul(row, RollingHash::base), (unsigned char)g[i][j] + 1);
+                h[i + 1][j + 1] = add(mul(h[i][j + 1], base), row);
+            }
+        }
+    }
+
+    ull get(int r1, int c1, int r2, int c2) const {
+        ull a = add(h[r2][c2], MOD - mul(h[r1][c2], pr[r2 - r1]));  // rows [r1, r2) of the columns [0, c2)
+        ull b = add(h[r2][c1], MOD - mul(h[r1][c1], pr[r2 - r1]));  // and of the columns [0, c1)
+        return add(a, MOD - mul(b, pc[c2 - c1]));
     }
 };
 

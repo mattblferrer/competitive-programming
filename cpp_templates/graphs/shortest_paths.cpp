@@ -5,6 +5,7 @@
 //   bellman_ford    single-source shortest paths with negative weights; -INF where a negative cycle leads, O(VE)
 //   floyd_warshall  all-pairs shortest paths from {u, v, w} edges; -INF through a negative cycle, O(n^3)
 //   zero_one_bfs    shortest paths from s when every edge weight is 0 or 1 (0-1 BFS), INF if unreachable
+//   RangeEdgeGraph  graph with edges from / to whole ranges of vertices, O(log n) edges each; run dijkstra on its adj
 //   min_mean_cycle  smallest average edge weight over all directed cycles (Karp)
 
 #include <bits/stdc++.h>
@@ -131,6 +132,56 @@ vector<ll> zero_one_bfs(const vector<vector<pair<int, int>>> &adj, int s) {
     }
     return dist;
 }
+
+// graph with edges from or to whole ranges of vertices (two segment trees of weight 0 edges: one climbs from each
+// vertex to the ranges containing it, the other descends from a range to its vertices)
+// run dijkstra(g.adj, s) above: vertices 0..n-1 keep their numbers, so dist[0..n-1] are the answers; every weight in
+// adj is 0 or one that was passed in, so the graph also suits a 0-1 BFS
+//   RangeEdgeGraph(n)                 n vertices, no edges, O(n)
+//   add_edge(u, v, w)                 edge u -> v, O(1)
+//   from_range(l, r, v, w)            edge u -> v for every u in [l, r), O(log n)
+//   to_range(u, l, r, w)              edge u -> v for every v in [l, r), O(log n)
+//   range_to_range(l, r, a, b, w)     edge u -> v for every u in [l, r) and v in [a, b), O(log n)
+// memory: 3n vertices (24 bytes each) and 4n edges, then 16 bytes per edge added
+struct RangeEdgeGraph {
+    int n;
+    vector<vector<pair<int, ll>>> adj;  // the vertices, the climbing tree, the descending tree, then extra vertices
+
+    int up(int i) const { return i >= n ? i - n : n + i; }  // tree node i is a leaf if i >= n
+    int down(int i) const { return i >= n ? i - n : 2 * n + i; }
+
+    RangeEdgeGraph(int n = 0): n(n), adj(3 * n) {
+        for (int i = 1; i < n; i++) {
+            for (int c : {2 * i, 2 * i + 1}) {
+                adj[up(c)].push_back({up(i), 0});
+                adj[down(i)].push_back({down(c), 0});
+            }
+        }
+    }
+
+    void add_edge(int u, int v, ll w) { adj[u].push_back({v, w}); }
+
+    void from_range(int l, int r, int v, ll w) {
+        for (l += n, r += n; l < r; l /= 2, r /= 2) {
+            if (l & 1) add_edge(up(l++), v, w);
+            if (r & 1) add_edge(up(--r), v, w);
+        }
+    }
+
+    void to_range(int u, int l, int r, ll w) {
+        for (l += n, r += n; l < r; l /= 2, r /= 2) {
+            if (l & 1) add_edge(u, down(l++), w);
+            if (r & 1) add_edge(u, down(--r), w);
+        }
+    }
+
+    void range_to_range(int l, int r, int a, int b, ll w) {
+        int x = adj.size();
+        adj.emplace_back();
+        from_range(l, r, x, w);
+        to_range(x, a, b, 0);
+    }
+};
 
 // smallest average edge weight over all directed cycles (Karp), INF if the graph is acyclic, O(VE)
 // edges are {u, v, w} for u -> v

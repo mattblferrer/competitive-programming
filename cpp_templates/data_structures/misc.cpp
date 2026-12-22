@@ -3,8 +3,11 @@
 //   MinStack         stack with minimum query
 //   MinQueue         queue with minimum query
 //   FoldDeque        deque with the fold of a monoid over all its elements in order (two stacks)
+//   nearest_smaller  nearest smaller element on each side of every index (monotone stack), O(n)
+//   max_rectangle    area of the largest rectangle in a histogram, using nearest_smaller above, O(n)
 //   PersistentQueue  persistent queue: every push and pop makes a new version, O(1) memory per push
 //   BitMultiset      multiset of integers in [0, 2^BITS)
+//   FastSet          set of integers in [0, n) with successor and predecessor (64-ary bitset tree)
 //   RangeMode        static range mode, online: a mode of a[l, r) and its count (sqrt decomposition),
 //                    O(sqrt n) per query
 //   IntervalMap      interval map (Chtholly tree): assign a value on [l, r) and iterate over the runs
@@ -14,6 +17,7 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
+using ull = unsigned long long;
 
 // coordinate compression
 //   Compressor(a)   sorted distinct values of a, O(n log n)
@@ -141,6 +145,33 @@ struct FoldDeque {
     bool empty() const { return fv.empty() && bv.empty(); }
 };
 
+// nearest smaller element on each side of every index (monotone stack): returns {l, r}, where l[i] = the last j < i
+// with a[j] <= a[i] (-1 if none) and r[i] = the first j > i with a[j] < a[i] (n if none), O(n)
+// a[i] is the leftmost minimum of a[x, y) exactly when l[i] < x <= i < y <= r[i], so each subarray is counted once:
+// the sum of all subarray minimums is the sum of a[i] * (i - l[i]) * (r[i] - i)
+// for the nearest greater element pass greater<>(); less_equal<>() moves the equality from l to r, so its l and the
+// r of less<>() are strict on both sides
+template <class T, class Cmp = less<>>
+pair<vector<int>, vector<int>> nearest_smaller(const vector<T> &a, Cmp cmp = {}) {
+    int n = a.size();
+    vector<int> l(n, -1), r(n, n), st;  // st = indices still waiting for a smaller element, values nondecreasing
+    for (int i = 0; i < n; i++) {
+        while (!st.empty() && cmp(a[i], a[st.back()])) r[st.back()] = i, st.pop_back();
+        if (!st.empty()) l[i] = st.back();
+        st.push_back(i);
+    }
+    return {l, r};
+}
+
+// area of the largest rectangle in a histogram with bars of width 1 and heights h >= 0, using nearest_smaller above,
+// O(n); for the largest all-ones rectangle in a grid, call it on each row's heights (ones in a row ending there)
+ll max_rectangle(const vector<ll> &h) {
+    auto [l, r] = nearest_smaller(h);
+    ll best = 0;
+    for (int i = 0; i < (int)h.size(); i++) best = max(best, h[i] * (r[i] - l[i] - 1));
+    return best;
+}
+
 // persistent queue: push and pop make a new version and leave the old ones unchanged; version 0 is empty
 // every element ever pushed is a node of a tree whose parent is the back of the version it was pushed onto;
 // a version is {back node, size}, and its front is the ancestor of the back node at depth dep(back) - size + 1,
@@ -227,6 +258,64 @@ struct BitMultiset {
         int res = 0;
         for (int i = 0; i < BITS; i++, x >>= 1) if (x & 1) res += cnt[i][x - 1];  // the left sibling is all smaller
         return res;
+    }
+};
+
+// set of integers in [0, n) with successor and predecessor (64-ary bitset tree): a much faster std::set<int>; the
+// O(log n) below is base 64, so at most 4 steps for n <= 1.6e7
+//   FastSet(n)     empty set, O(n / 64)
+//   insert(x)      add x (nothing happens if it is present), O(log n)
+//   erase(x)       remove x (nothing happens if it is absent), O(log n)
+//   contains(x)    true if x is in the set, O(1)
+//   next(x)        smallest element >= x, -1 if none; any x works, O(log n)
+//   prev(x)        largest element <= x, -1 if none; any x works, O(log n)
+// memory: about n / 8 bytes
+struct FastSet {
+    int n;
+    vector<vector<ull>> t;  // bit x of t[h] says whether word x of t[h - 1] is nonzero; t[0] is the set itself
+
+    FastSet(int n = 0): n(n) {
+        int m = max(n, 1);
+        do t.emplace_back(m = (m + 63) / 64);
+        while (m > 1);
+    }
+
+    bool contains(int x) const { return t[0][x >> 6] >> (x & 63) & 1; }
+
+    void insert(int x) {
+        for (auto &v : t) v[x >> 6] |= 1ULL << (x & 63), x >>= 6;
+    }
+
+    void erase(int x) {
+        for (auto &v : t) {
+            v[x >> 6] &= ~(1ULL << (x & 63));
+            if (v[x >> 6]) break;
+            x >>= 6;
+        }
+    }
+
+    int next(int x) const {
+        x = max(x, 0);
+        for (int h = 0; h < (int)t.size() && x >> 6 < (int)t[h].size(); h++, x = (x >> 6) + 1) {
+            ull w = t[h][x >> 6] >> (x & 63);
+            if (!w) continue;
+            x += __builtin_ctzll(w);
+            while (h--) x = x << 6 | __builtin_ctzll(t[h][x]);
+            return x;
+        }
+        return -1;
+    }
+
+    int prev(int x) const {
+        x = min(x, n - 1);
+        for (int h = 0; h < (int)t.size() && x >= 0; h++, x = (x >> 6) - 1) {
+            ull w = t[h][x >> 6] << (63 - (x & 63));
+            if (!w) continue;
+            x -= __builtin_clzll(w);
+            while (h--) x = x << 6 | (63 - __builtin_clzll(t[h][x]));
+            return x;
+        }
+        return -1;
     }
 };
 

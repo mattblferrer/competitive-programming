@@ -1,5 +1,6 @@
 // Contents
 //   kruskal              minimum spanning forest (Kruskal), edges are {u, v, w}
+//   KruskalTree          Kruskal reconstruction tree: minimax paths, and components under a weight limit as ranges
 //   Arborescence         minimum spanning arborescence (Chu-Liu/Edmonds)
 //   manhattan_mst_edges  at most 4n candidate edges {i, j, w} containing a Manhattan MST; pass them to kruskal
 
@@ -31,6 +32,66 @@ pair<ll, vector<int>> kruskal(int n, const vector<array<ll, 3>> &edges) {
     }
     return {total, chosen};
 }
+
+// Kruskal reconstruction tree: the vertices are the leaves, and each merge made by Kruskal is a new node whose
+// children are the two components it joined; val is nondecreasing on the way up, and the LCA of u and v is the merge
+// that first connected them. For maximin paths and edges of weight >= x, negate the weights
+//   KruskalTree(n, edges)   build from edges {u, v, w} (the graph can be disconnected), O(E log E + n log n)
+//   bottleneck(u, v)        smallest possible maximum edge weight on a path u - v (u != v), INF if none, O(log n)
+//   component(u, x)         {l, r}: order[l..r) are the vertices reachable from u by edges of weight <= x, O(log n)
+//   order                   the vertices in leaf order: put values in this order to query components as ranges
+//   val[x], ch[x]           weight and the two children of node x (leaves 0..n-1 have val -INF and children -1);
+//                           children come before parents, so a loop over x = n, n + 1, ... is a bottom-up tree DP
+//   lo[x], hi[x]            order[lo[x]..hi[x]) are the leaves below node x
+// memory: about 32 + 8 log2(2n) bytes per vertex, plus a copy of the edges during the build
+struct KruskalTree {
+    vector<ll> val;
+    vector<array<int, 2>> ch;
+    vector<int> order, lo, hi;
+    vector<vector<int>> up;  // up[j][x] = 2^j-th ancestor of x, a root is its own parent
+
+    KruskalTree(int n, vector<array<ll, 3>> edges): val(n, -INF), ch(n, {-1, -1}), order(n) {
+        sort(edges.begin(), edges.end(), [](auto &a, auto &b) { return a[2] < b[2]; });
+        vector<int> p(n), sz(n, 1);  // p = DSU whose roots are the tops of the current trees
+        iota(p.begin(), p.end(), 0);
+        auto find = [&](int x) {
+            while (p[x] != x) x = p[x] = p[p[x]];
+            return x;
+        };
+        up.assign(1, p);
+        for (auto [u, v, w] : edges) {
+            int a = find(u), b = find(v), x = val.size();
+            if (a == b) continue;
+            p[a] = p[b] = up[0][a] = up[0][b] = x;
+            p.push_back(x), up[0].push_back(x);
+            val.push_back(w), ch.push_back({a, b}), sz.push_back(sz[a] + sz[b]);
+        }
+        int m = val.size(), pos = 0;
+        lo.resize(m), hi.resize(m);
+        for (int x = m - 1; x >= 0; x--) {  // parents first; a parent has already set lo of its children
+            if (up[0][x] == x) lo[x] = pos, pos += sz[x];
+            hi[x] = lo[x] + sz[x];
+            if (x < n) order[lo[x]] = x;
+            else lo[ch[x][0]] = lo[x], lo[ch[x][1]] = lo[x] + sz[ch[x][0]];
+        }
+        for (int j = 0; 2 << j < m; j++) {
+            up.push_back(up[j]);
+            for (int x = 0; x < m; x++) up[j + 1][x] = up[j][up[j][x]];
+        }
+    }
+
+    ll bottleneck(int u, int v) const {
+        auto has = [&](int x) { return lo[x] <= lo[v] && lo[v] < hi[x]; };
+        for (int j = (int)up.size() - 1; j >= 0; j--) if (!has(up[j][u])) u = up[j][u];
+        u = up[0][u];
+        return has(u) ? val[u] : INF;
+    }
+
+    pair<int, int> component(int u, ll x) const {
+        for (int j = (int)up.size() - 1; j >= 0; j--) if (val[up[j][u]] <= x) u = up[j][u];
+        return {lo[u], hi[u]};
+    }
+};
 
 // minimum spanning arborescence (Chu-Liu/Edmonds, Tarjan's version with mergeable heaps): every vertex is reachable
 // from root by chosen edges; call find_min only once per object, since it uses up the heaps

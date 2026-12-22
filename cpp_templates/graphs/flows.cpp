@@ -1,6 +1,7 @@
 // Contents
-//   Flow      Dinic's algorithm, O(V^2 E)
-//   GomoryHu  all-pairs max flow on an undirected graph (Gomory-Hu tree), uses Flow above
+//   Flow         Dinic's algorithm, O(V^2 E)
+//   BoundedFlow  flow where each edge has a lower and an upper bound: circulation, max flow, min flow; uses Flow above
+//   GomoryHu     all-pairs max flow on an undirected graph (Gomory-Hu tree), uses Flow above
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -86,6 +87,61 @@ struct Flow {
             while (ll pushed = dfs(s, t, INF)) f += pushed;
         }
         return f;
+    }
+};
+
+// flow where every edge must carry between lo and hi units, uses Flow above
+// lo units are forced through each edge, and a new source and sink repair the balance of every vertex; an s-t flow is a
+// circulation with an extra edge t -> s. Call only one of the last three, once per object
+//   BoundedFlow(n)             empty network on n vertices (0-indexed), O(n)
+//   add_edge(u, v, lo, hi)     add the directed edge u -> v with 0 <= lo <= hi, returns its id (0, 1, ...), O(1)
+//   flow(id)                   flow on edge id, after one of the calls below succeeded, O(1)
+//   circulation()              true if some flow is balanced at every vertex, one max flow
+//   max_flow(s, t)             largest flow from s to t, -1 if no flow of value >= 0 meets the bounds, two max flows
+//   min_flow(s, t)             smallest flow (>= 0) from s to t, -1 if there is none, two max flows
+// memory: 64 bytes per edge and 40 per vertex
+struct BoundedFlow {
+    int n;
+    Flow g;  // vertices n and n + 1 are the new source and sink, n + 2 limits min_flow; edge id is g.e[2 * id]
+    vector<ll> low, excess;
+
+    BoundedFlow(int n = 0): n(n), g(n + 3), excess(n) {}
+
+    int add_edge(int u, int v, ll lo, ll hi) {
+        low.push_back(lo);
+        excess[v] += lo, excess[u] -= lo;
+        return g.add_edge(u, v, hi - lo) / 2;
+    }
+
+    ll flow(int id) const { return low[id] + g.e[2 * id].f; }
+
+    bool circulation() {
+        ll need = 0;
+        for (int v = 0; v < n; v++) {
+            if (excess[v] > 0) g.add_edge(n, v, excess[v]), need += excess[v];
+            if (excess[v] < 0) g.add_edge(v, n + 1, -excess[v]);
+        }
+        return g.max_flow(n, n + 1) == need;
+    }
+
+    ll any_flow(int s, int t) {  // value of some valid flow, -1 if none
+        int id = g.add_edge(t, s, INF);
+        if (!circulation()) return -1;
+        ll f = g.e[id].f;
+        for (int i : {id, id ^ 1}) g.e[i].cap = g.e[i].f = 0;
+        return f;
+    }
+
+    ll max_flow(int s, int t) {
+        ll f = any_flow(s, t);
+        return f < 0 ? -1 : f + g.max_flow(s, t);
+    }
+
+    ll min_flow(int s, int t) {  // cancel as much of the flow as possible, but no more than all of it
+        ll f = any_flow(s, t);
+        if (f < 0) return -1;
+        g.add_edge(n + 2, t, f);
+        return f - g.max_flow(n + 2, s);
     }
 };
 
