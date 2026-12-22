@@ -39,10 +39,12 @@ def solve_exact(A, b) -> list[Fraction] | None:
     return x
 
 
-# exact values x on the states of a Markov chain (P[i][j] = probability of i -> j, ints or Fractions) with
-# x[i] = fixed[i] for the states in the dict fixed, and x[i] = c[i] + sum over j of P[i][j] x[j] elsewhere:
-# with c = 1 and fixed = {absorbing: 0}, x is the expected number of steps until absorption; with c = 0 and fixed 1 on
-# a target and 0 on the other absorbing states, the probability of ending at the target; uses solve_exact
+# exact expected values on a random process with n states, even if it has cycles; P[i][j] = probability of i -> j (ints
+# or Fractions). Finds x with x[i] = fixed[i] for the states in the dict fixed, and x[i] = c[i] + sum over j of
+# P[i][j] x[j] elsewhere; uses solve_exact
+#   expected number of steps until it stops:   c = all 1, fixed = 0 at the stopping states
+#   expected total cost:                       c[i] = cost of a step from i, fixed = 0 at the stopping states
+#   probability of stopping at a target state: c = all 0, fixed = 1 at the target and 0 at the other stopping states
 def markov_solve(P, c, fixed: dict) -> list[Fraction] | None:
     n = len(P)
     A = [[Fraction(int(i == j)) - (0 if i in fixed else Fraction(P[i][j])) for j in range(n)] for i in range(n)]

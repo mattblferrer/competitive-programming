@@ -89,9 +89,9 @@ struct MinQueue {
     }
 };
 
-// deque with the fold of a monoid M (like the ones in monoids.cpp) over all its elements, front to back
-// two stacks, each keeping the fold of everything below; an empty side takes half of the other
-// as a queue (push_back, pop_front) it is the classic two-stack queue
+// deque that knows the fold of all its elements, front to back: their sum, gcd, matrix product, ..., as given by the
+// monoid M (see monoids.cpp); use push_back and pop_front for a sliding window
+// how it works: two stacks, each keeping the fold of everything below; an empty side takes half of the other
 //   push_front(x), push_back(x)   add x at that end, O(1)
 //   pop_front(), pop_back()       remove from that end; the deque must not be empty, O(1) amortized
 //   front(), back()               the element at that end; the deque must not be empty, O(1) amortized
@@ -377,10 +377,11 @@ struct RangeMode {
     }
 };
 
-// interval map (Chtholly tree / ODT): the values of positions [lo, hi) kept as runs of equal value, a run starting at
-// each key of m and ending at the next key (hi is a sentinel key); assign turns [l, r) into one run, so when random
-// assigns are mixed into random queries the runs stay few (O(n log log n) runs visited in all, expected); runs
-// beside an assigned one may hold the same value, since nothing merges them
+// interval map (Chtholly tree / ODT): the values of positions [lo, hi), kept as runs of equal value. assign makes a
+// whole range one run, and any other operation is a loop over the runs of a range. It is fast when there are many
+// assigns (random ones give O(n log log n) runs visited in all, expected), and slow (all runs every time) when there
+// are few. m maps the start of each run to its value, and a run ends at the next key (hi is a sentinel key);
+// neighboring runs may hold the same value, since nothing merges them
 // every position passed in must lie in [lo, hi] (assign and for_each need lo <= l and r <= hi)
 //   IntervalMap(lo, hi, x)   positions [lo, hi) all set to x, O(1)
 //   split(x)                 make a run start at x, lo <= x <= hi; returns it, O(log runs)

@@ -93,14 +93,15 @@ struct Flow {
 };
 
 // flow where every edge must carry between lo and hi units, uses Flow above
-// lo units are forced through each edge, and a new source and sink repair the balance of every vertex; an s-t flow is a
-// circulation with an extra edge t -> s. Call only one of the last three, once per object
+// call only ONE of circulation, max_flow and min_flow, and only once per object
 //   BoundedFlow(n)             empty network on n vertices (0-indexed), O(n)
 //   add_edge(u, v, lo, hi)     add the directed edge u -> v with 0 <= lo <= hi, returns its id (0, 1, ...), O(1)
 //   flow(id)                   flow on edge id, after one of the calls below succeeded, O(1)
 //   circulation()              true if some flow is balanced at every vertex, one max flow
 //   max_flow(s, t)             largest flow from s to t, -1 if no flow of value >= 0 meets the bounds, two max flows
 //   min_flow(s, t)             smallest flow (>= 0) from s to t, -1 if there is none, two max flows
+// how it works: lo units are forced through each edge, and a new source and sink repair the balance of every vertex; an
+// s-t flow is a circulation with an extra edge t -> s
 // memory: 64 bytes per edge and 40 per vertex
 struct BoundedFlow {
     int n;
@@ -178,10 +179,10 @@ struct GomoryHu {
     }
 };
 
-// project selection: the largest total weight of a set of vertices where, for every {u, v} in needs, choosing u forces
-// choosing v (weights can be negative: a project u with its profit needs tools v with minus their cost; the empty set
-// is allowed); returns {weight, chosen vertices}. Uses Flow above: the min cut pays for the positive weights left out
-// and the negative ones taken, one max flow on n + 2 vertices
+// project selection: choose vertices with the largest total weight, where {u, v} in needs means "if you choose u, you
+// must also choose v"; returns {total weight, chosen vertices}, one max flow on n + 2 vertices (uses Flow above)
+// a project has its profit as weight and a tool has minus its cost; choosing nothing is allowed, so the total is >= 0
+// how it works: the min cut pays for the positive weights left out and the negative ones taken
 pair<ll, vector<int>> max_weight_closure(const vector<ll> &w, const vector<pair<int, int>> &needs) {
     int n = w.size();
     Flow g(n + 2);

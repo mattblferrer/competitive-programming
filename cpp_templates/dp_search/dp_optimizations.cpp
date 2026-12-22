@@ -236,12 +236,14 @@ void dnc_opt(const vector<ll> &prev, vector<ll> &cur, Cost cost) {
     dnc_opt(prev, cur, cost, 0, (int)prev.size() - 1, 0, (int)cur.size() - 1);
 }
 
-// 1D/1D DP optimization: dp[0] = 0 and dp[j] = min over i < j of dp[i] + cost(i, j) for j in [1, n], so unlike in
-// dnc_opt, dp[j] uses earlier values of the same layer; returns {dp, par}, par[j] = the i chosen (par[0] = -1), and
-// following par from n gives the pieces; O(n log n) cost calls
+// the cheapest way to cut [0, n) into any number of pieces, where the piece [i, j) costs cost(i, j):
+// dp[0] = 0 and dp[j] = min over i < j of dp[i] + cost(i, j) for j in [1, n], O(n log n) cost calls
+// returns {dp, par}: dp[n] is the answer, the last piece is [par[n], n), the one before it ends at par[n], and so on
+// (par[0] = -1). Unlike in dnc_opt, dp[j] uses earlier values of the same layer
 // requires cost to be Monge: cost(a, c) + cost(b, d) <= cost(a, d) + cost(b, c) for a <= b < c <= d, e.g. a convex
-// function of c - a or of a sum of nonnegative terms over [a, c); once a later i beats an earlier one, it stays better,
-// so each i is best on one interval of j, and the list of these intervals is kept
+// function of the length c - a, or of the sum of nonnegative numbers over [a, c)
+// how it works: once a later i beats an earlier one, it stays better, so each i is best on one interval of j, and the
+// list of these intervals is kept
 template <class Cost>
 pair<vector<ll>, vector<int>> monge_dp(int n, Cost cost) {
     vector<ll> dp(n + 1);
@@ -355,8 +357,9 @@ vector<ll> min_plus_concave_arbitrary(const vector<ll> &a, const vector<ll> &b) 
     return c;
 }
 
-// slope trick: a convex piecewise linear f(x) with integer breakpoints, as its minimum and two heaps of breakpoints
-// (L: where the slope goes up by 1 left of the minimum, R: right of it), each with a lazy shift
+// slope trick: stores a whole function f(x), starting from f = 0, that is made of straight pieces and goes down, then
+// up (convex). Use it for dp[i][x] with huge x, when each step adds |x - a| or takes a min over nearby x. f is kept as
+// its minimum and two heaps with the points where its slope changes by 1 (L: left of the minimum, R: right of it)
 //   min()                  min of f, O(1)
 //   argmin()               {lo, hi}: f is minimal exactly on [lo, hi] (+-INF when unbounded), O(1)
 //   add_const(a)           f += a, O(1)
@@ -418,11 +421,14 @@ struct SlopeTrick {
     }
 };
 
-// Aliens trick (WQS binary search, Lagrangian relaxation): f(k) = min cost of a solution with exactly k items, for f
-// convex in k with integer values. solve(lambda) must return {min over all solutions of cost + lambda * count, the
-// smallest count achieving that min}; [lo, hi] must hold some lambda whose count is <= k, i.e. hi >= f(k) - f(k + 1)
-// (lo = -hi with hi = max |f(j + 1) - f(j)| works). To maximize a concave f, return -cost and negate the answer.
-// O(log(hi - lo)) calls to solve
+// Aliens trick (WQS binary search): the smallest cost f(k) of a solution with EXACTLY k items
+// use it when the problem is easy with any number of items. We charge lambda extra for each item: a large lambda makes
+// the best solution use few items, a small (negative) one many, and we binary search the lambda that gives k items
+//   solve(lambda)   you write this: ignore k, add lambda to the cost of each item, and return {smallest total cost,
+//                   smallest number of items that reaches it}
+//   lo, hi          range for lambda; +-(the most that one extra item can change the best cost) is always enough
+// requires f to be convex (each extra item helps less than the one before) and costs to be integers
+// to maximize instead, return -cost from solve and negate the answer; O(log(hi - lo)) calls to solve
 template <class Solve>
 ll aliens(ll k, ll lo, ll hi, Solve solve) {
     while (lo < hi) {  // smallest lambda with count(lambda) <= k

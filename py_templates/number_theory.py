@@ -134,7 +134,6 @@ def mult_order(a: int, n: int) -> int | None:
     return k
 
 
-
 # sum of floor((a i + b) / m) for i in [0, n), m > 0, any integers a and b: take the whole parts of a / m and b / m
 # out, then swap the roles of a and m (the lattice points under a line, counted along the other axis), O(log m)
 def floor_sum(n: int, m: int, a: int, b: int) -> int:

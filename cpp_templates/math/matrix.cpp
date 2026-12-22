@@ -79,9 +79,10 @@ struct Matrix {
 template <class T> T Matrix<T>::zero = T(0);
 template <class T> T Matrix<T>::one = T(1);
 
-// (min, +) semiring for Matrix, which sets its zero = INF and one = 0: entry [i][j] is the cheapest walk i -> j, INF
-// if there is none (a default MinPlus), so fill the adjacency matrix with min(adj[u][v].x, w); weights may be negative.
-// a * b joins walks, so pow(k) gives the cheapest walks with exactly k edges. (max, +): swap min for max, INF for -INF
+// number type for Matrix where + means min and * means +, so that Matrix<MinPlus>::pow(k) gives the cheapest walks with
+// exactly k edges. Start from Matrix<MinPlus> a(n, n), which has no edges (all INF), and set a[u][v] to the weight of
+// each edge u -> v (the smallest one if there are several); weights may be negative
+// for the most expensive walks, swap min for max and INF for -INF
 struct MinPlus {
     ll x;
     MinPlus(ll x = INF): x(x) {}

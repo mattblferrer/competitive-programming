@@ -220,9 +220,9 @@ struct HLD {
     pair<int, int> subtree(int u) const { return {pos[u], pos[u] + sz[u]}; }
 };
 
-// centroid decomposition, 0-indexed: each step removes a centroid c (no remaining component bigger than half), so
-// the centroid tree has depth O(log n), and every path u - v passes through the lowest common centroid ancestor of
-// u and v; so a query over all paths from u is a loop over anc[u] (example: NearestPainted below)
+// centroid decomposition, 0-indexed: remove a centroid c (no part left is bigger than half), then do the same in each
+// part. Every vertex has only O(log n) centroids above it, and every path u - v passes through one that u and v share,
+// so a query over all paths from u is a loop over anc[u] (example: NearestPainted below)
 //   CentroidDecomp(adj)   build the decomposition, O(n log n)
 //   cpar[c]               parent of centroid c in the centroid tree, -1 for the first centroid
 //   anc[u]                {centroid, distance from u} for every centroid tree ancestor of u, u itself last
@@ -626,11 +626,16 @@ struct IndependentSet {
     static ll best(const Path::T &p) { return max(p[0][0], p[1][0]); }
 };
 
-// tree DP under vertex updates, using HLD above: every heavy path is a product of monoid elements, one per vertex,
-// built from the vertex's value and its light children, so an update rebuilds O(log n) paths
-// DynamicTreeDP<S>: works with any S shaped like IndependentSet above: V = vertex value, Light and Path are monoids
-// (id and op; Path::op takes the upper part first, Light's children come in adj order), vertex(v, l) is the path of
-// one vertex with light children l, and light(p) turns a finished path into its parent's light child
+// a tree DP whose answer stays up to date while vertex values change, using HLD above
+// the tree is cut into heavy paths; a vertex's heavy child continues its path, its other children are its
+// light children
+// DynamicTreeDP<S>: copy IndependentSet above and change its parts:
+//   V                 the value of a vertex
+//   Light             monoid (id, op) that combines the light children of one vertex, in adj order
+//   Path              monoid (id, op) that joins two neighbouring pieces of a heavy path, op(upper, lower)
+//   vertex(x, l)      the Path piece of a single vertex with value x whose light children combine to l
+//   light(p)          what a finished heavy path p gives to the Light of the vertex above it
+// an update rebuilds only the O(log n) heavy paths above the vertex
 //   DynamicTreeDP(adj, a, root)   vertex values a, O(n)
 //   set(u, x)                     value of u = x, O(log^2 n)
 //   all()                         the Path of the whole tree, e.g. IndependentSet::best(dp.all()), O(log n)

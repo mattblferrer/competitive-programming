@@ -115,10 +115,12 @@ def prime_residue_sums(n: int, m: int, k: int = 0, mod: int | None = None):
     return f
 
 
-# Du's sieve: S(x) = f(1) + ... + f(x) at every x = n // i, from a g with g(1) = 1 whose prefix sums G and the prefix
-# sums H of the Dirichlet convolution f * g are easy: S(x) = H(x) - sum over d in [2, x] of g(d) S(x // d), in blocks
-# of equal x // d; small[x] = S(x) for x <= K (a sieve, K ~ n^(2/3)); returns S as a function, exact or mod mod,
-# O(n^(2/3)) Python steps
+# Du's sieve: S(x) = f(1) + ... + f(x) at every x = n // i, returned as a function, O(n^(2/3)) Python steps
+#   small    [S(0), S(1), ..., S(K)] from a sieve, K ~ n^(2/3)
+#   G(x)     prefix sums of some g with g(1) = 1
+#   H(x)     prefix sums of the Dirichlet convolution f * g
+#   mod      give a modulus, or leave it out for exact values
+# how it works: S(x) = H(x) - sum over d in [2, x] of g(d) S(x // d), in blocks of equal x // d
 def du_sieve(n: int, small, G, H, mod: int | None = None):
     K = len(small) - 1
     L = n // (K + 1)

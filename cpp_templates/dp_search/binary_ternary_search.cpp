@@ -12,9 +12,9 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// first x in [lo, hi) with f(x) true, for f monotone (false, ..., false, true, ..., true); hi if f is never true,
-// O(log(hi - lo)) calls to f; the last x with f(x) false is first_true(lo, hi, f) - 1, and the largest x with g(x)
-// true for g true then false is first_true(lo, hi, [&](ll x) { return !g(x); }) - 1
+// binary search: the first x in [lo, hi) with f(x) true, or hi if there is none, O(log(hi - lo)) calls to f
+// f must go false, ..., false, true, ..., true; if yours goes true, ..., true, false, ..., false, the last x with f(x)
+// true is first_true(lo, hi, [&](ll x) { return !f(x); }) - 1
 template <class F>
 ll first_true(ll lo, ll hi, F f) {
     while (lo < hi) {
@@ -49,10 +49,14 @@ ld ternary_search_real(ld lo, ld hi, F f, int iters = 200) {
     return (lo + hi) / 2;
 }
 
-// parallel binary search: for each query i < q, the smallest t in [0, steps] such that check(i) holds after
-// apply(0), ..., apply(t - 1), or steps + 1 if it never does; check(i) must stay true once true. Every round calls
-// reset(), replays the steps in order and checks each open query at its midpoint, so O(log steps) rounds of
-// O(steps + q) calls (plus sorting the midpoints)
+// parallel binary search: something changes over time in steps 0, 1, ..., steps - 1, and each of the q queries asks
+// "after how many steps am I satisfied for the first time?". Returns that number t for every query: 0 = satisfied
+// before any step, steps + 1 = never. You pass three functions that share your data (arrays, a DSU, a Fenwick tree):
+//   reset()    go back to the state before any step
+//   apply(t)   do step t; after a reset they are always called in the order 0, 1, 2, ...
+//   check(i)   is query i satisfied right now? once true, it must stay true in later steps
+// it does a binary search for all queries at once: each round replays the steps and checks every query at its own
+// midpoint, so there are O(log steps) rounds of O(steps + q) calls (plus sorting the midpoints)
 template <class Reset, class Apply, class Check>
 vector<int> parallel_binary_search(int q, int steps, Reset reset, Apply apply, Check check) {
     vector<int> lo(q, 0), hi(q, steps + 1);
@@ -71,7 +75,6 @@ vector<int> parallel_binary_search(int q, int steps, Reset reset, Apply apply, C
     }
     return lo;
 }
-
 
 // a root of a continuous f on [a, b] where f(a) and f(b) have opposite signs (or one is 0), to within tol; Brent's
 // method: inverse quadratic interpolation or secant steps while they stay inside the bracket and shrink it fast
@@ -109,10 +112,10 @@ ld brent(F f, ld a, ld b, ld tol = 1e-15) {
     return b;
 }
 
-// largest ratio N(x) / D(x) over the choices x, with every D(x) > 0 (Dinkelbach): best(r) must return {N(x), D(x)} for
-// an x maximizing N(x) - r D(x); e.g. for the k pairs (n_i, d_i) with the best sum of n / sum of d, it takes the k
-// largest n_i - r d_i. Converges superlinearly, usually in under 10 calls; for the smallest ratio, negate N and the
-// result
+// Dinkelbach: the largest possible ratio N(x) / D(x) over some set of choices x, where D(x) > 0 for every choice
+// you pass best(r): given a number r, find the choice x with the largest N(x) - r D(x) (usually much easier than the
+// ratio, because sums split into items worth n_i - r d_i) and return {N(x), D(x)} for it
+// usually under 10 calls of best; for the smallest ratio, negate N and the result
 template <class F>
 ld dinkelbach(F best) {
     for (ld r = -HUGE_VALL, guess = 0;; guess = r) {

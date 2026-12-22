@@ -11,11 +11,11 @@ using ld = long double;
 using pll = pair<ll, ll>;
 
 // rerooting DP example: sum of distances from each vertex to all others, T = {sum of distances, vertex count}
-// id = empty merge, merge combines children (need not be invertible), lift(x, from, to, e) moves a value across the
-// edge e = from -> to, finish adds vertex v to the merged children; e is the edge id from adj, so edge data (weights)
-// can be read from a plain vector indexed by it
-// the functions can be static (as here) or const members of a spec object passed to rerooting, which can then
-// hold the data they need, such as vertex values or edge weights
+//   id()                    the value of no children
+//   merge(a, b)             combine two (groups of) children; no inverse needed, so max is fine
+//   lift(x, from, to, e)    move the value x of child `from` up edge number e to its parent `to`
+//   finish(x, v)            add vertex v itself to its merged children
+// if they need data (vertex values, edge weights), keep it in the struct and make them const members, as in MaxDist
 // memory: none (stateless); rerooting itself keeps 3n T and the order, O(n)
 struct SumDist {
     using T = pll;

@@ -3,6 +3,81 @@
 Every top-level struct and function in this folder, taken from the `// Contents` block at the top of each file.
 Each folder is one chapter of the notebook; the contest template `new_file.cpp` sits at the top level for quick access.
 
+**Every folder has a `_<folder>_docs.md` file with working examples and an explanation of each file:**
+[Data Structures](data_structures/_data_structures_docs.md), [Graphs](graphs/_graphs_docs.md), [Strings](strings/_strings_docs.md),
+[Math](math/_math_docs.md), [DP and Search](dp_search/_dp_search_docs.md), [Geometry](geometry/_geometry_docs.md),
+[Miscellaneous](misc/_misc_docs.md), [Contest](contest/_contest_docs.md).
+
+## How to use a template
+
+1. Find it: in the [table below](#which-template-do-i-need) if you know the problem but not the name, or with Ctrl+F.
+2. Look it up in the `_<folder>_docs.md` file of its folder. Every template there has a small working example, like this one:
+
+   > ### `dijkstra`, `get_path`
+   >
+   > Distances from one start, and the path itself:
+   >
+   > ```cpp
+   > auto [dist, par] = dijkstra(adj, 0);
+   > dist  // -> {0, 3, 1, INF}
+   > ```
+
+   The names in the heading are the templates it uses, and `// ->` shows the result of that line.
+3. Copy those names, with everything they need, below the header of `new_file.cpp`:
+
+   ```
+   python cpp_templates/contest/grab.py dijkstra get_path | clip
+   ```
+
+   (`| clip` puts it on the clipboard on Windows; leave it out to print it.)
+4. Copy the example into `solve` and change it. The comment right above the template in its `.cpp`
+   file lists every function it has.
+
+Unless a comment says otherwise, everything is **0-indexed** (subtract 1 from vertices in the input) and ranges are
+**[l, r)**: `l` is included and `r` is not, so the 1-indexed range `l..r` of a problem is `[l - 1, r)`.
+
+## Which template do I need?
+
+| The problem says ... | Try |
+| --- | --- |
+| change one element, sum of a range | [`Fenwick`](data_structures/_data_structures_docs.md#fenwick) |
+| change one element, min / max / anything of a range | [`SegTree`](data_structures/_data_structures_docs.md#segtree-monoid) with a monoid from [`monoids.cpp`](data_structures/_data_structures_docs.md#monoidscpp) |
+| change a whole range, sum / min / max of a range | [`LazySegTree`](data_structures/_data_structures_docs.md#lazysegtree-spec) with a spec from [`monoids.cpp`](data_structures/_data_structures_docs.md#monoidscpp) |
+| no changes, min / max of a range | [`SparseTable`](data_structures/_data_structures_docs.md#sparsetable-minm) |
+| are two vertices connected, while edges are added | [`DSU`](data_structures/_data_structures_docs.md#dsu) |
+| k-th smallest in a range, how many values below x in a range | [`wavelet.cpp`](data_structures/_data_structures_docs.md#waveletcpp) |
+| all queries known in advance, hard to answer directly | [`mo`](data_structures/_data_structures_docs.md#mo) |
+| insert, erase or move elements in the middle of a list | [`treap.cpp`](data_structures/_data_structures_docs.md#treapcpp) |
+| shortest path | [`dijkstra`](graphs/_graphs_docs.md#dijkstra-get_path), [`zero_one_bfs`](graphs/_graphs_docs.md#zero_one_bfs), [`bellman_ford`](graphs/_graphs_docs.md#bellman_ford), [`floyd_warshall`](graphs/_graphs_docs.md#floyd_warshall) |
+| cheapest way to connect everything | [`kruskal`](graphs/_graphs_docs.md#kruskal) |
+| order tasks that depend on each other | [`topo_sort`](graphs/_graphs_docs.md#topo_sort) |
+| can reach each other in a directed graph | [`SCC`](graphs/_graphs_docs.md#scc) |
+| each rule is "this or that must hold" | [`TwoSat`](graphs/_graphs_docs.md#twosat) |
+| edge or vertex whose removal disconnects the graph | [`Biconnected`](graphs/_graphs_docs.md#biconnected) |
+| pair up two groups | [`HopcroftKarp`](graphs/_graphs_docs.md#hopcroftkarp); with costs [`hungarian`](graphs/_graphs_docs.md#hungarian) |
+| largest flow, fewest edges to cut | [`Flow`](graphs/_graphs_docs.md#flow); with costs [`MinCostFlow`](graphs/_graphs_docs.md#mincostflow) |
+| lowest common ancestor, distance in a tree | [`LCA`](graphs/_graphs_docs.md#lca) |
+| change and query paths or subtrees of a tree | [`HLD`](graphs/_graphs_docs.md#hld-segtree-monoid) |
+| something for every subtree | [`dsu_on_tree`](graphs/_graphs_docs.md#dsu_on_tree) |
+| something for every possible root | [`rerooting`](graphs/_graphs_docs.md#sumdist-rerooting) |
+| find a word in a text | [`kmp`](strings/_strings_docs.md#kmp); many words [`AhoCorasick`](strings/_strings_docs.md#ahocorasick) |
+| are two substrings equal | [`RollingHash`](strings/_strings_docs.md#rollinghash) |
+| palindromes | [`manacher`](strings/_strings_docs.md#manacher) |
+| answer mod 1e9 + 7 | [`mint`](math/_math_docs.md#modintcpp) in [`modint.cpp`](math/_math_docs.md#modintcpp) |
+| number of ways to choose, C(n, k) | [`Comb`](math/_math_docs.md#comb) |
+| primes, prime factors | [`sieve`](math/_math_docs.md#sieve), [`factorize`](math/_math_docs.md#factorize), [`spf_sieve`](math/_math_docs.md#spf_sieve-factorize_spf) |
+| n-th term of a recurrence with huge n | [`Matrix`](math/_math_docs.md#matrix-mint), [`kth_term`](math/_math_docs.md#kth_term) |
+| pairs with a given sum, multiplying polynomials | [`multiply`](math/_math_docs.md#multiply), [`NTT`](math/_math_docs.md#ntt) |
+| can XOR some of the numbers to get x | [`XorBasis`](math/_math_docs.md#xorbasis) |
+| "the smallest x such that ...", "minimize the maximum ..." | [`first_true`](dp_search/_dp_search_docs.md#first_true) |
+| how many numbers up to 1e18 have some property of their digits | [`digit_dp`](dp_search/_dp_search_docs.md#digit_dp) |
+| fill or color a grid with one side at most about 15 | [`profile_dp_simple`](dp_search/_dp_search_docs.md#profile_dp_simple), [`profile_dp_pick`](dp_search/_dp_search_docs.md#profile_dp_pick) |
+| choose items with a weight limit | [`subset_sums`](dp_search/_dp_search_docs.md#subset_sums), [`bounded_knapsack`](dp_search/_dp_search_docs.md#bounded_knapsack) |
+| DP where dp[j] = min of (slope * x + constant) | [`LineContainer`](dp_search/_dp_search_docs.md#linecontainer), [`LiChao`](dp_search/_dp_search_docs.md#lichao) |
+| who wins the game | [`grundy`](misc/_misc_docs.md#grundy), [`grundy_line`](misc/_misc_docs.md#grundy_line) |
+
+## All files
+
 - [Contest](#contest): [`new_file.cpp`](new_file.cpp), [`stress_gen.cpp`](contest/stress_gen.cpp), [`safe_hash.cpp`](contest/safe_hash.cpp), [`interactor.cpp`](contest/interactor.cpp), [`interact.py`](contest/interact.py), [`stress.py`](contest/stress.py), [`grab.py`](contest/grab.py)
 - [Data Structures](#data-structures): [`dsu.cpp`](data_structures/dsu.cpp), [`fenwick.cpp`](data_structures/fenwick.cpp), [`sparse_table.cpp`](data_structures/sparse_table.cpp), [`segment_tree.cpp`](data_structures/segment_tree.cpp), [`wavelet.cpp`](data_structures/wavelet.cpp), [`treap.cpp`](data_structures/treap.cpp), [`offline.cpp`](data_structures/offline.cpp), [`misc.cpp`](data_structures/misc.cpp), [`monoids.cpp`](data_structures/monoids.cpp), [`persistent_segment_tree.cpp`](data_structures/persistent_segment_tree.cpp)
 - [Graphs](#graphs): [`shortest_paths.cpp`](graphs/shortest_paths.cpp), [`scc.cpp`](graphs/scc.cpp), [`biconnected.cpp`](graphs/biconnected.cpp), [`euler.cpp`](graphs/euler.cpp), [`spanning_trees.cpp`](graphs/spanning_trees.cpp), [`dominator_tree.cpp`](graphs/dominator_tree.cpp), [`np_hard.cpp`](graphs/np_hard.cpp), [`k_shortest_paths.cpp`](graphs/k_shortest_paths.cpp), [`flows.cpp`](graphs/flows.cpp), [`min_cost_flow.cpp`](graphs/min_cost_flow.cpp), [`matching.cpp`](graphs/matching.cpp), [`trees.cpp`](graphs/trees.cpp), [`rerooting.cpp`](graphs/rerooting.cpp), [`link_cut_tree.cpp`](graphs/link_cut_tree.cpp), [`euler_tour_tree.cpp`](graphs/euler_tour_tree.cpp), [`cycles.cpp`](graphs/cycles.cpp), [`triangles.cpp`](graphs/triangles.cpp)
@@ -13,6 +88,8 @@ Each folder is one chapter of the notebook; the contest template `new_file.cpp` 
 - [Miscellaneous](#miscellaneous): [`sat.cpp`](misc/sat.cpp), [`dlx.cpp`](misc/dlx.cpp), [`misc.cpp`](misc/misc.cpp)
 
 ## Contest
+
+Examples: [`contest/_contest_docs.md`](contest/_contest_docs.md)
 
 ### [`new_file.cpp`](new_file.cpp)
 
@@ -65,6 +142,8 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 `edge_coloring`, ready to paste below the header of `new_file.cpp` (add `| clip` to copy it on Windows).
 
 ## Data Structures
+
+Examples: [`data_structures/_data_structures_docs.md`](data_structures/_data_structures_docs.md)
 
 ### [`data_structures/dsu.cpp`](data_structures/dsu.cpp)
 
@@ -195,6 +274,8 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `PathKth` | k-th smallest value on a tree path, and how many are <= x, online |
 
 ## Graphs
+
+Examples: [`graphs/_graphs_docs.md`](graphs/_graphs_docs.md)
 
 ### [`graphs/shortest_paths.cpp`](graphs/shortest_paths.cpp)
 
@@ -352,6 +433,8 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 
 ## Strings
 
+Examples: [`strings/_strings_docs.md`](strings/_strings_docs.md)
+
 ### [`strings/strings.cpp`](strings/strings.cpp)
 
 | Name | Description |
@@ -379,6 +462,8 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `runs` | all runs {p, l, r}: maximal s[l, r) with smallest period p and r - l >= 2p, O(n log n) |
 
 ## Math
+
+Examples: [`math/_math_docs.md`](math/_math_docs.md)
 
 ### [`math/modint.cpp`](math/modint.cpp)
 
@@ -618,6 +703,8 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 
 ## Geometry
 
+Examples: [`geometry/_geometry_docs.md`](geometry/_geometry_docs.md)
+
 ### [`geometry/geometry.cpp`](geometry/geometry.cpp)
 
 | Name | Description |
@@ -691,6 +778,8 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 
 ## DP and Search
 
+Examples: [`dp_search/_dp_search_docs.md`](dp_search/_dp_search_docs.md)
+
 ### [`dp_search/binary_ternary_search.cpp`](dp_search/binary_ternary_search.cpp)
 
 | Name | Description |
@@ -723,8 +812,8 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | Name | Description |
 | --- | --- |
 | `digit_dp_simple` | copy-and-edit digit DP: how many x in [0, n] have digit sum divisible by K, O(len * K * 10) |
-| `digits_of` | base-b digits of n >= 0, most significant first (empty for 0), O(log n) |
-| `digit_dp` | sum of acc(state) over every x in [0, n], where state comes from feeding x's digits to step |
+| `digits_of` | digits of a number (or of a decimal string), most significant first, empty for 0 |
+| `digit_dp` | count the x in [0, n] whose digits follow a rule, or add up a value over them; you pass the rule |
 
 ### [`dp_search/knapsack.cpp`](dp_search/knapsack.cpp)
 
@@ -739,9 +828,12 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 
 | Name | Description |
 | --- | --- |
-| `profile_dp_simple` | copy-and-edit broken-profile DP: domino tilings of the free cells of a grid mod MOD, O(n m 2^m) |
+| `profile_dp_simple` | copy-and-edit grid DP for TILINGS: ways to cover the free cells with dominoes, mod MOD, O(n m 2^m) |
+| `profile_dp_pick` | copy-and-edit grid DP for PICKING cells: ways to pick free cells, no two side by side, mod MOD, O(n m 2^m) |
 
 ## Miscellaneous
+
+Examples: [`misc/_misc_docs.md`](misc/_misc_docs.md)
 
 ### [`misc/sat.cpp`](misc/sat.cpp)
 

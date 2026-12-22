@@ -58,8 +58,9 @@ struct DSU {
     }
 };
 
-// DSU with potentials: keeps value(u) - value(v) for u, v in the same set, under constraints value(u) - value(v) = x
-// T is any additive group (+, -, == and T() as zero): ll, ModInt, ...; union by size keeps find's recursion shallow
+// DSU with differences: you give facts value(u) - value(v) = x, and it answers differences that follow from them
+// T is the type of the values: ll, ModInt, ... (anything with +, -, == where T() is zero); for parity (same / other
+// side), use T = a ModInt mod 2
 //   PotentialDSU(n)    n singleton sets, O(n)
 //   find(v)            root of v's set, O(log n)
 //   same(u, v)         true if u and v are in the same set, O(log n)
@@ -285,9 +286,9 @@ struct SumDSU {
     ll component_sum(int v) const { return sum[dsu.find(v)]; }
 };
 
-// segment tree over time: answer queries offline when operations are only active on time intervals; e.g. dynamic
-// connectivity is D = RollbackDSU with add(i, j, {u, v}) for an edge present from time i until time j, and f(t)
-// answers the queries asked at time t; D needs Op, snapshot(), apply(op) and rollback(s) like RollbackDSU
+// offline: operations active only in known time intervals, e.g. edges that appear and disappear; solve(f) calls f(t)
+// for each time t in order, while ds holds exactly the operations active at t, so f can ask ds anything
+// ds is any D that can undo: it needs Op, snapshot(), apply(op), rollback(s) like RollbackDSU above
 // k = number of operations added, T = cost of one D::apply
 //   OfflineDynamic(n, ds)   n time points, O(n)
 //   add(l, r, op)           op is active at times [l, r), O(log n)
@@ -333,10 +334,11 @@ struct OfflineDynamic {
     }
 };
 
-// first-in first-out undo, online, on top of a structure that can only undo its newest operation; D needs Op,
-// snapshot(), apply(op) and rollback(s) like RollbackDSU, and the order in which operations are applied must not
-// matter; e.g. connectivity of a sliding window of edges is D = RollbackDSU
-// each pop moves the older operations toward the top of the stack, so k operations cost O(k log k) calls to D
+// undo the OLDEST operation (a queue), using a structure ds that can only undo its newest one, e.g. a sliding window of
+// edges with ds = RollbackDSU; D needs Op, snapshot(), apply(op) and rollback(s) like RollbackDSU, and the result must
+// not depend on the order in which operations are applied
+// how it works: each pop moves the older operations toward the top of the stack, so k operations cost O(k log k) calls
+// to D
 //   QueueUndo(ds)   no operations; use ds itself for queries
 //   push(op)        apply op, one call to D::apply
 //   pop()           undo the oldest operation still applied, O(log k) calls to D amortized

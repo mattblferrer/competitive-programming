@@ -39,9 +39,9 @@ void mo_call(F &f, int i, bool left) {
 }
 
 // Mo's algorithm with Hilbert ordering; queries are {l, r} over [l, r), O((n + q) sqrt q) add/remove calls
-// add(i) / remove(i) put a[i] into / take it out of the current window, get() returns the answer for it; when the
-// order matters (e.g. inversions), write add(int i, bool left) / remove(int i, bool left) instead: left is true when
-// i is at the left end of the window and false at the right end
+// you write add(i) (a[i] enters the window), remove(i) (a[i] leaves it) and get() (the answer for the current window);
+// if it matters where i enters or leaves (e.g. inversions), write add(int i, bool left) / remove(int i, bool left):
+// left is true at the left end of the window and false at the right end
 template <class Add, class Remove, class Get>
 auto mo(int n, const vector<pair<int, int>> &queries, Add add, Remove remove, Get get) {
     int q = queries.size(), pow = 1;
@@ -124,10 +124,13 @@ vector<ll> binomial_prefix_sums(const vector<pair<int, int>> &queries, ll mod) {
     return ans;
 }
 
-// offline 2D dominance sums with point updates, by CDQ divide and conquer over time: ops are in time order, an update
-// {x, y, w, false} adds w at (x, y) and a query {x, y, 0, true} gets the sum of w over earlier updates with x' < x and
-// y' < y (a rectangle is 4 such queries); returns each op's answer (0 for updates). The left half's updates are swept
-// into the right half's queries in x order with a Fenwick tree over the y's, O(n log^2 n)
+// points with weights are added over time, and queries ask for the sum of the weights below and to the left (offline)
+//   {x, y, w, false}   an update: add weight w at (x, y)
+//   {x, y, 0, true}    a query: the sum of w over all EARLIER updates with x' < x and y' < y
+// ops must be in time order; returns one number per op, 0 for the updates, O(n log^2 n)
+// the sum over a rectangle [x1, x2) x [y1, y2) takes 4 queries: (x2, y2) - (x1, y2) - (x2, y1) + (x1, y1)
+// how it works (CDQ divide and conquer over time): the updates of the left half are swept into the queries of the right
+// half in x order, with a Fenwick tree over the y's
 // memory: 32 bytes
 struct CDQOp {
     ll x, y, w;
@@ -173,11 +176,12 @@ vector<ll> cdq_dominance(const vector<CDQOp> &ops) {
     return ans;
 }
 
-// Mo's algorithm with updates: query i is {l, r, t}, asking about [l, r) after the first t updates; add(i) / remove(i)
-// change the window (or add(i, left) / remove(i, left) as in mo above), toggle(j, l, r) applies update j if it is off
-// and undoes it if it is on, given the current window [l, r) (an update that sets a[p] = x can be stored as {p, x} and
-// toggled by swapping a[p] with x, removing and re-adding p if it lies in the window), get() returns the answer. Sorted
-// by (l / B, r / B, t) with B ~ n^(2/3), O(n^(5/3)) calls when q and the number of updates are O(n)
+// Mo's algorithm with updates: query i is {l, r, t}, asking about [l, r) after the first t updates
+//   add(i), remove(i), get()   as in mo above
+//   toggle(j, l, r)            do update j, or undo it if it is done, when the window is [l, r). For an update
+//                              a[p] = x, store {p, x} and swap a[p] with x: swapping again undoes it. If p is inside
+//                              the window, remove(p) before the swap and add(p) after it
+// sorted by (l / B, r / B, t) with B ~ n^(2/3), O(n^(5/3)) calls when q and the number of updates are O(n)
 template <class Add, class Remove, class Toggle, class Get>
 auto mo_updates(int n, const vector<array<int, 3>> &queries, Add add, Remove remove, Toggle toggle, Get get) {
     int q = queries.size(), B = max(1, (int)cbrt((double)n * n));
@@ -205,10 +209,12 @@ auto mo_updates(int n, const vector<array<int, 3>> &queries, Add add, Remove rem
 }
 
 // Mo's algorithm for structures that can add but not remove (DSU, max, ...); queries are {l, r} over [l, r)
-// add(i) puts a[i] into the window (or add(i, left) as in mo above), snapshot() returns a token for the current state,
-// rollback(s) undoes every add since snapshot s, get() returns the answer; RollbackDSU in dsu.cpp has that interface
-// queries are grouped by the block of l and sorted by r: the right end only grows, and the part left of the block's end
-// is added for each query and then undone, O((n + q) sqrt q) add calls
+//   add(i)        a[i] enters the window (or add(i, left) as in mo above)
+//   snapshot()    returns something that identifies the current state, e.g. the size of a list of changes
+//   rollback(s)   undoes every add since snapshot() returned s (RollbackDSU in dsu.cpp has both)
+//   get()         the answer for the current window
+// how it works: queries are grouped by the block of l and sorted by r: the right end only grows, and the part left of
+// the block's end is added for each query and then undone, O((n + q) sqrt q) add calls
 template <class Add, class Snapshot, class Rollback, class Get>
 auto mo_rollback(int n, const vector<pair<int, int>> &queries, Add add, Snapshot snapshot, Rollback rollback, Get get) {
     int q = queries.size(), B = max(1, (int)(n / sqrt(max(q, 1))));
@@ -237,9 +243,10 @@ auto mo_rollback(int n, const vector<pair<int, int>> &queries, Add add, Snapshot
 }
 
 // Mo's algorithm on tree paths: query i is {u, v}, asking about the vertices on the path u - v (both included) of the
-// tree adj; add(x) / remove(x) put vertex x in or take it out of the current set, get() returns the answer for it.
-// Uses the Euler tour that lists each vertex on entry and exit: the path is the range between the two endpoints with
-// the vertices seen twice dropped, plus the LCA when it is neither endpoint. Hilbert order via hilbert_order above,
+// tree adj; you write add(v) (vertex v enters the set), remove(v) (it leaves) and get() (the answer for the current
+// set)
+// how it works: the Euler tour lists each vertex on entry and exit, and the path is a range of it with the vertices
+// seen twice dropped, plus the LCA when it is neither endpoint. Hilbert order via hilbert_order above,
 // O((n + q) sqrt q) add/remove calls (plus O((n + q) log n) for the LCAs)
 template <class Add, class Remove, class Get>
 auto mo_tree(const vector<vector<int>> &adj, const vector<pair<int, int>> &queries, Add add, Remove remove, Get get,

@@ -10,11 +10,10 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// bitset of the sums in [0, N) reachable by subsets of the weights w (each used at most once); weights >= N are
-// dropped, since no sum below N uses them; three or more copies of a weight x become one or two copies of x and
-// pairs moved to 2x (the reachable sums don't change), which leaves O(sqrt(N)) shifts when sum(w) <= N, otherwise
-// O(n) shifts; O(min(n, sqrt(sum w)) * N / 64) after O(n + N)
-//   subset_sums<N>(w)    N is a compile-time constant, above the largest sum needed
+// subset sums with a bitset: b[s] = 1 if some of the weights w (each used at most once) add up to s, for 0 <= s < N
+//   subset_sums<N>(w)    N is a compile-time constant, above the largest sum needed (weights >= N are ignored)
+// O(min(n, sqrt(sum w)) * N / 64) after O(n + N): each distinct weight costs one or two bitset shifts, because 3 or
+// more copies of x are replaced by 1 or 2 copies of x and copies of 2x, which reach the same sums
 template <int N>
 bitset<N> subset_sums(const vector<int> &w) {
     vector<int> cnt(N);
@@ -32,11 +31,11 @@ bitset<N> subset_sums(const vector<int> &w) {
     return b;
 }
 
-// the k smallest subset sums of a in nondecreasing order (all 2^n of them if k is larger), with multiplicity and
-// counting the empty subset, O(n log n + k log k); a can have negative values; for the largest sums, negate a and the
-// results
-// flipping the choice of each negative element reduces to |a|, sorted; a subset with largest index i then has two
-// successors, both at least as large: add element i + 1, or replace element i by i + 1
+// the k smallest subset sums of a in increasing order (all 2^n of them if k is larger), O(n log n + k log k)
+// the empty subset counts (sum 0), different subsets with the same sum are all listed, and a can have negative values
+// for the k largest sums, negate a and then negate the results
+// how it works: flipping the choice of each negative element reduces to |a|, sorted; a subset with largest index i then
+// has two successors, both at least as large: add element i + 1, or replace element i by i + 1
 vector<ll> k_subset_sums(vector<ll> a, ll k) {
     ll base = 0;
     for (ll &x : a) if (x < 0) base += x, x = -x;
@@ -75,11 +74,11 @@ vector<ll> k_pair_sums(vector<ll> a, vector<ll> b, ll k) {
     return res;
 }
 
-// bounded knapsack: dp[j] = the best value of items with total weight at most j, for every j in [0, W], where item i
-// has weight w[i] >= 1, value v[i], and can be used up to c[i] times (c[i] up to W / w[i] for unbounded)
-// for each item, the weights j = r, r + w, r + 2w, ... with the same remainder r form a line; writing j = r + k w,
-// new[j] = max over k - c <= k' <= k of old[r + k' w] - k' v, plus k v: a sliding window max (monotone deque)
-// for weight exactly j, start dp at -INF except dp[0] = 0 and skip -INF entries; O(n W)
+// bounded knapsack: returns dp, where dp[j] = the best total value with total weight at most j, for every j in [0, W]
+// item i has weight w[i] >= 1 and value v[i] and can be used up to c[i] times (set c[i] = W for "no limit"), O(n W)
+// for weight EXACTLY j, start dp at -INF except dp[0] = 0 and skip -INF entries
+// how it works: for each item, the weights j = r, r + w, r + 2w, ... with the same remainder r form a line; writing j =
+// r + k w, new[j] = max over k - c <= k' <= k of old[r + k' w] - k' v, plus k v: a sliding window max (monotone deque)
 vector<ll> bounded_knapsack(const vector<int> &w, const vector<ll> &v, const vector<ll> &c, int W) {
     vector<ll> dp(W + 1, 0), nd(W + 1);
     vector<pll> dq(W + 1);  // {k', old[r + k' w] - k' v}, decreasing in value

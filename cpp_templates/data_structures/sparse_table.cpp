@@ -9,8 +9,8 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// SparseTable<S>: static range query; S is a monoid from monoids.cpp (MinM, MaxM, GcdM, ...) whose op is idempotent
-// (op(x, x) = x); only S::T and S::op are used, so a struct with just those two works too
+// SparseTable<S>: queries on an array that never changes; S is MinM, MaxM, GcdM, ... (monoids.cpp) or any struct with T
+// and an op where counting an element twice doesn't matter: op(x, x) = x
 //   SparseTable(a)   build from a, O(n log n)
 //   query(l, r)      op over [l, r); requires l < r, O(1)
 // memory: at most n (floor(log2 n) + 1) T

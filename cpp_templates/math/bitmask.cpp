@@ -1,6 +1,6 @@
 // Contents
-//   sos_subset          SOS DP: a[mask] becomes the sum of a[sub] over all submasks sub of mask (undone if...
-//   sos_superset        SOS DP: a[mask] becomes the sum of a[sup] over all supermasks sup of mask (undone if...
+//   sos_subset          SOS DP: a[mask] becomes the sum of a[sub] over all submasks sub, O(n log n)
+//   sos_superset        SOS DP: a[mask] becomes the sum of a[sup] over all supermasks sup, O(n log n)
 //   xor_transform       Walsh-Hadamard transform (inverse if invert, including the 1/n scaling), O(n log n)
 //   pad_to_power        pads a and b with zeros to a common power of 2 length (at least 1), O(n)
 //   or_convolution      c[k] = sum of a[i] * b[j] over all i | j == k, O(n log n)
@@ -156,10 +156,10 @@ vector<ll> subset_convolution(const vector<ll> &a, const vector<ll> &b, ll mod) 
     return c;
 }
 
-// exp of a set power series: b[s] = sum over all partitions of s into nonempty blocks t_1, ..., t_k of
-// a[t_1] * ... * a[t_k] (b[0] = 1), mod a prime mod (below 2^31, above n); a has size 2^n and a[0] == 0
-// per mask the ranked transform is a polynomial f(z) with f(0) = 0, and g = exp(f) solves z g' = (z f') g, using
-// ranked_zeta above, O(n^2 2^n)
+// split a set into groups (the exp of a set power series): b[s] = sum over all ways to split s into nonempty groups
+// t_1, ..., t_k of a[t_1] * ... * a[t_k] (b[0] = 1), mod a prime mod (below 2^31, above n); a has size 2^n, a[0] == 0
+// how it works: per mask the ranked transform is a polynomial f(z) with f(0) = 0, and g = exp(f) solves z g' = (z f')
+// g, using ranked_zeta above, O(n^2 2^n)
 vector<ll> subset_exp(const vector<ll> &a, ll mod) {
     int N = a.size(), n = __lg(N), R = n + 1;
     assert(N == (1 << n) && a[0] % mod == 0);
@@ -184,8 +184,9 @@ vector<ll> subset_exp(const vector<ll> &a, ll mod) {
     return b;
 }
 
-// log of a set power series, the inverse of subset_exp above: a has size 2^n with a[0] == 1, and the result has
-// result[0] = 0, mod a prime mod (below 2^31, above n); per mask the ranked transform is a polynomial f(z) with
+// undoes subset_exp above (the log of a set power series): a has size 2^n with a[0] == 1, and the result has
+// result[0] = 0, mod a prime mod (below 2^31, above n)
+// how it works: per mask the ranked transform is a polynomial f(z) with
 // f(0) = 1, and g = log(f) solves z f g' = z f', using ranked_zeta above, O(n^2 2^n)
 vector<ll> subset_log(const vector<ll> &a, ll mod) {
     int N = a.size(), n = __lg(N), R = n + 1;

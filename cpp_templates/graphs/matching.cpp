@@ -166,10 +166,12 @@ vector<int> max_antichain(const vector<vector<int>> &adj) {
     return ans;
 }
 
-// proper edge coloring of a bipartite multigraph (edges {left, right}, n left and m right vertices) with D = max degree
-// colors, the fewest possible (Konig), using HopcroftKarp above: returns {D, color of each edge}, O(E sqrt V log D)
-// vertices of small degree are merged and dummy edges added until every degree is D; then an odd D gives one color to a
-// perfect matching, and an even D splits the edges into two graphs of degree D / 2 by walking along closed trails
+// color the edges {left, right} of a bipartite graph so that edges sharing an end get different colors, with as few
+// colors as possible: always D = the max degree (Konig). n left and m right vertices, repeated edges are fine
+// returns {D, color of each edge (0..D-1)}, uses HopcroftKarp above, O(E sqrt V log D)
+// how it works: vertices of small degree are merged and dummy edges added until every degree is D; then an odd D gives
+// one color to a perfect matching, and an even D splits the edges into two graphs of degree D / 2 by walking along
+// closed trails
 pair<int, vector<int>> edge_coloring(int n, int m, const vector<pair<int, int>> &edges) {
     int E = edges.size(), D = 0, k = 0, colors = 0;
     vector<int> deg[2] = {vector<int>(n), vector<int>(m)}, id[2], load[2];
@@ -375,16 +377,17 @@ struct Blossom {
     }
 };
 
-// maximum weight matching in a general graph (Edmonds' blossom with dual variables), 0-indexed; the matching need
-// not be perfect. Internally vertices are 1..n and blossoms n+1..2n; lab are the duals (vertex labels doubled
-// against the weights), an edge is tight when lab[u] + lab[v] = 2 w, and each phase grows alternating trees on
-// tight edges, shrinking odd cycles into blossoms, until it augments or the free vertices' labels reach 0
+// maximum weight matching in a general graph (Edmonds' blossom with dual variables), 0-indexed; some vertices may stay
+// unmatched if that gives more weight
 // after run: match[v] = partner of v, -1 if unmatched
 //   WeightedBlossom(n)   empty graph on n vertices, O(n^2)
 //   add_edge(u, v, w)    add the undirected edge u - v of weight w (the heaviest copy is kept; w <= 0 is ignored), O(1)
 //   run()                {total weight, number of edges} of a maximum weight matching, O(n^3)
 // for a maximum weight PERFECT matching, add C > n * max |w| to every weight: one exists iff run() matches n / 2
 // edges, and then its weight is the total minus n / 2 * C
+// how it works: inside, vertices are 1..n and blossoms n+1..2n; lab are the duals (vertex labels doubled against the
+// weights), an edge is tight when lab[u] + lab[v] = 2 w, and each phase grows alternating trees on tight edges,
+// shrinking odd cycles into blossoms, until it augments or the free vertices' labels reach 0
 // memory: (2n + 1)^2 16-byte edges and (2n + 1)(n + 1) ints: about 72 n^2 bytes (18 MB for n = 500)
 struct WeightedBlossom {
     struct Edge {

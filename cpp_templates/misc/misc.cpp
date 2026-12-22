@@ -195,9 +195,10 @@ vector<int> grundy(const vector<vector<int>> &adj) {
     return g;
 }
 
-// Grundy values g[0..n] of a game on integers where every move from x leads below x; opts(x, g) returns the Grundy
-// values of the options of x, reading g[y] for y < x (xor them for a move that splits x into several games), e.g.
-// Kayles takes 1 or 2 pins, leaving the xor g[a] ^ g[b] of the two rows a + b = x - 1 or x - 2; O(n * cost of opts)
+// Grundy values g[0..n] of a game on a pile of size x where every move makes it smaller, O(n * cost of opts)
+// you write opts(x, g), which returns the Grundy value of every position you can move to from x:
+//   a move to a pile of size y gives g[y]
+//   a move that splits x into two piles a and b gives g[a] ^ g[b] (e.g. Kayles: a + b = x - 1 or x - 2)
 template <class F>
 vector<int> grundy_line(int n, F opts) {
     vector<int> g(n + 1);
@@ -207,8 +208,8 @@ vector<int> grundy_line(int n, F opts) {
 
 // product of two nimbers below 2^64: in a product of two games (Tartan theorem), a position (x, y) has Grundy value
 // nim_mul(g1(x), g2(y)); xor is the addition, and together they form a field, so a^(2^64 - 2) is the inverse of a
-// splits a and b into halves of k bits (Karatsuba) with F = 2^k: F * F = F ^ (F / 2); the products of 8-bit numbers are
-// kept in a table (64 KB, filled on demand)
+// how it works: splits a and b into halves of k bits (Karatsuba) with F = 2^k: F * F = F ^ (F / 2); the products of
+// 8-bit numbers are kept in a table (64 KB, filled on demand)
 ull nim_mul(ull a, ull b, int k = 32) {
     if (a <= 1 || b <= 1) return a * b;
     static unsigned char memo[256][256];

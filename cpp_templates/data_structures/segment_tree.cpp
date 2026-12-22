@@ -16,8 +16,8 @@ using ll = long long;
 using ld = long double;
 using pll = pair<ll, ll>;
 
-// iterative segment tree, point update, query on [l, r)
-// example monoid (sum): id() is the identity, op must be associative (more in monoids.cpp)
+// example monoid (sum): id() = value of an empty segment, op(a, b) joins two neighboring segments and must be
+// associative (more in monoids.cpp)
 // memory: T = 8 bytes (a SegTree node holds one T)
 struct Monoid {
     using T = ll;
@@ -25,7 +25,7 @@ struct Monoid {
     static T op(const T &a, const T &b) { return a + b; }
 };
 
-// SegTree<M>: works with any monoid M shaped like Monoid above
+// SegTree<M>: iterative segment tree, point update, query on [l, r); works with any monoid M shaped like Monoid above
 //   SegTree(n)            n identity elements, O(n)
 //   SegTree(a)            build from a, O(n)
 //   set(p, v)             a[p] = v, O(log n)
@@ -109,9 +109,8 @@ struct SegTree {
     }
 };
 
-// lazy segment tree (iterative), range update and query on [l, r)
-// example: range add, range sum; T = {sum, length}, F = amount added
-// build from leaves {x, 1}, since the default leaves {0, 0} have length 0
+// example lazy spec (range add, range sum): T = {sum, length}, F = amount added; an element x is {x, 1}
+// apply(f, x) = segment x after update f, compose(f, g) = first g, then f
 // memory: T = 16 bytes, F = 8 bytes (a LazySegTree node holds one T, and one F above the leaves)
 struct Spec {
     using T = pll;
@@ -123,7 +122,7 @@ struct Spec {
     static F compose(const F &f, const F &g) { return f + g; }
 };
 
-// LazySegTree<S>: works with any S shaped like Spec above (ready-made ones in monoids.cpp)
+// LazySegTree<S>: iterative, range update and query on [l, r); S is shaped like Spec above (ready ones in monoids.cpp)
 //   LazySegTree(n, init)   n copies of init, O(n); init defaults to id(), which is WRONG for a spec that keeps a
 //                          length (sums, Spec above): id() has length 0, so pass a leaf, e.g. {0, 1} or S::leaf(0)
 //   LazySegTree(a)         build from a, O(n)
@@ -548,12 +547,13 @@ struct SegTreeBeats {
     ll min_val(int l, int r) { return fold(1, 0, n, l, r, LIM, [&](ll a, int k) { return min(a, t[k].mn); }); }
 };
 
-// sortable segment tree: a sequence of (key, value) pairs with point set, sorting a range by key and folding a range,
-// for any monoid M (op need not commute), using SegTree above; keys are ints in [0, K) (compress them), distinct
-// among the current elements. the sequence is kept as runs sorted by key, each a segment tree over the keys holding
-// its fold in both key orders, and the outer SegTree holds each run's fold at its first position; sorting merges
-// runs (segment tree merge), and a run is cut in two by rank where an operation starts or ends
+// sortable segment tree: a sequence of (key, value) pairs where you can sort any range by key and fold any range
+// (combine its values with the monoid M; op need not commute). Uses SegTree above
+// keys are ints in [0, K), so compress large ones, and no two current elements may have the same key
 // amortized O(log n + log K) per call, O((n + q) log K) memory
+// how it works: the sequence is kept as runs sorted by key, each a segment tree over the keys holding its fold in both
+// key orders, and the outer SegTree holds each run's fold at its first position. Sorting merges runs (segment tree
+// merge), and a run is cut in two by rank where an operation starts or ends
 //   SortableSegTree(K, key, val)   element i is (key[i], val[i]), O(n log K)
 //   set(i, k, v)                   element i becomes (k, v)
 //   sort(l, r, desc)               sort [l, r) by key, increasing (decreasing if desc)
@@ -683,10 +683,11 @@ struct SortableSegTree {
     }
 };
 
-// segment tree merging: many sparse segment trees over positions [0, n) that share one node pool; a tree is its root
-// index and 0 is the empty tree. Merging trees with N nodes in total costs O(N) overall (each merged-away node is
-// gone), so building one tree per vertex and merging children into parents is O(n log n). Equal positions combine with
-// M::op (counts add up for a sum monoid), so op should be commutative if the order of the merges is not fixed
+// segment tree merging: many segment trees over positions [0, n) that share one node pool. A tree is an int (its root),
+// and 0 is the empty tree. Typical use: one tree per vertex, then a DFS merges the children's trees into the parent's,
+// O(n log n) in total, since each merge step uses up a node
+// when both trees have a value at a position, the two are combined with M::op (counts add up for a sum monoid), so op
+// should be commutative if the order of the merges is not fixed
 //   MergeSegTree(n)    empty pool, O(1)
 //   add(x, p, v)       a[p] = op(a[p], v) in tree x (0 starts a new tree); returns the root, O(log n)
 //   merge(x, y)        tree with a[p] = op(x's a[p], y's a[p]); x and y can't be used afterwards, O(common nodes)

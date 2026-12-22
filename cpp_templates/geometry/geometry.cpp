@@ -11,7 +11,7 @@
 //   proj_seg                 closest point to p on the segment ab, O(1)
 //   dist_pt_line             distance from p to the line ax + by + c = 0, O(1)
 //   line_inter               intersection of lines ab and cd (segments if seg), nullopt if there is none
-//   seg_intersect            true if the closed segments ab and cd share a point (touching and collinear overlap...
+//   seg_intersect            true if the closed segments ab and cd share a point (touching counts), O(1)
 //   seg_seg_dist             distance between the segments ab and cd, 0 if they intersect, O(1)
 //   circle_line_inter        intersection points of the circle (c, r) and the line ab: 0, 1 (tangent), or 2 points
 //   circle_circle_inter      intersection points of circles (c1, r1) and (c2, r2): 0, 1 (tangent), or 2 points
@@ -20,7 +20,7 @@
 //   circle_polygon_area      area of the intersection of a circle and a simple polygon, O(n)
 //   polygon_area             area of a simple polygon, O(n)
 //   triangle_area            area of a triangle from its side lengths (Heron), O(1)
-//   cyclic_quad_area         area of a cyclic quadrilateral (opposite angles sum to 180 degrees) from its side...
+//   cyclic_quad_area         area of a quadrilateral inscribed in a circle, from its side lengths, O(1)
 //   polygon_centroid         centroid (center of mass) of a simple polygon with nonzero area, O(n)
 //   convex_hull              convex hull in counter-clockwise order (monotone chain), O(n log n)
 //   in_polygon               1 if q is strictly inside polygon p, 0 if on its boundary, -1 if outside, O(n)
@@ -40,7 +40,7 @@
 //   lattice_interior         number of lattice points strictly inside a polygon of PointI (Pick's theorem), O(n log C)
 //   min_enclosing_circle     smallest circle containing all points, returned as {center, radius}, O(n) expected
 //   furthest_pair            indices of two points at the largest distance (rotating calipers), n >= 2, O(n log n)
-//   polygon_width            smallest distance between two parallel lines containing all points between them...
+//   polygon_width            width of the narrowest strip that contains all points, O(n log n)
 //   closest_pair             indices of two points at the smallest distance (line sweep), n >= 2, O(n log n)
 //   any_seg_inter            two segments that intersect, or {-1, -1} if no two do (Shamos-Hoey sweep), O(n log n)
 //   KDTree                   2D tree for nearest neighbor queries, answering with the indices of the points
@@ -52,7 +52,7 @@
 //   great_circle_angle       great-circle angle in radians between two 3D vectors, O(1)
 //   Face                     triangular face of a 3D hull, for convex_hull_3d
 //   convex_hull_3d           3D convex hull with integer coordinates, O(n^2)
-//   in_convex                true if q is inside or on the convex polygon h (strict hull in CCW order, at least 3...
+//   in_convex                true if q is inside or on the convex polygon h (a hull in CCW order), O(log n)
 //   convex_search            cyclic binary search over the vertices of a convex polygon, for the three below, O(log n)
 //   extreme_vertex           index of a vertex of a convex polygon furthest in direction d, O(log n)
 //   convex_tangents          vertices where the two tangents from an outside point touch a convex polygon, O(log n)
@@ -723,7 +723,7 @@ pair<int, int> convex_tangents(const vector<PointT<T>> &h, PointT<T> q) {
 }
 
 // the two edges of h (a strict convex hull in CCW order, at least 3 vertices) that the line a -> b meets, as {i, j}: it
-// leaves h through edge i, which goes from its left side to its right side, and enters through edge j, which goes from
+// enters h through edge i, which goes from its left side to its right side, and leaves through edge j, which goes from
 // right to left (edge i joins h[i] and h[i + 1]); {-1, -1} if the line misses h. Ends of an edge can be on the line, so
 // touching h counts; line_inter gives the points, or nullopt for an edge along the line; uses extreme_vertex, O(log n)
 template <class T>

@@ -392,9 +392,9 @@ struct XorBasis {
     }
 };
 
-// XOR basis of every prefix, keeping the latest index for each pivot bit: the basis of a[0, r) restricted to vectors
-// whose index is >= l spans exactly the subset XORs of a[l, r), so range queries are online. Values in [0, 2^BITS),
-// memory O(n * BITS)
+// XorBasis for any range a[l, r) of a growing array, answered at once; values in [0, 2^BITS)
+// how it works: a basis is kept for every prefix, with the latest possible index for each pivot bit; in the basis of
+// a[0, r), the vectors whose index is >= l span exactly the subset XORs of a[l, r)
 //   push_back(x)       append x as the next element, O(BITS)
 //   max_xor(l, r, x)   largest value of x ^ (XOR of a subset of a[l, r)), O(BITS)
 //   contains(l, r, x)  true if x is the XOR of some subset of a[l, r), O(BITS)
@@ -440,11 +440,12 @@ struct PrefixXorBasis {
     }
 };
 
-// values x on the states of a Markov chain with x[i] = fixed[i] where that is set, and x[i] = c[i] + sum over j of
-// P[i][j] x[j] elsewhere: with c = 1 and 0 fixed on the absorbing states, x is the expected number of steps until
-// absorption (c = cost per step for an expected cost); with c = 0, 1 fixed on a target and 0 on the other absorbing
-// states, x is the probability of being absorbed at the target; empty if the system is singular (a free state that
-// never reaches a fixed one); uses solve_linear, O(n^3)
+// expected values on a random process with n states, even if it has cycles; P[i][j] = probability of going from i to j
+// finds x with x[i] = fixed[i] where that is set, and x[i] = c[i] + sum over j of P[i][j] x[j] elsewhere
+//   expected number of steps until it stops:   c = all 1, fixed = 0 at the stopping states
+//   expected total cost:                       c[i] = cost of a step from i, fixed = 0 at the stopping states
+//   probability of stopping at a target state: c = all 0, fixed = 1 at the target and 0 at the other stopping states
+// empty if there is no single answer (some state never reaches a fixed one); uses solve_linear, O(n^3)
 vector<ld> markov_solve(const vector<vector<ld>> &P, const vector<ld> &c, const vector<optional<ld>> &fixed) {
     int n = P.size();
     vector<vector<ld>> a(n, vector<ld>(n, 0));
