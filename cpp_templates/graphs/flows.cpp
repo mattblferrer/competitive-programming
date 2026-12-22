@@ -1,7 +1,9 @@
 // Contents
-//   Flow         Dinic's algorithm, O(V^2 E)
-//   BoundedFlow  flow where each edge has a lower and an upper bound: circulation, max flow, min flow; uses Flow above
-//   GomoryHu     all-pairs max flow on an undirected graph (Gomory-Hu tree), uses Flow above
+//   Flow                Dinic's algorithm, O(V^2 E)
+//   BoundedFlow         flow where each edge has a lower and an upper bound: circulation, max flow, min flow;
+//                       uses Flow above
+//   GomoryHu            all-pairs max flow on an undirected graph (Gomory-Hu tree), uses Flow above
+//   max_weight_closure  best set of vertices where choosing u forces choosing v (project selection), uses Flow above
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -175,3 +177,22 @@ struct GomoryHu {
         return ans;
     }
 };
+
+// project selection: the largest total weight of a set of vertices where, for every {u, v} in needs, choosing u forces
+// choosing v (weights can be negative: a project u with its profit needs tools v with minus their cost; the empty set
+// is allowed); returns {weight, chosen vertices}. Uses Flow above: the min cut pays for the positive weights left out
+// and the negative ones taken, one max flow on n + 2 vertices
+pair<ll, vector<int>> max_weight_closure(const vector<ll> &w, const vector<pair<int, int>> &needs) {
+    int n = w.size();
+    Flow g(n + 2);
+    ll total = 0;
+    for (int v = 0; v < n; v++) {
+        if (w[v] > 0) g.add_edge(n, v, w[v]), total += w[v];
+        else if (w[v] < 0) g.add_edge(v, n + 1, -w[v]);
+    }
+    for (auto [u, v] : needs) g.add_edge(u, v, INF);
+    total -= g.max_flow(n, n + 1);
+    vector<int> chosen;
+    for (int v = 0; v < n; v++) if (g.in_cut(v)) chosen.push_back(v);
+    return {total, chosen};
+}

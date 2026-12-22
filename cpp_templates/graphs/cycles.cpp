@@ -2,6 +2,7 @@
 //   directed_cycle    edge ids of some directed cycle in order, empty if the graph is acyclic
 //   undirected_cycle  some cycle of an undirected multigraph as {vertices, edge ids}, both empty if it is a forest
 //   FunctionalGraph   cycles, tails and depths of v -> f[v]; f^k(v) and the distance from u to v, O(log n)
+//   bipartition       2-coloring of an undirected graph, or an odd cycle if there is none, O(V + E)
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -146,3 +147,32 @@ struct FunctionalGraph {
         return jump(u, depth[u] - depth[v]) == v ? depth[u] - depth[v] : -1;
     }
 };
+
+// {color of each vertex (0 or 1), {}} if the undirected graph is bipartite, otherwise {{}, an odd cycle as its vertices
+// in order}; BFS from each component: an edge inside a level closes an odd cycle through the lowest common ancestor
+// of its ends in the BFS tree, O(V + E)
+pair<vector<int>, vector<int>> bipartition(const vector<vector<int>> &adj) {
+    int n = adj.size();
+    vector<int> color(n, -1), par(n, -1);
+    for (int s = 0; s < n; s++) {
+        if (color[s] != -1) continue;
+        vector<int> order{s};
+        color[s] = 0;
+        for (int i = 0; i < (int)order.size(); i++) {
+            int u = order[i];
+            for (int v : adj[u]) {
+                if (color[v] == -1) {
+                    color[v] = 1 - color[u];
+                    par[v] = u;
+                    order.push_back(v);
+                } else if (color[v] == color[u]) {  // u and v have the same depth, so they climb together
+                    vector<int> a{u}, b;
+                    for (int x = u, y = v; x != y; x = par[x], y = par[y]) a.push_back(par[x]), b.push_back(y);
+                    a.insert(a.end(), b.rbegin(), b.rend());
+                    return {{}, a};
+                }
+            }
+        }
+    }
+    return {color, {}};
+}

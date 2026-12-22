@@ -215,6 +215,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | --- | --- |
 | `SCC` | strongly connected components (Tarjan, iterative so deep graphs can't overflow the stack), 0-indexed |
 | `TwoSat` | 2-SAT, uses SCC above |
+| `incremental_scc` | when the ends of each edge first share a component as edges are added in order (offline), O((V + E) log E) |
 | `complement_components` | connected components of the complement of a simple graph, O(n + m) |
 
 ### [`graphs/biconnected.cpp`](graphs/biconnected.cpp)
@@ -267,6 +268,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `Flow` | Dinic's algorithm, O(V^2 E) |
 | `BoundedFlow` | flow where each edge has a lower and an upper bound: circulation, max flow, min flow; uses Flow above |
 | `GomoryHu` | all-pairs max flow on an undirected graph (Gomory-Hu tree), uses Flow above |
+| `max_weight_closure` | best set of vertices where choosing u forces choosing v (project selection), uses Flow above |
 
 ### [`graphs/min_cost_flow.cpp`](graphs/min_cost_flow.cpp)
 
@@ -337,6 +339,7 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `directed_cycle` | edge ids of some directed cycle in order, empty if the graph is acyclic |
 | `undirected_cycle` | some cycle of an undirected multigraph as {vertices, edge ids}, both empty if it is a forest |
 | `FunctionalGraph` | cycles, tails and depths of v -> f[v]; f^k(v) and the distance from u to v, O(log n) |
+| `bipartition` | 2-coloring of an undirected graph, or an odd cycle if there is none, O(V + E) |
 
 ### [`graphs/triangles.cpp`](graphs/triangles.cpp)
 

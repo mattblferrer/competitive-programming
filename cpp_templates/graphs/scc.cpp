@@ -2,6 +2,8 @@
 //   SCC                    strongly connected components
 //                          (Tarjan, iterative so deep graphs can't overflow the stack), 0-indexed
 //   TwoSat                 2-SAT, uses SCC above
+//   incremental_scc        when the ends of each edge first share a component as edges are added in order (offline),
+//                          O((V + E) log E)
 //   complement_components  connected components of the complement of a simple graph, O(n + m)
 
 #include <bits/stdc++.h>
@@ -143,4 +145,43 @@ vector<vector<int>> complement_components(const vector<vector<int>> &adj) {
         comps.push_back(comp);
     }
     return comps;
+}
+
+// edges are added one by one: res[i] = the smallest t such that the ends of edge i are strongly connected using only
+// the first t edges, m + 1 if they never are; uses SCC above, O(n + m log m)
+// to follow the components, unite the ends of every edge with res[i] = t in a DSU at time t
+// divide and conquer on t: the edges inside a component of the first mid edges go left, the others go right with the
+// components contracted
+vector<int> incremental_scc(int n, const vector<pair<int, int>> &edges) {
+    int m = edges.size();
+    vector<int> res(m), id(n, -1);
+    vector<array<int, 3>> all(m);  // {u, v, index}
+    for (int i = 0; i < m; i++) all[i] = {edges[i].first, edges[i].second, i};
+    auto go = [&](auto &self, int lo, int hi, vector<array<int, 3>> &es) -> void {  // the answers are in [lo, hi]
+        if (es.empty()) return;
+        if (lo == hi) {
+            for (auto &e : es) res[e[2]] = lo;
+            return;
+        }
+        int mid = (lo + hi) / 2, k = 0;
+        vector<int> vs;  // renumber the vertices in use as 0..k-1
+        for (auto &e : es) for (int j : {0, 1}) {
+            if (id[e[j]] == -1) id[e[j]] = k++, vs.push_back(e[j]);
+            e[j] = id[e[j]];
+        }
+        for (int v : vs) id[v] = -1;
+        SCC g(k);
+        for (auto &[u, v, i] : es) if (i < mid) g.add_edge(u, v);
+        g.run();
+        vector<array<int, 3>> left, right;
+        for (auto &[u, v, i] : es) {
+            if (i < mid && g.comp[u] == g.comp[v]) left.push_back({u, v, i});
+            else right.push_back({g.comp[u], g.comp[v], i});
+        }
+        vector<array<int, 3>>().swap(es);
+        self(self, lo, mid, left);
+        self(self, mid + 1, hi, right);
+    };
+    go(go, 1, m + 1, all);
+    return res;
 }
