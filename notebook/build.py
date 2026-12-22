@@ -65,7 +65,7 @@ SECTIONS = [
         ("graphs/flows.cpp", "Max Flow", ["Flow", "GomoryHu"]),
         ("graphs/min_cost_flow.cpp", "Min-Cost Flow", ["MinCostFlow"]),
         ("graphs/matching.cpp", "Matching", ["HopcroftKarp", "hungarian", "Blossom", "stable_marriage"]),
-        ("graphs/trees.cpp", "Trees", ["BinaryLift", "LCA", "HLD", "CentroidDecomp", "NearestPainted", "TreeCanon",
+        ("graphs/trees.cpp", "Trees", ["BinaryLift", "LCA", "HLD", "CentroidDecomp", "TreeCanon",
                                        "tree_diameter", "dsu_on_tree", "virtual_tree"]),
         # MaxDist and PathComposite are further examples, left out
         ("graphs/rerooting.cpp", "Rerooting", ["SumDist", "rerooting"]),
