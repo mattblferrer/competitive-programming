@@ -72,8 +72,9 @@ using i128 = __int128;
 const ld PI = acosl(-1);
 const ld EPS = 1e-9;
 
-// 2D point / vector over T: Point (long double) for everything below, PointI (ll) for the exact integer functions
-// (lattice_*, delaunay_edges, TriangleCounter); dot, cross and norm work on both and stay exact on PointI
+// 2D point / vector over T: Point (long double) for everything below, PointI (ll) for the integer-only functions
+// (lattice_*, delaunay_edges, TriangleCounter); dot, cross, norm, seg_intersect, polygon_area, convex_hull, in_polygon,
+// furthest_pair and closest_pair work on both, and are exact on PointI for |coordinates| up to ~1e9
 //   +, -, * scalar, / scalar   vector arithmetic, O(1)
 //   ==, <                      exact comparisons (< is by x, then y), O(1)
 // memory: 2 T: 32 bytes for Point, 16 for PointI
@@ -161,10 +162,14 @@ optional<Point> line_inter(Point a, Point b, Point c, Point d, bool seg = false)
 
 // true if the closed segments ab and cd share a point (touching and collinear overlap count), O(1)
 // either they cross properly, or an endpoint of one lies on the other
-bool seg_intersect(Point a, Point b, Point c, Point d) {
+template <class T>
+bool seg_intersect(PointT<T> a, PointT<T> b, PointT<T> c, PointT<T> d) {
     auto sgn = [](ld v) { return (v > EPS) - (v < -EPS); };
     if (sgn(cross(a, b, c)) * sgn(cross(a, b, d)) < 0 && sgn(cross(c, d, a)) * sgn(cross(c, d, b)) < 0) return true;
-    auto on = [](Point p, Point q, Point r) { return dist(proj_seg(r, p, q), r) < EPS; };  // r on segment pq
+    auto on = [](PointT<T> p, PointT<T> q, PointT<T> r) {  // r on segment pq
+        if constexpr (is_integral_v<T>) return cross(p, q, r) == 0 && dot(p - r, q - r) <= 0;
+        else return dist(proj_seg(r, p, q), r) < EPS;
+    };
     return on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b);
 }
 
@@ -251,8 +256,9 @@ ld circle_polygon_area(Point c, ld r, const vector<Point> &p) {
 }
 
 // area of a simple polygon, O(n)
-ld polygon_area(const vector<Point> &p) {
-    ld a = 0;
+template <class T>
+ld polygon_area(const vector<PointT<T>> &p) {
+    T a = 0;
     for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++) a += cross(p[j], p[i]);
     return fabsl(a) / 2;
 }
@@ -284,13 +290,14 @@ Point polygon_centroid(const vector<Point> &p) {
 // convex hull in counter-clockwise order (monotone chain), O(n log n)
 // strict by default; with keep_collinear, also keeps input points in the middle of hull edges
 // (if all points are collinear, returns them sorted)
-vector<Point> convex_hull(vector<Point> p, bool keep_collinear = false) {
+template <class T>
+vector<PointT<T>> convex_hull(vector<PointT<T>> p, bool keep_collinear = false) {
     sort(p.begin(), p.end());
     p.erase(unique(p.begin(), p.end()), p.end());
     int n = p.size(), k = 0;
     if (n <= 2) return p;
     ld lim = keep_collinear ? -EPS : EPS;
-    vector<Point> h(2 * n);
+    vector<PointT<T>> h(2 * n);
     for (int i = 0; i < n; h[k++] = p[i++])
         while (k >= 2 && cross(h[k - 2], h[k - 1], p[i]) < lim) k--;
     for (int i = n - 2, t = k + 1; i >= 0; h[k++] = p[i--])
@@ -302,12 +309,15 @@ vector<Point> convex_hull(vector<Point> p, bool keep_collinear = false) {
 
 // 1 if q is strictly inside the simple polygon p (either orientation), 0 if it is on the boundary, -1 if outside;
 // a ray to the right of q crosses the boundary an odd number of times iff q is inside, O(n)
-int in_polygon(Point q, const vector<Point> &p) {
+template <class T>
+int in_polygon(PointT<T> q, const vector<PointT<T>> &p) {
     bool in = false;
     for (int i = 0, n = p.size(), j = n - 1; i < n; j = i++) {
-        if (dist(proj_seg(q, p[j], p[i]), q) < EPS) return 0;
-        if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x)
-            in = !in;
+        T c = cross(p[j], p[i], q);
+        if constexpr (is_integral_v<T>) {
+            if (c == 0 && dot(p[j] - q, p[i] - q) <= 0) return 0;
+        } else if (dist(proj_seg(q, p[j], p[i]), q) < EPS) return 0;
+        if ((p[i].y > q.y) != (p[j].y > q.y) && (c > 0) == (p[i].y > p[j].y)) in = !in;
     }
     return in ? 1 : -1;
 }
@@ -417,16 +427,17 @@ pair<Point, ld> min_enclosing_circle(vector<Point> p) {
 
 // indices {i, j}, i != j, of two of the points at the largest distance (diameter, rotating calipers over the convex
 // hull), n >= 2, O(n log n); compares squared distances, so exact for integer coordinates up to ~1e9
-pair<int, int> furthest_pair(const vector<Point> &pts) {
-    vector<Point> h = convex_hull(pts);
+template <class T>
+pair<int, int> furthest_pair(const vector<PointT<T>> &pts) {
+    vector<PointT<T>> h = convex_hull(pts);
     int k = h.size();
-    pair<Point, Point> res = {h[0], h.back()};  // all points collinear: the hull is sorted
+    pair<PointT<T>, PointT<T>> res = {h[0], h.back()};  // all points collinear: the hull is sorted
     if (k >= 3 && fabsl(cross(h[0], h[1], h[2])) >= EPS) {
         res = {h[0], h[1]};
         for (int i = 0, j = 1; i < k; i++) {
             int ni = (i + 1) % k;
             while (cross(h[i], h[ni], h[(j + 1) % k]) > cross(h[i], h[ni], h[j])) j = (j + 1) % k;
-            for (Point q : {h[i], h[ni]}) if (norm(q - h[j]) > norm(res.first - res.second)) res = {q, h[j]};
+            for (PointT<T> q : {h[i], h[ni]}) if (norm(q - h[j]) > norm(res.first - res.second)) res = {q, h[j]};
         }
     }
     int a = find(pts.begin(), pts.end(), res.first) - pts.begin(), b = 0;  // back to indices
@@ -450,20 +461,21 @@ ld polygon_width(const vector<Point> &pts) {
 
 // indices {i, j}, i != j, of two of the points at the smallest distance (line sweep), n >= 2, O(n log n)
 // compares squared distances, so exact for integer coordinates up to ~1e9
-pair<int, int> closest_pair(const vector<Point> &p) {
+template <class T>
+pair<int, int> closest_pair(const vector<PointT<T>> &p) {
     int n = p.size();
     vector<int> id(n);
     iota(id.begin(), id.end(), 0);
     sort(id.begin(), id.end(), [&](int a, int b) { return p[a].y < p[b].y; });
-    set<pair<Point, int>> box;  // the points within the current distance below p[id[i]], by x
+    set<pair<PointT<T>, int>> box;  // the points within the current distance below p[id[i]], by x
     pair<int, int> res = {id[0], id[1]};
-    ld best = HUGE_VALL;  // squared
-    for (int l = 0, i = 0; i < n; i++) {
-        Point q = p[id[i]];
-        ld d = sqrtl(best);
+    T best = numeric_limits<T>::max();  // squared
+    for (int l = 0, i = 0; i < n && best > 0; i++) {
+        PointT<T> q = p[id[i]];
+        T d = sqrtl(best) + is_integral_v<T>;  // rounded up on integers
         for (; q.y - p[id[l]].y > d; l++) box.erase({p[id[l]], id[l]});
-        for (auto it = box.lower_bound({Point(q.x - d, -HUGE_VALL), -1}); it != box.end() && it->first.x <= q.x + d;
-             it++)
+        for (auto it = box.lower_bound({PointT<T>(q.x - d, numeric_limits<T>::lowest()), -1});
+             it != box.end() && it->first.x <= q.x + d; it++)
             if (norm(q - it->first) < best) best = norm(q - it->first), res = {it->second, id[i]};
         box.insert({q, id[i]});
     }
