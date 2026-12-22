@@ -676,6 +676,11 @@ Copies templates with everything they depend on: `python grab.py edge_coloring` 
 | `Face` | triangular face of a 3D hull, for convex_hull_3d |
 | `convex_hull_3d` | 3D convex hull with integer coordinates, O(n^2) |
 | `in_convex` | true if q is inside or on the convex polygon h (strict hull in CCW order, at least 3 vertices), O(log n) |
+| `convex_search` | cyclic binary search over the vertices of a convex polygon, for the three below, O(log n) |
+| `extreme_vertex` | index of a vertex of a convex polygon furthest in direction d, O(log n) |
+| `convex_tangents` | vertices where the two tangents from an outside point touch a convex polygon, O(log n) |
+| `convex_line_inter` | the two edges of a convex polygon that a line meets, O(log n) |
+| `min_area_rect` | smallest-area rectangle (at any angle) containing all points, O(n log n) |
 | `sort_by_angle` | sorts p by polar angle around o, counter-clockwise from direction s (default angle 0); atan2 order supported |
 | `minkowski_sum` | Minkowski sum of two convex polygons given as strict hulls in CCW order |
 | `half_plane_intersection` | intersection of half-planes as a CCW polygon |

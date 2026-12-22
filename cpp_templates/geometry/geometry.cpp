@@ -53,6 +53,11 @@
 //   Face                     triangular face of a 3D hull, for convex_hull_3d
 //   convex_hull_3d           3D convex hull with integer coordinates, O(n^2)
 //   in_convex                true if q is inside or on the convex polygon h (strict hull in CCW order, at least 3...
+//   convex_search            cyclic binary search over the vertices of a convex polygon, for the three below, O(log n)
+//   extreme_vertex           index of a vertex of a convex polygon furthest in direction d, O(log n)
+//   convex_tangents          vertices where the two tangents from an outside point touch a convex polygon, O(log n)
+//   convex_line_inter        the two edges of a convex polygon that a line meets, O(log n)
+//   min_area_rect            smallest-area rectangle (at any angle) containing all points, O(n log n)
 //   sort_by_angle            sorts p by polar angle around o, counter-clockwise from direction s (default angle 0);
 //                            atan2 order supported
 //   minkowski_sum            Minkowski sum of two convex polygons given as strict hulls in CCW order
@@ -74,7 +79,8 @@ const ld EPS = 1e-9;
 
 // 2D point / vector over T: Point (long double) for everything below, PointI (ll) for the integer-only functions
 // (lattice_*, delaunay_edges, TriangleCounter); dot, cross, norm, seg_intersect, polygon_area, convex_hull, in_polygon,
-// furthest_pair and closest_pair work on both, and are exact on PointI for |coordinates| up to ~1e9
+// furthest_pair, closest_pair, extreme_vertex, convex_tangents and convex_line_inter work on both, and are exact on
+// PointI for |coordinates| up to ~1e9
 //   +, -, * scalar, / scalar   vector arithmetic, O(1)
 //   ==, <                      exact comparisons (< is by x, then y), O(1)
 // memory: 2 T: 32 bytes for Point, 16 for PointI
@@ -683,6 +689,79 @@ bool in_convex(Point q, const vector<Point> &h) {
         else r = m;
     }
     return cross(h[l], h[l + 1], q) >= -EPS;
+}
+
+// index of the best of n vertices in cyclic order, when better(i, j) (is vertex i strictly better than j?) rises to one
+// peak and falls to one valley around the cycle, as for a linear function over a convex polygon, O(log n)
+template <class F>
+int convex_search(int n, F better) {
+    if (n == 1) return 0;
+    int l = 0, r = n;
+    bool up = better(1, 0);
+    while (r - l > 1) {
+        int m = (l + r) / 2;
+        if (better(0, m) ? up : better(m, (m + 1) % n)) r = m;
+        else l = m;
+    }
+    return better(l, r % n) ? l : r % n;
+}
+
+// index of a vertex with the largest dot(h[i], d), h a strict convex hull in CCW order; uses convex_search, O(log n)
+template <class T>
+int extreme_vertex(const vector<PointT<T>> &h, PointT<T> d) {
+    return convex_search(h.size(), [&](int i, int j) { return dot(h[i] - h[j], d) > 0; });
+}
+
+// indices {i, j} where the tangents from q touch h, a strict convex hull in CCW order with at least 3 vertices and q
+// strictly outside: all of h is on or to the left of q -> h[i], and on or to the right of q -> h[j]; if a tangent runs
+// along an edge, either end of it; uses convex_search, O(log n)
+template <class T>
+pair<int, int> convex_tangents(const vector<PointT<T>> &h, PointT<T> q) {
+    int n = h.size();
+    return {convex_search(n, [&](int i, int j) { return cross(q, h[i], h[j]) > 0; }),
+            convex_search(n, [&](int i, int j) { return cross(q, h[i], h[j]) < 0; })};
+}
+
+// the two edges of h (a strict convex hull in CCW order, at least 3 vertices) that the line a -> b meets, as {i, j}: it
+// leaves h through edge i, which goes from its left side to its right side, and enters through edge j, which goes from
+// right to left (edge i joins h[i] and h[i + 1]); {-1, -1} if the line misses h. Ends of an edge can be on the line, so
+// touching h counts; line_inter gives the points, or nullopt for an edge along the line; uses extreme_vertex, O(log n)
+template <class T>
+pair<int, int> convex_line_inter(const vector<PointT<T>> &h, PointT<T> a, PointT<T> b) {
+    int n = h.size();
+    PointT<T> left(a.y - b.y, b.x - a.x);
+    int p = extreme_vertex(h, left), q = extreme_vertex(h, left * -1);
+    if (cross(a, b, h[p]) < 0 || cross(a, b, h[q]) > 0) return {-1, -1};
+    auto edge = [&](int from, int to, int s) {  // the edge where s * cross first drops to <= 0 on the way
+        int lo = 0, hi = (to - from + n) % n;
+        while (hi - lo > 1) {
+            int m = (lo + hi) / 2;
+            (s * cross(a, b, h[(from + m) % n]) <= 0 ? hi : lo) = m;
+        }
+        return (from + lo) % n;
+    };
+    return {edge(p, q, 1), edge(q, p, -1)};
+}
+
+// smallest-area rectangle (at any angle) containing all points, as {area, corners in CCW order}, O(n log n)
+// one side lies along an edge of the convex hull; for each edge, rotating calipers keep the furthest vertices along it
+// (r), away from it (t) and against it (l)
+pair<ld, array<Point, 4>> min_area_rect(const vector<Point> &pts) {
+    vector<Point> h = convex_hull(pts);
+    int k = h.size();
+    if (k <= 2) return {0, {h[0], h[k - 1], h[k - 1], h[0]}};
+    pair<ld, array<Point, 4>> res = {HUGE_VALL, {}};
+    auto at = [&](int i) { return h[i % k]; };
+    for (int i = 0, r = 1, t = 1, l = 1; i < k; i++) {
+        Point p = h[i], u = (at(i + 1) - p) / dist(p, at(i + 1)), v(-u.y, u.x);
+        for (r = max(r, i + 1); dot(u, at(r + 1) - at(r)) > 0;) r++;
+        for (t = max(t, r); dot(v, at(t + 1) - at(t)) > 0;) t++;
+        for (l = max(l, t); dot(u, at(l + 1) - at(l)) < 0;) l++;
+        ld lo = min<ld>(0, dot(u, at(l) - p)), hi = dot(u, at(r) - p), up = dot(v, at(t) - p);
+        if ((hi - lo) * up < res.first)
+            res = {(hi - lo) * up, {p + u * lo, p + u * hi, p + u * hi + v * up, p + u * lo + v * up}};
+    }
+    return res;
 }
 
 // sorts p by polar angle around o, counter-clockwise from direction s: angles in [0, 2 pi), or (0, 2 pi] if s_last
