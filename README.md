@@ -25,6 +25,8 @@ Solve counts updated as of December 8, 2026
 
 - Printable contest reference built from `cpp_templates/`: [notebook/notebook.pdf](notebook/notebook.pdf) (rebuild with `python notebook/build.py`).
 
+![First page of the team notebook, with an index of its algorithms, the contest template, and a debugging checklist](.github/images/notebook.png)
+
 ## AtCoder
 
 - All code submissions submitted by the user [mattferrer](https://atcoder.jp/users/mattferrer) on AtCoder (Python, C++20).
