@@ -1,5 +1,12 @@
 # Competitive Programming
 
+**Start here:**
+
+- [Team notebook](notebook/notebook.pdf): a printable contest reference built from my C++ templates
+- [C++ templates](cpp_templates/): data structures, graphs, math, strings, and geometry, each with a working example
+
+![First page of the team notebook, with an index of its algorithms, the contest template, and a debugging checklist](.github/images/notebook.png)
+
 ## Links
 
 | Online Judge           | Link                                            | Solve Count |
@@ -24,8 +31,6 @@ Solve counts updated as of December 8, 2026
 ## Team Notebook
 
 - Printable contest reference built from `cpp_templates/`: [notebook/notebook.pdf](notebook/notebook.pdf) (rebuild with `python notebook/build.py`).
-
-![First page of the team notebook, with an index of its algorithms, the contest template, and a debugging checklist](.github/images/notebook.png)
 
 ## AtCoder
 
