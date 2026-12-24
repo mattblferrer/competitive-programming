@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DP table checker</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #222; --border: #ccc; --heat: 37 99 235; --bad: #d22; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1e1e1e; --fg: #ddd; --border: #444; --heat: 70 130 240; --bad: #f66; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--fg); font: 14px system-ui, sans-serif; }
+  #side { width: 320px; flex: none; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--border); }
+  textarea { flex: 1; min-height: 80px; resize: none; font: 14px Consolas, monospace; white-space: pre; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  .row select { width: 170px; font: inherit; }
+  #status { min-height: 9em; max-height: 50vh; overflow: auto; }
+  #status p { margin: 0 0 6px; }
+  #out { flex: 1; min-width: 0; overflow: auto; padding: 10px; }
+  table { border-collapse: collapse; font: 13px Consolas, monospace; }
+  td, th { padding: 3px 7px; text-align: right; border: 1px solid var(--border); }
+  th { font-weight: normal; opacity: .65; }
+  td.opt { font-weight: bold; outline: 2px solid var(--fg); outline-offset: -2px; }
+  td.bad { outline: 2px dashed var(--bad); outline-offset: -2px; }
+</style>
+</head>
+<body>
+<div id="side">
+  <textarea id="input" spellcheck="false" autofocus aria-label="Table input" placeholder="Paste a table, one row per line.
+For cells that don't exist: INF, - or x
+
+INF  1    9    36
+INF  INF  4    25
+INF  INF  INF  9"></textarea>
+  <label class="row">Best is <select id="best"><option value="min">Smallest</option><option value="max">Largest</option></select></label>
+  <label class="row">Mark it in each <select id="axis"><option value="col">Column (cost[k][j])</option><option value="row">Row (cost[j][k])</option></select></label>
+  <div id="status" role="status"></div>
+</div>
+<div id="out"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_SIZE = 200, ALL_PAIRS = 1500000;
+
+// null = no cell. Integers are BigInt, so sums near 1e18 stay exact; a table with decimals uses Numbers.
+function parse(text) {
+  let L = text.split('\n').map(s => s.trim().replace(/[{}\[\],;]/g, ' ').trim()).filter(Boolean).map(s => s.split(/\s+/));
+  if (!L.length) return null;
+  const rest = L.slice(1);
+  if (L[0].length <= 2 && rest.length && rest.length === +L[0][0] && rest[0].length === +L[0].at(-1)) L = rest; // "n" or "n m"
+  if (L.some(r => r.length !== L[0].length)) throw Error(`Row ${L.findIndex(r => r.length !== L[0].length)} has a different length than row 0.`);
+  if (L.length > MAX_SIZE || L[0].length > MAX_SIZE) throw Error(`Too large (limit ${MAX_SIZE} x ${MAX_SIZE}).`);
+  const none = /^(-|x|\.|[+-]?inf(inity)?)$/i, int = /^[+-]?\d+$/, num = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+  const cells = L.flat().filter(x => !none.test(x));
+  const bad = cells.find(x => !num.test(x));
+  if (bad) throw Error(`"${bad}" is not a number.`);
+  const exact = cells.every(x => int.test(x));
+  const big = exact ? 10n ** 18n : 1e18; // 1e18 and up is somebody's INF
+  return L.map(r => r.map(x => {
+    if (none.test(x)) return null;
+    const v = exact ? BigInt(x.replace('+', '')) : +x;
+    return v >= big || v <= -big ? null : v;
+  }));
+}
+
+const more = (x, y) => typeof x === 'bigint' ? x > y : x - y > 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
+
+// Looks for a[i][j] + a[p][q] > a[i][q] + a[p][j] with i < p and j < q, all four cells present.
+// In a table without gaps, neighbouring rows and columns are enough.
+function mongeViolation(a) {
+  const n = a.length, m = a[0].length, gaps = a.some(r => r.includes(null));
+  const all = gaps && n * n * m * m / 4 <= ALL_PAIRS;
+  const partial = gaps && !all;
+  let checked = 0;
+  for (let i = 0; i < n; i++) for (let p = i + 1; p < (all ? n : Math.min(n, i + 2)); p++)
+    for (let j = 0; j < m; j++) for (let q = j + 1; q < (all ? m : Math.min(m, j + 2)); q++) {
+      const w = a[i][j], x = a[p][q], y = a[i][q], z = a[p][j];
+      if (w === null || x === null || y === null || z === null) continue;
+      checked++;
+      if (more(w + x, y + z)) return { cells: [[i, j], [p, q], [i, q], [p, j]], checked, partial };
+    }
+  return { checked, partial };
+}
+
+function check(raw, isMax, byRow) {
+  const a = isMax ? raw.map(r => r.map(x => x === null ? null : -x)) : raw;
+  const n = a.length, m = a[0].length, lines = [], bad = [], opt = [];
+  const at = ([i, j]) => `[${i}][${j}]`;
+  const neg = isMax ? ' after negating every cell' : '';
+
+  // the first best position of every row / column
+  const get = (i, k) => byRow ? a[i][k] : a[k][i];
+  for (let i = 0; i < (byRow ? n : m); i++) {
+    let best = -1;
+    for (let k = 0; k < (byRow ? m : n); k++)
+      if (get(i, k) !== null && (best < 0 || more(get(i, best), get(i, k)))) best = k;
+    opt.push(best);
+  }
+  const what = byRow ? 'row' : 'column', used = opt.map((k, i) => [k, i]).filter(([k]) => k >= 0);
+  const drop = used.findIndex(([k], i) => i && k < used[i - 1][0]);
+  const monotone = drop < 0;
+  lines.push(monotone ? `Best positions never go back: yes (${opt.slice(0, 30).map(k => k < 0 ? '-' : k).join(' ')}${opt.length > 30 ? ' ...' : ''})`
+    : `Best positions never go back: no, ${what} ${used[drop - 1][1]} has it at ${used[drop - 1][0]} but ${what} ${used[drop][1]} at ${used[drop][0]}`);
+
+  const v = mongeViolation(a);
+  if (v.cells) {
+    bad.push(...v.cells);
+    const s = v.cells.map(([i, j]) => raw[i][j]);
+    lines.push(`Monge${neg}: no, ${at(v.cells[0])} + ${at(v.cells[1])} = ${s[0] + s[1]} is ${isMax ? 'less' : 'more'} than ${at(v.cells[2])} + ${at(v.cells[3])} = ${s[2] + s[3]}`);
+  } else if (!v.checked) lines.push('Monge: nothing to check, no four cells form a rectangle');
+  else lines.push(`Monge${neg}: yes` + (v.partial ? ' for neighbouring rows and columns (too large to check the rest around the gaps)' : ''));
+  const monge = !v.cells && v.checked > 0;
+
+  // knuth_opt also needs a longer interval [i, j] to cost at least as much as the ones inside it
+  let grows = null;
+  if (n === m && monge) {
+    let u = null;
+    for (let i = 0; i < n && !u; i++) for (let j = i; j < n && !u; j++) {
+      if (a[i][j] === null) continue;
+      if (j + 1 < n && a[i][j + 1] !== null && more(a[i][j], a[i][j + 1])) u = [[i, j], [i, j + 1]];
+      else if (i + 1 <= j && a[i + 1][j] !== null && more(a[i + 1][j], a[i][j])) u = [[i + 1, j], [i, j]];
+    }
+    grows = !u;
+    lines.push(u ? `Longer intervals cost more${neg}: no, ${at(u[0])} = ${raw[u[0][0]][u[0][1]]} but ${at(u[1])} = ${raw[u[1][0]][u[1][1]]}` : `Longer intervals cost more${neg}: yes`);
+  }
+
+  const fits = [];
+  if (monge) fits.push('dnc_opt', 'monge_dp');
+  if (monge && grows) fits.push('knuth_opt');
+  const first = isMax ? ' (negate the cost, they look for minimums)' : '';
+  if (fits.length) lines.push(`If this is the cost: ${fits.join(', ')} should work${first}.`);
+  else if (monotone && v.checked) lines.push(`If this is prev[k] + cost(k, j): dnc_opt should work for this layer${first}. The cost alone isn't enough for monge_dp or knuth_opt.`);
+  else if (v.checked) lines.push('None of dnc_opt, monge_dp, knuth_opt is safe here.');
+  if (fits.length || monotone && v.checked) lines.push('A table can only rule them out, so try a few larger or random ones too.');
+  return { opt, bad, lines };
+}
+
+function update() {
+  $('out').replaceChildren();
+  $('status').replaceChildren();
+  const say = s => { const p = document.createElement('p'); p.textContent = s; $('status').append(p); };
+  try {
+    const a = parse($('input').value);
+    if (!a) return;
+    const byRow = $('axis').value === 'row', r = check(a, $('best').value === 'max', byRow);
+    r.lines.forEach(say);
+    const values = a.flat().filter(x => x !== null).map(Number), lo = Math.min(...values), hi = Math.max(...values);
+    const table = document.createElement('table'), head = table.insertRow();
+    const th = (row, text) => { const c = document.createElement('th'); c.textContent = text; row.append(c); };
+    th(head, '');
+    a[0].forEach((_, j) => th(head, j));
+    const bad = new Set(r.bad.map(String));
+    a.forEach((cells, i) => {
+      const tr = table.insertRow();
+      th(tr, i);
+      cells.forEach((x, j) => {
+        const td = tr.insertCell();
+        td.textContent = x === null ? '' : x;
+        if (x !== null && hi > lo) td.style.background = `rgb(var(--heat) / ${(0.6 * (Number(x) - lo) / (hi - lo)).toFixed(3)})`;
+        if ((byRow ? r.opt[i] === j : r.opt[j] === i)) td.classList.add('opt');
+        if (bad.has(`${i},${j}`)) td.classList.add('bad');
+      });
+    });
+    $('out').append(table);
+  } catch (e) { say(e.message); }
+}
+
+for (const id of ['input', 'best', 'axis']) $(id).addEventListener('input', update);
+update(); // browsers may restore the text on reload
+</script>
+</body>
+</html>

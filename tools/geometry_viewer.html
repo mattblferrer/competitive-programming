@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Geometry viewer</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #222; --grid: #e4e4e4; --axis: #999; --border: #ccc; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1e1e1e; --fg: #ddd; --grid: #303030; --axis: #777; --border: #444; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--fg); font: 14px system-ui, sans-serif; }
+  #side { width: 270px; flex: none; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--border); }
+  textarea { flex: 1; min-height: 80px; resize: none; font: 14px Consolas, monospace; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  .row select { width: 150px; font: inherit; }
+  #status { min-height: 5em; max-height: 40vh; overflow: auto; overflow-wrap: anywhere; }
+  #status p { margin: 0 0 4px; }
+  svg { flex: 1; min-width: 0; height: 100%; touch-action: none; user-select: none; }
+  .grid { stroke: var(--grid); }
+  .axis { stroke: var(--axis); }
+  .tick { fill: var(--axis); font-size: 11px; }
+  .shape { fill: none; stroke-width: 1.75; }
+  .hull { fill: none; stroke: var(--fg); stroke-dasharray: 5 4; }
+  .label { fill: var(--fg); font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="side">
+  <textarea id="input" spellcheck="false" autofocus aria-label="Geometry input" placeholder="Paste input, one shape per line:
+
+x y            point
+x1 y1 x2 y2    segment
+x y r          circle
+
+A line with one number, a blank line or a word (points, polygon, path, lines) starts a new group, e.g.
+
+polygon
+0 0
+4 0
+4 3"></textarea>
+  <label class="row">Points are <select id="mode"><option value="points">Points</option><option value="polygon">Polygon</option><option value="path">Path</option></select></label>
+  <div class="row">
+    <label><input id="labels" type="checkbox" checked> Labels</label>
+    <label><input id="hull" type="checkbox"> Hull</label>
+    <button id="fit">Fit</button>
+  </div>
+  <div id="cursor">&nbsp;</div>
+  <div id="status" role="status"></div>
+</div>
+<svg id="svg" aria-label="Drawing">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+  <g id="view"></g>
+</svg>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_LINES = 5000, COLORS = ['#3b82f6', '#e8590c', '#2f9e44', '#c2359b', '#a07800'];
+
+// ---------- parsing ----------
+// Groups of {mode, pts, segs, circles}; the coordinates are BigInt if they are all integers.
+function parse(text) {
+  const L = text.split('\n').map(s => s.replace(/[(){},;]/g, ' ').trim());
+  while (L.length && !L.at(-1)) L.pop();
+  while (L.length && !L[0]) L.shift();
+  if (!L.length) return null;
+  if (L.length > MAX_LINES) throw Error(`Too many lines to draw (limit ${MAX_LINES}).`);
+  const rows = L.map(s => s ? s.split(/\s+/) : []);
+  const groups = [];
+  let note = '', g = null, mode = '';
+  const start = () => { g = { mode, pts: [], segs: [], circles: [] }; groups.push(g); };
+  const isNum = x => /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(x);
+  const exact = rows.flat().every(x => !isNum(x) || /^[+-]?\d+$/.test(x));
+  const num = x => exact ? BigInt(x.replace('+', '')) : +x;
+  // "n m" on the first line looks like a point, unless it matches the number of lines that follow
+  const [a, b] = rows[0].map(Number), rest = rows.slice(1).filter(r => r.length > 1).length;
+  if (rows[0].length === 2 && rest > 2 && (rest === a || rest === a + b)) { rows.shift(); note = 'First line read as counts.'; }
+  start();
+  rows.forEach((r, i) => {
+    const word = r[0]?.toLowerCase();
+    if (r.length === 1 && /^(points?|polygon|path|lines?)$/.test(word)) { mode = word.replace(/^(point|line)$/, '$1s'); start(); return; }
+    const bad = r.find(x => !isNum(x));
+    if (bad) throw Error(`Can't read "${bad}" (line "${r.join(' ')}").`);
+    if (r.length <= 1) { if (g.pts.length + g.segs.length + g.circles.length) start(); return; }
+    const v = r.map(num);
+    if (r.length === 2) g.pts.push(v);
+    else if (r.length === 3) g.circles.push(v);
+    else if (r.length === 4) g.segs.push([[v[0], v[1]], [v[2], v[3]]]);
+    else throw Error(`A line has ${r.length} numbers: "${r.join(' ')}". Expected 2, 3 or 4.`);
+  });
+  return { groups: groups.filter(g => g.pts.length + g.segs.length + g.circles.length), exact, note };
+}
+
+// ---------- geometry (exact on BigInt) ----------
+const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+function sgn(x) { return typeof x === 'bigint' ? (x > 0n) - (x < 0n) : Math.abs(x) < 1e-9 ? 0 : Math.sign(x); }
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const on = (a, b, p) => sgn(cross(a, b, p)) === 0 && (p[0] >= a[0] || p[0] >= b[0]) && (p[0] <= a[0] || p[0] <= b[0])
+  && (p[1] >= a[1] || p[1] >= b[1]) && (p[1] <= a[1] || p[1] <= b[1]);
+function meet(a, b, c, d) {
+  if (on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b)) return true;
+  return sgn(cross(a, b, c)) * sgn(cross(a, b, d)) < 0 && sgn(cross(c, d, a)) * sgn(cross(c, d, b)) < 0;
+}
+
+function convexHull(pts) {
+  const p = [...pts].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)
+    .filter((x, i, s) => !i || !same(x, s[i - 1]));
+  if (p.length < 3) return p;
+  const half = q => {
+    const h = [];
+    for (const x of q) {
+      while (h.length > 1 && sgn(cross(h.at(-2), h.at(-1), x)) <= 0) h.pop();
+      h.push(x);
+    }
+    h.pop();
+    return h;
+  };
+  return [...half(p), ...half(p.reverse())];
+}
+
+function describe(g, first) {
+  const p = g.pts, n = p.length, out = [], name = i => first + i;
+  if (n) {
+    const seen = new Map(), dup = [];
+    p.forEach((x, i) => { const k = x.join(); seen.has(k) ? dup.push(`${name(seen.get(k))} = ${name(i)}`) : seen.set(k, i); });
+    if (dup.length) out.push(`same point: ${dup.slice(0, 5).join(', ')}${dup.length > 5 ? ', ...' : ''}`);
+  }
+  if (g.mode !== 'polygon' || n < 3) return out;
+  let area = p.reduce((s, a, i) => { const b = p[(i + 1) % n]; return s + a[0] * b[1] - a[1] * b[0]; }, typeof p[0][0] === 'bigint' ? 0n : 0);
+  const turn = p.map((_, i) => sgn(cross(p[(i + n - 1) % n], p[i], p[(i + 1) % n])));
+  const flat = turn.map((t, i) => t ? -1 : i).filter(i => i >= 0);
+  let hit = null;
+  if (n <= 1500) for (let i = 0; i < n && !hit; i++) for (let j = i + 1; j < n && !hit; j++) {
+    const a = p[i], b = p[(i + 1) % n], c = p[j], d = p[(j + 1) % n];
+    if (j === i + 1 ? on(a, b, d) || on(c, d, a) : i === 0 && j === n - 1 ? on(a, b, c) || on(c, d, b) : meet(a, b, c, d)) hit = [i, j];
+  }
+  const s = sgn(area);
+  out.unshift(`${s > 0 ? 'counterclockwise' : s < 0 ? 'clockwise' : 'zero area'}, 2 * area = ${area < 0 ? -area : area}`
+    + (hit ? '' : turn.includes(1) && turn.includes(-1) ? ', not convex' : s ? ', convex' : ''));
+  const edge = i => `${name(i)}-${name((i + 1) % n)}`;
+  if (hit) out.push(`crosses or touches itself: edges ${edge(hit[0])} and ${edge(hit[1])}`);
+  if (flat.length) out.push(`no turn at ${flat.slice(0, 8).map(name).join(', ')}${flat.length > 8 ? ', ...' : ''}`);
+  return out;
+}
+
+// ---------- drawing ----------
+let scene = null, view = { x: 0, y: 0, k: 1 }; // screen = (x + k * px, y - k * py)
+const X = v => view.x + view.k * Number(v), Y = v => view.y - view.k * Number(v);
+
+function fit() {
+  if (!scene) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x, y, r = 0) => {
+    x = Number(x); y = Number(y); r = Math.abs(Number(r));
+    x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r);
+  };
+  for (const g of scene.groups) {
+    g.pts.forEach(p => add(...p));
+    g.segs.flat().forEach(p => add(...p));
+    g.circles.forEach(c => add(...c));
+  }
+  const W = $('svg').clientWidth, H = $('svg').clientHeight, w = x1 - x0, h = y1 - y0;
+  view.k = Math.min((W - 100) / (w || h || 2), (H - 100) / (h || w || 2));
+  view.x = W / 2 - view.k * (x0 + x1) / 2;
+  view.y = H / 2 + view.k * (y0 + y1) / 2;
+  draw();
+}
+
+function grid(W, H) {
+  const raw = 70 / view.k, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(m => m * p >= raw) * p;
+  let s = '';
+  const label = v => +v.toPrecision(12);
+  for (let i = Math.ceil(-view.x / view.k / step); i * step <= (W - view.x) / view.k; i++)
+    s += `<path class="${i ? 'grid' : 'axis'}" d="M${X(i * step)} 0V${H}"/><text class="tick" x="${X(i * step) + 3}" y="${H - 5}">${label(i * step)}</text>`;
+  for (let i = Math.ceil((view.y - H) / view.k / step); i * step <= view.y / view.k; i++)
+    s += `<path class="${i ? 'grid' : 'axis'}" d="M0 ${Y(i * step)}H${W}"/><text class="tick" x="4" y="${Y(i * step) - 3}">${label(i * step)}</text>`;
+  return s;
+}
+
+function draw() {
+  if (!scene) { $('view').innerHTML = ''; return; }
+  const W = $('svg').clientWidth, H = $('svg').clientHeight, labels = $('labels').checked;
+  let s = grid(W, H), id = 0;
+  scene.groups.forEach((g, k) => {
+    const color = COLORS[k % COLORS.length], pt = p => `${X(p[0])} ${Y(p[1])}`;
+    const text = (x, y, t) => labels ? `<text class="label" x="${x + 6}" y="${y - 6}">${t}</text>` : '';
+    const dot = p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="${color}"/>`;
+    const line = (a, b, arrow) => { // the arrow sits in the middle of the edge
+      const mid = arrow && Math.hypot(X(a[0]) - X(b[0]), Y(a[1]) - Y(b[1])) > 30;
+      return `<path class="shape" stroke="${color}" d="M${pt(a)}${mid ? `L${(X(a[0]) + X(b[0])) / 2} ${(Y(a[1]) + Y(b[1])) / 2}` : ''}L${pt(b)}"${mid ? ' marker-mid="url(#arrow)"' : ''}/>`;
+    };
+    const n = g.pts.length;
+    if (g.mode !== 'points') for (let i = 0; i + 1 < n + (g.mode === 'polygon' && n > 2); i++) s += line(g.pts[i], g.pts[(i + 1) % n], true);
+    g.pts.forEach((p, i) => s += dot(p) + text(X(p[0]), Y(p[1]), i));
+    for (const [a, b] of g.segs) {
+      if (g.mode === 'lines' && !same(a, b)) { // extend it past the screen
+        const dx = X(b[0]) - X(a[0]), dy = Y(b[1]) - Y(a[1]), f = (W + H + Math.hypot(X(a[0]) - W / 2, Y(a[1]) - H / 2)) / Math.hypot(dx, dy);
+        s += `<path class="shape" stroke="${color}" d="M${X(a[0]) - dx * f} ${Y(a[1]) - dy * f}L${X(a[0]) + dx * f} ${Y(a[1]) + dy * f}"/>`;
+      } else s += line(a, b, false);
+      s += dot(a) + dot(b) + text((X(a[0]) + X(b[0])) / 2, (Y(a[1]) + Y(b[1])) / 2, `s${id++}`);
+    }
+    g.circles.forEach((c, i) => s += `<circle class="shape" stroke="${color}" cx="${X(c[0])}" cy="${Y(c[1])}" r="${Math.abs(view.k * Number(c[2]))}"/>` + dot(c) + text(X(c[0]), Y(c[1]), `c${i}`));
+  });
+  if ($('hull').checked && scene.hull.length > 1) s += `<path class="hull" d="M${scene.hull.map(p => `${X(p[0])} ${Y(p[1])}`).join('L')}Z"/>`;
+  $('view').innerHTML = s;
+}
+
+function update() {
+  const say = s => { const p = document.createElement('p'); p.textContent = s; $('status').append(p); };
+  $('status').replaceChildren();
+  scene = null;
+  try {
+    const r = parse($('input').value);
+    if (r && r.groups.length) {
+      for (const g of r.groups) g.mode ||= $('mode').value;
+      if (r.note) say(r.note);
+      const count = (n, s) => n ? [`${n} ${s}${n > 1 ? 's' : ''}`] : [];
+      r.groups.forEach((g, i) => {
+        const what = [...count(g.pts.length, g.mode === 'polygon' ? 'vertex' : 'point'), ...count(g.segs.length, g.mode === 'lines' ? 'line' : 'segment'), ...count(g.circles.length, 'circle')]
+          .join(', ').replace('vertexs', 'vertices');
+        if (i < 20) say((r.groups.length > 1 ? `${i}: ` : '') + [what, ...describe(g, 0)].join('; '));
+      });
+      if (r.groups.length > 20) say(`... and ${r.groups.length - 20} more groups`);
+      r.hull = convexHull(r.groups.flatMap(g => [...g.pts, ...g.segs.flat()]));
+      scene = r;
+    }
+  } catch (e) { say(e.message); }
+  scene ? fit() : draw();
+}
+
+// ---------- events ----------
+for (const id of ['input', 'mode']) $(id).addEventListener('input', update);
+for (const id of ['labels', 'hull']) $(id).addEventListener('input', draw);
+$('fit').addEventListener('click', fit);
+addEventListener('resize', fit);
+
+let panning = false;
+$('svg').addEventListener('pointerdown', e => { panning = true; $('svg').setPointerCapture(e.pointerId); });
+$('svg').addEventListener('pointermove', e => {
+  if (!scene) return;
+  const r = $('svg').getBoundingClientRect(), show = v => +v.toPrecision(6);
+  $('cursor').textContent = `x = ${show((e.clientX - r.left - view.x) / view.k)}, y = ${show((view.y - e.clientY + r.top) / view.k)}`;
+  if (panning) { view.x += e.movementX; view.y += e.movementY; draw(); }
+});
+for (const t of ['pointerup', 'pointercancel']) $('svg').addEventListener(t, () => panning = false);
+$('svg').addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!scene) return;
+  const r = $('svg').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, f = Math.exp(-e.deltaY * 0.0015);
+  view.x = x - (x - view.x) * f;
+  view.y = y - (y - view.y) * f;
+  view.k *= f;
+  draw();
+}, { passive: false });
+
+update(); // browsers may restore the text on reload
+</script>
+</body>
+</html>
