@@ -27,6 +27,14 @@ It also reads `n m` and edges (with weights), parent arrays, adjacency matrices 
 under the settings says how the input was read; if that's wrong, set the format by hand. Drag a vertex to move it, drag
 the background to pan and scroll to zoom.
 
+"Show" draws the right answer on top, to compare with your output:
+
+- Bridges, cut vertices: marked in red. Equal lines in an edge list are parallel edges, so they aren't bridges.
+- SCCs: vertices of the same component get the same number, and the same color if there are at least 2 of them. The numbers
+  are the `comp[]` of [`scc.cpp`](../cpp_templates/graphs/scc.cpp) when the edges are added in input order. This turns on
+  Directed.
+- Subtree sizes: next to every vertex, for the root in "Root". For the tree above, vertex 1 has 5 and vertex 3 has 3.
+
 ## [`geometry_viewer.html`](geometry_viewer.html)
 
 A line with 2 numbers is a point, 4 numbers a segment, 3 numbers a circle (x, y, r). A line with one number (like `n`), a

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Graph visualizer</title>
 <style>
-  :root { color-scheme: light dark; --bg: #fff; --fg: #222; --line: #888; --border: #ccc; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #1e1e1e; --fg: #ddd; --line: #888; --border: #444; } }
+  :root { color-scheme: light dark; --bg: #fff; --fg: #222; --line: #888; --border: #ccc; --mark: #d22; --badge: #06c; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1e1e1e; --fg: #ddd; --line: #888; --border: #444; --mark: #f66; --badge: #6bf; } }
   * { box-sizing: border-box; }
   body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--fg); font: 14px system-ui, sans-serif; }
   #side { width: 270px; flex: none; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--border); }
@@ -15,10 +15,13 @@
   #status { min-height: 3em; overflow-wrap: anywhere; }
   svg { flex: 1; min-width: 0; height: 100%; touch-action: none; user-select: none; }
   path.e { fill: none; stroke: var(--line); stroke-width: 1.5; }
-  marker path { fill: var(--line); }
+  marker path { fill: var(--line); fill: context-stroke; }
   circle { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
   text { fill: var(--fg); text-anchor: middle; dominant-baseline: central; font-size: 13px; pointer-events: none; }
-  text.w { font-size: 12px; stroke: var(--bg); stroke-width: 5px; paint-order: stroke; }
+  path.mark, .mark circle { stroke: var(--mark); stroke-width: 3.5; }
+  text.w, text.b { font-size: 12px; stroke: var(--bg); stroke-width: 5px; paint-order: stroke; }
+  text.b { fill: var(--badge); text-anchor: start; }
+  text.left { text-anchor: end; }
   .v { cursor: move; }
 </style>
 </head>
@@ -46,6 +49,14 @@
   <label class="row">Layout
     <select id="layout"><option value="auto">Auto</option><option value="tree">Tree</option><option value="general">General</option></select>
   </label>
+  <label class="row">Show
+    <select id="show">
+      <option value="none">Nothing extra</option>
+      <option value="bridges">Bridges, cut vertices</option>
+      <option value="scc">SCCs</option>
+      <option value="size">Subtree sizes</option>
+    </select>
+  </label>
   <label class="row">Root <input id="root" type="number" placeholder="auto"></label>
   <label class="row">Test # <input id="test" type="number" min="1" placeholder="auto"></label>
   <div class="row">
@@ -56,7 +67,7 @@
   <div id="status" role="status"></div>
 </div>
 <svg id="svg" aria-label="Graph drawing">
-  <defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
   <g id="view"></g>
 </svg>
 
@@ -66,7 +77,7 @@ const MAX_N = 1000, R = 15, GAP = 70;
 
 // ---------- parsing ----------
 // A parser reads one test starting at line i and returns null or
-// {n, edges: [[u, v, label]], next, skip, root}. Vertices are 0-indexed internally.
+// {n, edges: [[u, v, label]], next, skip, roots}. Vertices are 0-indexed internally.
 const isInt = s => /^-?\d+$/.test(s);
 
 function readEdges(L, i, n, m, base) {
@@ -106,19 +117,19 @@ const parsers = {
     if (p.length !== n && p.length !== n - 1) return null;
     const first = n - p.length, edges = [];
     if (base === 1 && p.some(x => +x === 0) && p.some(x => +x === -1)) return null;
-    let root = first ? 0 : undefined;
+    const roots = first ? [0] : [];
     for (let j = 0; j < p.length; j++) {
       const v = j + first, u = p[j] - base;
       if (u >= n) return null;
       if (u < 0) {
         if (first || +p[j] < -1) return null;
-        root ??= v;
+        roots.push(v);
       } else {
-        if (u === v) root ??= v;
+        if (u === v) roots.push(v);
         edges.push([v, u, '']);
       }
     }
-    return { n, edges, next: i + 2, skip: 0, root };
+    return { n, edges, next: i + 2, skip: 0, roots };
   },
   // Rows may be space separated or 0/1 strings. The line with n may be left out if
   // the diagonal is empty (otherwise a mistyped edge list could pass as a matrix).
@@ -198,9 +209,9 @@ function matrixEdges(g, directed) {
 }
 
 // ---------- layout ----------
-function components(n, adj, root) {
+function components(n, adj, roots) {
   const comp = Array(n).fill(-1), list = [];
-  for (const s of [root, ...Array(n).keys()]) {
+  for (const s of [...roots, ...Array(n).keys()]) {
     if (comp[s] >= 0) continue;
     const c = [], st = [s];
     while (st.length) {
@@ -270,14 +281,21 @@ function bounds(vs, pos) {
   return { x0, y0, w: x1 - x0, h: y1 - y0 };
 }
 
-function layout(g, mode, root) {
+// The graph without directions and self-loops.
+function structure(g, roots) {
   const adj = Array.from({ length: g.n }, () => []);
-  for (const [u, v] of g.edges) if (u !== v) { adj[u].push(v); adj[v].push(u); }
-  const comps = components(g.n, adj, root), pos = [];
-  if (mode === 'auto') {
-    const m = g.edges.filter(([u, v]) => u !== v).length;
-    mode = m === g.n - comps.length ? 'tree' : 'general';
+  let m = 0;
+  for (const [u, v] of g.edges) {
+    if (u === v || g.matrix && u > v && g.matrix[v][u] !== null) continue; // a matrix has both directions
+    adj[u].push(v); adj[v].push(u); m++;
   }
+  const comps = components(g.n, adj, roots);
+  return { adj, comps, isForest: m === g.n - comps.length };
+}
+
+function layout(g, mode, roots) {
+  const { adj, comps, isForest } = structure(g, roots), pos = [];
+  if (mode === 'auto') mode = isForest ? 'tree' : 'general';
   for (const c of comps) (mode === 'tree' ? treeLayout : generalLayout)(c, adj, pos);
   // place components left to right in rows
   const boxes = comps.map(c => bounds(c, pos));
@@ -294,8 +312,79 @@ function layout(g, mode, root) {
   return pos;
 }
 
+// ---------- overlays ----------
+// Each returns {note} and optionally {edges, vertices} to mark, a {badge} and a {color} per vertex.
+const count = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+
+const overlays = {
+  none: () => ({ note: '' }),
+
+  bridges(g, roots, directed) {
+    // both directions of a matrix edge are the same edge, but equal lines of an edge list are parallel edges
+    const id = ([u, v], i) => g.matrix ? Math.min(u, v) * g.n + Math.max(u, v) : i;
+    const adj = Array.from({ length: g.n }, () => []), disc = [], low = [], ids = new Set(), vertices = new Set();
+    g.edges.forEach((e, i) => { adj[e[0]].push([e[1], id(e, i)]); adj[e[1]].push([e[0], id(e, i)]); });
+    let timer = 0;
+    const dfs = (u, from) => {
+      disc[u] = low[u] = timer++;
+      let kids = 0;
+      for (const [v, i] of adj[u]) {
+        if (i === from) continue;
+        if (disc[v] !== undefined) { low[u] = Math.min(low[u], disc[v]); continue; }
+        dfs(v, i);
+        kids++;
+        low[u] = Math.min(low[u], low[v]);
+        if (low[v] > disc[u]) ids.add(i);
+        if (from !== -1 && low[v] >= disc[u]) vertices.add(u);
+      }
+      if (from === -1 && kids > 1) vertices.add(u);
+    };
+    for (let u = 0; u < g.n; u++) if (disc[u] === undefined) dfs(u, -1);
+    const note = `${count(ids.size, 'bridge', 'bridges')}, ${count(vertices.size, 'cut vertex', 'cut vertices')}`;
+    return { note: note + (directed ? ' (ignoring directions)' : ''), edges: new Set(g.edges.filter((e, i) => ids.has(id(e, i)))), vertices };
+  },
+
+  // Same order as SCC in scc.cpp, so the numbers equal its comp[] if edges are added in input order.
+  scc(g, roots, directed) {
+    if (!directed) return { note: 'SCCs need Directed' };
+    const adj = Array.from({ length: g.n }, () => []), disc = [], low = [], comp = [], st = [], size = [];
+    for (const [u, v] of g.edges) adj[u].push(v);
+    let timer = 0;
+    const dfs = u => {
+      disc[u] = low[u] = timer++;
+      st.push(u);
+      for (const v of adj[u]) {
+        if (disc[v] === undefined) { dfs(v); low[u] = Math.min(low[u], low[v]); }
+        else if (comp[v] === undefined) low[u] = Math.min(low[u], disc[v]);
+      }
+      if (low[u] < disc[u]) return;
+      let v, k = 0;
+      do { v = st.pop(); comp[v] = size.length; k++; } while (v !== u);
+      size.push(k);
+    };
+    for (let u = 0; u < g.n; u++) if (disc[u] === undefined) dfs(u);
+    const hues = [210, 30, 130, 330, 55, 275, 175, 0], hue = [];
+    let big = 0; // only components with 2 or more vertices are colored
+    size.forEach((k, c) => { if (k > 1) hue[c] = hues[big++ % hues.length]; });
+    const color = comp.map(c => hue[c] === undefined ? '' : `color-mix(in srgb, hsl(${hue[c]} 80% 50%) 40%, var(--bg))`);
+    return { note: count(size.length, 'SCC', 'SCCs, numbered as in scc.cpp'), badge: comp, color };
+  },
+
+  size(g, roots) {
+    const { adj, comps, isForest } = structure(g, roots);
+    if (!isForest) return { note: 'Subtree sizes need a tree or forest' };
+    const size = Array(g.n).fill(1), par = [];
+    for (const c of comps) {
+      for (const u of c) for (const v of adj[u]) if (v !== par[u]) par[v] = u;
+      for (const u of c.toReversed()) if (par[u] !== undefined) size[par[u]] += size[u];
+    }
+    const r = comps.slice(0, 5).map(c => c[0] + base).join(', ') + (comps.length > 5 ? ', ...' : '');
+    return { note: `Subtree sizes with root${comps.length > 1 ? 's' : ''} ${r}`, badge: size };
+  }
+};
+
 // ---------- drawing ----------
-let graph = null, pos = [], base = 1, view = { x: 0, y: 0, k: 1 };
+let graph = null, over = {}, pos = [], base = 1, view = { x: 0, y: 0, k: 1 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 function applyView() { $('view').setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`); }
@@ -321,6 +410,17 @@ function loopDir(u) {
   return len > 0.01 ? [x / len, y / len] : [0, -1];
 }
 
+// The badge goes in the first corner that no edge passes through, or the freest one.
+function badgeCorners() {
+  const corners = [[1, -1], [-1, -1], [1, 1], [-1, 1]], near = pos.map(() => [0, 0, 0, 0]); // cosines to the closest edge
+  const add = (u, x, y) => corners.forEach(([a, b], i) => near[u][i] = Math.max(near[u][i], (a * x + b * y) / Math.SQRT2 / (Math.hypot(x, y) || 1)));
+  for (const [u, v] of graph.edges) {
+    if (u === v) add(u, ...loopDir(u));
+    else { add(u, pos[v].x - pos[u].x, pos[v].y - pos[u].y); add(v, pos[u].x - pos[v].x, pos[u].y - pos[v].y); }
+  }
+  return near.map(c => corners[c.findIndex(x => x < 0.85)] ?? corners[c.indexOf(Math.min(...c))]);
+}
+
 function draw() {
   if (!graph) { $('view').innerHTML = ''; return; }
   const arrow = $('directed').checked ? ' marker-end="url(#arrow)"' : '';
@@ -330,26 +430,30 @@ function draw() {
     groups.has(key) ? groups.get(key).push(e) : groups.set(key, [e]);
   }
   let paths = '', labels = '';
-  for (const es of groups.values()) es.forEach(([u, v, w], i) => {
-    const a = pos[u], b = pos[v];
+  for (const es of groups.values()) es.forEach((e, i) => {
+    const [u, v, w] = e, a = pos[u], b = pos[v], cls = over.edges?.has(e) ? 'e mark' : 'e';
     let lx, ly;
     if (u === v) {
       const s = 28 + 14 * i, [dx, dy] = loopDir(u);
       const at = (side, out) => `${a.x + dx * out - dy * side} ${a.y + dy * out + dx * side}`;
-      paths += `<path class="e" d="M${at(-9, 12)}C${at(-s, R + s)} ${at(s, R + s)} ${at(9, 12)}"${arrow}/>`;
+      paths += `<path class="${cls}" d="M${at(-9, 12)}C${at(-s, R + s)} ${at(s, R + s)} ${at(9, 12)}"${arrow}/>`;
       lx = a.x + dx * (R + s * 0.75); ly = a.y + dy * (R + s * 0.75);
     } else {
       const p = u < v ? a : b, q = u < v ? b : a, len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
       const off = (i - (es.length - 1) / 2) * 36;
       const cx = (a.x + b.x) / 2 - (q.y - p.y) / len * off, cy = (a.y + b.y) / 2 + (q.x - p.x) / len * off;
       const cut = t => { const d = Math.hypot(cx - t.x, cy - t.y) || 1; return `${t.x + (cx - t.x) / d * R} ${t.y + (cy - t.y) / d * R}`; };
-      paths += `<path class="e" d="M${cut(a)}Q${cx} ${cy} ${cut(b)}"${arrow}/>`;
+      paths += `<path class="${cls}" d="M${cut(a)}Q${cx} ${cy} ${cut(b)}"${arrow}/>`;
       lx = (a.x + b.x + 2 * cx) / 4; ly = (a.y + b.y + 2 * cy) / 4;
     }
     if (w !== '' && $('weights').checked) labels += `<text class="w" x="${lx}" y="${ly}">${esc(w)}</text>`;
   });
+  const corner = over.badge && badgeCorners();
   $('view').innerHTML = paths + labels + pos.map((p, v) =>
-    `<g class="v" data-v="${v}"><circle cx="${p.x}" cy="${p.y}" r="${R}"/><text x="${p.x}" y="${p.y}">${v + base}</text></g>`).join('');
+    `<g class="v${over.vertices?.has(v) ? ' mark' : ''}" data-v="${v}">`
+    + `<circle cx="${p.x}" cy="${p.y}" r="${R}"${over.color?.[v] ? ` style="fill: ${over.color[v]}"` : ''}/>`
+    + `<text x="${p.x}" y="${p.y}">${v + base}</text>`
+    + (over.badge ? `<text class="b${corner[v][0] < 0 ? ' left' : ''}" x="${p.x + corner[v][0] * R * 0.9}" y="${p.y + corner[v][1] * R}">${over.badge[v]}</text>` : '') + '</g>').join('');
 }
 
 function update(keepPositions) {
@@ -364,20 +468,23 @@ function update(keepPositions) {
       const g = r.tests[k - 1];
       if (g.n > MAX_N) throw Error(`n = ${g.n} is too large to draw (limit ${MAX_N}).`);
       if (g.matrix) matrixEdges(g, $('directed').checked);
-      let root = g.root ?? 0;
+      const roots = g.roots ?? [];
       if ($('root').value !== '') {
-        root = $('root').value - r.base;
+        const root = $('root').value - r.base;
         if (!(root >= 0 && root < g.n)) throw Error('Root is not a vertex.');
+        roots.unshift(root);
       }
       base = r.base;
       const keep = keepPositions && old && old.n === g.n;
-      if (!keep) pos = layout(g, $('layout').value, root);
+      if (!keep) pos = layout(g, $('layout').value, roots);
+      over = overlays[$('show').value](g, roots, $('directed').checked);
       graph = g;
       const name = { edges: 'Edge list', tree: 'Tree edges', parent: 'Parent array', matrix: 'Matrix' }[r.format];
       msg = `${name}, n = ${g.n}, m = ${g.edges.length}, ${base}-indexed`;
       if (r.multi) msg += `, test ${k} of ${r.tests.length}`;
       if (r.rest) msg += `. Last ${r.rest} line${r.rest > 1 ? 's' : ''} ignored`;
       if (g.asymmetric && !$('directed').checked) msg += '. Matrix is not symmetric, try Directed';
+      if (over.note) msg += `. ${over.note}`;
       if (!keep) fit();
     }
   } catch (e) { msg = e.message; }
@@ -387,7 +494,13 @@ function update(keepPositions) {
 
 // ---------- events ----------
 for (const id of ['input', 'format', 'base', 'layout', 'root', 'test']) $(id).addEventListener('input', () => update(false));
-$('directed').addEventListener('input', () => update(true));
+let autoDirected = false; // SCCs turn Directed on, and it goes back off afterwards
+$('directed').addEventListener('input', () => { autoDirected = false; update(true); });
+$('show').addEventListener('input', () => {
+  const scc = $('show').value === 'scc';
+  if (scc ? !$('directed').checked : autoDirected) $('directed').checked = autoDirected = scc;
+  update(true);
+});
 $('weights').addEventListener('input', draw);
 $('fit').addEventListener('click', fit);
 addEventListener('resize', fit);
