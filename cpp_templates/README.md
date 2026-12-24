@@ -78,7 +78,7 @@ Unless a comment says otherwise, everything is **0-indexed** (subtract 1 from ve
 
 ## All files
 
-- [Contest](#contest): [`new_file.cpp`](new_file.cpp), [`stress_gen.cpp`](contest/stress_gen.cpp), [`safe_hash.cpp`](contest/safe_hash.cpp), [`interactor.cpp`](contest/interactor.cpp), [`interact.py`](contest/interact.py), [`stress.py`](contest/stress.py), [`grab.py`](contest/grab.py)
+- [Contest](#contest): [`new_file.cpp`](new_file.cpp), [`stress_gen.cpp`](contest/stress_gen.cpp), [`safe_hash.cpp`](contest/safe_hash.cpp), [`interactor.cpp`](contest/interactor.cpp), [`interact.py`](contest/interact.py), [`stress.py`](contest/stress.py), [`grab.py`](contest/grab.py), [`dbg.h`](contest/dbg.h)
 - [Data Structures](#data-structures): [`dsu.cpp`](data_structures/dsu.cpp), [`fenwick.cpp`](data_structures/fenwick.cpp), [`sparse_table.cpp`](data_structures/sparse_table.cpp), [`segment_tree.cpp`](data_structures/segment_tree.cpp), [`wavelet.cpp`](data_structures/wavelet.cpp), [`treap.cpp`](data_structures/treap.cpp), [`offline.cpp`](data_structures/offline.cpp), [`misc.cpp`](data_structures/misc.cpp), [`monoids.cpp`](data_structures/monoids.cpp), [`persistent_segment_tree.cpp`](data_structures/persistent_segment_tree.cpp)
 - [Graphs](#graphs): [`shortest_paths.cpp`](graphs/shortest_paths.cpp), [`scc.cpp`](graphs/scc.cpp), [`biconnected.cpp`](graphs/biconnected.cpp), [`euler.cpp`](graphs/euler.cpp), [`spanning_trees.cpp`](graphs/spanning_trees.cpp), [`dominator_tree.cpp`](graphs/dominator_tree.cpp), [`np_hard.cpp`](graphs/np_hard.cpp), [`k_shortest_paths.cpp`](graphs/k_shortest_paths.cpp), [`flows.cpp`](graphs/flows.cpp), [`min_cost_flow.cpp`](graphs/min_cost_flow.cpp), [`matching.cpp`](graphs/matching.cpp), [`trees.cpp`](graphs/trees.cpp), [`rerooting.cpp`](graphs/rerooting.cpp), [`link_cut_tree.cpp`](graphs/link_cut_tree.cpp), [`euler_tour_tree.cpp`](graphs/euler_tour_tree.cpp), [`cycles.cpp`](graphs/cycles.cpp), [`triangles.cpp`](graphs/triangles.cpp)
 - [Strings](#strings): [`strings.cpp`](strings/strings.cpp)
@@ -93,7 +93,7 @@ Examples: [`contest/_contest_docs.md`](contest/_contest_docs.md)
 
 ### [`new_file.cpp`](new_file.cpp)
 
-Contest starting template: includes, type aliases, constants, `dbg` macro and a multi-test `main`.
+Contest starting template: includes, type aliases, constants, `dbg` (see [`dbg.h`](contest/dbg.h)) and a multi-test `main`.
 
 ### [`contest/stress_gen.cpp`](contest/stress_gen.cpp)
 
@@ -128,18 +128,26 @@ Contest starting template: includes, type aliases, constants, `dbg` macro and a 
 
 Local runner for interactive problems: `python interact.py SOLUTION INTERACTOR [FIRST_SEED [LAST_SEED]]` joins the
 solution to the interactor through pipes, runs the seeds in order and stops at the first one that is rejected,
-crashes or times out, printing the transcript of the exchange.
+crashes or times out, printing the transcript of the exchange
+([example](contest/_contest_docs.md#interactpy-interactorcpp)).
 
 ### [`contest/stress.py`](contest/stress.py)
 
 Stress tester: `python stress.py SOLUTION BRUTE GENERATOR [FIRST_SEED [LAST_SEED]]` runs the solution and the brute
 force on the generator's tests (see `stress_gen.cpp`) and stops at the first one where the outputs differ or the
-solution crashes or times out, printing the input and both outputs. `.cpp` files are compiled first.
+solution crashes or times out, printing the input and both outputs. `.cpp` files are compiled first. With `--smallest`, it
+goes through all the seeds and shows the smallest failing input ([example](contest/_contest_docs.md#stresspy)).
 
 ### [`contest/grab.py`](contest/grab.py)
 
 Copies templates with everything they depend on: `python grab.py edge_coloring` prints `HopcroftKarp` and
-`edge_coloring`, ready to paste below the header of `new_file.cpp` (add `| clip` to copy it on Windows).
+`edge_coloring`, ready to paste below the header of `new_file.cpp` (add `| clip` to copy it on Windows)
+([example](contest/_contest_docs.md#grabpy)).
+
+### [`contest/dbg.h`](contest/dbg.h)
+
+`dbg(a, b, ...)` prints variables of almost any type to stderr, including nested containers, when compiling with `-DLOCAL`,
+and does nothing on a judge ([example](contest/_contest_docs.md#dbgh)).
 
 ## Data Structures
 

@@ -1,6 +1,7 @@
 """Runs an interactive solution against a local interactor (see interactor.cpp), relaying and logging every line.
 
 usage: python interact.py SOLUTION INTERACTOR [FIRST_SEED [LAST_SEED]] [--timeout SEC] [-v]
+e.g.   python interact.py ./sol ./interactor 1 100    (full example in _contest_docs.md)
 
 SOLUTION and INTERACTOR are commands (quote them if they take arguments, e.g. "python sol.py"); the interactor
 gets the seed as its last argument. Seeds FIRST..LAST are run in order (default 1..1), stopping at the first

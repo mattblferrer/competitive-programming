@@ -15,9 +15,9 @@ const ll MOD = 1'000'000'007;
 mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
 
 #ifdef LOCAL
-#define dbg(x) cerr << #x << " = " << (x) << '\n'
+#include "dbg.h"  // onsite: #define dbg(x) cerr << (x) << '\n'
 #else
-#define dbg(x)
+#define dbg(...)
 #endif
 
 void solve() {

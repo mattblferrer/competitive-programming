@@ -1,6 +1,7 @@
 """Prints templates together with everything they depend on, ready to paste below the header of new_file.cpp.
 
 usage: python grab.py NAME [NAME ...]    (python grab.py edge_coloring | clip copies it on Windows)
+(full example in _contest_docs.md)
 
 NAME is any struct, function or alias in cpp_templates, e.g. edge_coloring or Poly. Each one comes out once, with its
 doc comment and after what it uses, along with any #include or alias that new_file.cpp doesn't already have. The list
